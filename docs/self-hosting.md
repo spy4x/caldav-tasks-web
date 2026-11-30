@@ -144,6 +144,14 @@ A sign-in lasts 30 days on that device. What ends sessions:
 - **Changing the password** (a new `OWNER_PASSWORD_HASH`, then a restart) ends every session too,
   because sessions are tied to the hash.
 
+A session that ends without Sign out (its 30 days ran out, or one of the two changes above) is
+noticed in two ways. Inside the open app, a "Sign in again" dialog appears over the page and
+nothing is deleted, so the text being typed is kept. On the next page load that reaches the
+server, the device deletes its cached tasks and its notification subscription before the sign-in
+page appears. Changes made offline and not sent yet are kept, and sent after the next sign-in, so
+the tasks they touch stay on the device until then. A page load that cannot reach the server
+changes nothing.
+
 ### A lost phone
 
 A new `SESSION_SECRET` ends the phone's session, and that is all it does. The phone would still get
@@ -162,8 +170,10 @@ that device is signed in. To cut the phone off:
 
 The phone can no longer read or change tasks on the server, and gets no more reminders. What the
 server cannot do is delete the copy already on the phone: the tasks its browser cached, and the
-reminders it has already shown, stay readable to whoever can unlock it. Use the phone's own remote
-erase for that.
+reminders it has already shown, stay readable to whoever can unlock it. If the app is opened on the
+phone with a connection, it deletes its cached tasks then, but keeps any changes it had not sent,
+and nothing happens while the phone stays offline. To remove the copy for certain, use the phone's
+own remote erase.
 
 ## Reminder notifications
 
