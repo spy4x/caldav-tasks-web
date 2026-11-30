@@ -58,6 +58,18 @@ test(`signing out in Settings leaves no task in the browser's storage`, async ({
   expect(await page.evaluate(() => localStorage.getItem(`session:signed-in`))).toBeNull()
 })
 
+test(`a page load after the session ended on the server leaves no task in the browser's storage`, async ({ page, context }) => {
+  await openList(page)
+  expect(await stored(page)).toContain(`Seeded errand`)
+
+  // What the server sees once the session ran out or `SESSION_SECRET` changed: no valid cookie.
+  await context.clearCookies()
+  await page.reload()
+
+  await expect(page.getByRole(`heading`, { name: `Sign in` })).toBeVisible()
+  await expect.poll(() => stored(page)).not.toContain(`Seeded errand`)
+})
+
 test(`signing out with a change that was not sent asks first, and a yes removes it from the browser`, async ({ page }) => {
   await openList(page)
   // The write gets no answer, so it waits in the queue while every other request works.
