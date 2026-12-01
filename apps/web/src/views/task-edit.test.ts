@@ -2,6 +2,7 @@
 import { expect } from "@std/expect"
 import { IcalDateKind } from "@spy4x/time/ical"
 import { type AlarmInput, AlarmRelated, AlarmTriggerKind } from "@spy4x/time/ical-tasks"
+import { editTask } from "@spy4x/time/ical-tasks-edit"
 import { RepeatFrom, type Task } from "@spy4x/time/ical-tasks-model"
 import { fixtureTask, LIST_HREF, vtodo } from "@tasks/fixtures/tasksorg.ts"
 import type { TaskDraft } from "@ui/task-editor-screen.tsx"
@@ -52,6 +53,46 @@ Deno.test(`only the fields the person changed go into the edit`, () => {
     due: null,
     listHref: `${LIST_HREF}x/`,
   })
+})
+
+Deno.test(`a new time on a Berlin task is written with its TZID, and its VTIMEZONE stays`, () => {
+  const berlinZone = [
+    `BEGIN:VTIMEZONE`,
+    `TZID:Europe/Berlin`,
+    `BEGIN:DAYLIGHT`,
+    `TZOFFSETFROM:+0100`,
+    `TZOFFSETTO:+0200`,
+    `DTSTART:19700329T020000`,
+    `RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU`,
+    `END:DAYLIGHT`,
+    `BEGIN:STANDARD`,
+    `TZOFFSETFROM:+0200`,
+    `TZOFFSETTO:+0100`,
+    `DTSTART:19701025T030000`,
+    `RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU`,
+    `END:STANDARD`,
+    `END:VTIMEZONE`,
+  ]
+  const berlin = fixtureTask(vtodo([
+    `UID:2`,
+    `SUMMARY:Call Ben`,
+    `DUE;TZID=Europe/Berlin:20261020T180000`,
+  ], berlinZone))
+  // What the editor saves when 22:00 is typed in Bangkok (see task-editor-screen.test.tsx).
+  const due = {
+    kind: IcalDateKind.Zoned,
+    date: `2026-10-20`,
+    time: `17:00:00`,
+    tzid: `Europe/Berlin`,
+  }
+  const result = editTask(
+    berlin,
+    draftToEdit(berlin, { ...draft(), due, title: berlin.title, notes: berlin.notes }),
+    new Date(`2026-10-18T00:00:00Z`),
+  )
+  if (!result.success) throw new Error(result.error)
+  expect(result.output.ics).toContain(`DUE;TZID=Europe/Berlin:20261020T170000`)
+  expect(result.output.ics).toContain(berlinZone.join(`\r\n`))
 })
 
 Deno.test(`a changed time of day is sent as the new value`, () => {

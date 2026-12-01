@@ -17,6 +17,7 @@ import { IcalDateKind } from "@spy4x/time/ical"
 import { type AlarmInput } from "@spy4x/time/ical-tasks"
 import { floatingDue } from "./due-label.ts"
 import {
+  dateInstant,
   PriorityBand,
   RepeatFrom,
   type Task,
@@ -178,14 +179,40 @@ function timeInput(value: TaskDate | undefined): string {
   return value?.time?.slice(0, 5) ?? ""
 }
 
-/** The date and time the inputs show for a value: a UTC time is read in `zone`, the rest as written. */
+/** Whether a value names one moment (a UTC or zoned time), which the editor shows in its own zone. */
+function isMoment(value: TaskDate | undefined): boolean {
+  return value?.time !== undefined &&
+    (value.kind === IcalDateKind.Utc || value.kind === IcalDateKind.Zoned)
+}
+
+/**
+ * The date and time the inputs show for a value: a UTC or zoned time is read in `zone`, as the
+ * list reads it, and a date or floating time as written.
+ */
 function shown(value: TaskDate | undefined, zone: string): { date: string; time: string } {
   if (!value) return { date: "", time: "" }
-  if (value.kind !== IcalDateKind.Utc || value.time === undefined) {
-    return { date: value.date, time: timeInput(value) }
-  }
-  const instant = new Date(`${value.date}T${value.time}Z`)
+  if (!isMoment(value)) return { date: value.date, time: timeInput(value) }
+  const instant = dateInstant(value, zone)
   return { date: isoDateInTz(instant, zone), time: hhmmInTz(instant, zone) }
+}
+
+/**
+ * `original` moved to the wall clock its own zone shows at `instant`, keeping its kind and `TZID`.
+ * The zone is read the way the list reads it ({@link dateInstant}), so a Windows zone name works
+ * too. Each step corrects the guess by how far it lands from `instant`; a step across a daylight
+ * saving change needs a second one.
+ */
+function atInstant(original: TaskDate, instant: Date, zone: string): TaskDate {
+  let wall = instant
+  let candidate = original
+  for (let step = 0; step < 3; step++) {
+    const iso = wall.toISOString()
+    candidate = { ...original, date: iso.slice(0, 10), time: `${iso.slice(11, 16)}:00` }
+    const drift = dateInstant(candidate, zone).getTime() - instant.getTime()
+    if (drift === 0) break
+    wall = new Date(wall.getTime() - drift)
+  }
+  return candidate
 }
 
 function fieldsOf(task: Task, zone: string): Fields {
@@ -217,9 +244,9 @@ function changedFields(from: Fields, to: Fields): (keyof Fields)[] {
 /**
  * The date value for what the inputs hold. Untouched inputs give back the task's own value, so a
  * zone, a seconds part or a floating time survives a save that did not change it. A new time keeps
- * the kind and zone the old value had (a UTC time is converted from `zone` back to UTC); with none,
- * it is a floating time (the same wall clock
- * wherever it is read), because the screen does not know the user's zone.
+ * the kind and zone the old value had: the inputs hold `zone`'s wall clock, and a UTC or zoned time
+ * is written back as the moment it means, in UTC or in the task's own zone. With none, it is a
+ * floating time (the same wall clock wherever it is read).
  */
 function dateOf(
   date: string,
@@ -231,20 +258,10 @@ function dateOf(
   const before = shown(original, zone)
   if (original && before.date === date && before.time === time) return original
   if (!time) return { kind: IcalDateKind.Date, date }
-  const timed = original?.time !== undefined
-  const kind = timed ? original.kind : IcalDateKind.Floating
-  if (kind === IcalDateKind.Utc) {
-    // The inputs hold `zone`'s wall clock; the value is written back as the UTC moment it means.
-    const utc = resolveWallClock(date, time, zone).instant.toISOString()
-    return { kind, date: utc.slice(0, 10), time: `${utc.slice(11, 16)}:00` }
+  if (original && isMoment(original)) {
+    return atInstant(original, resolveWallClock(date, time, zone).instant, zone)
   }
-  if (kind === IcalDateKind.Floating) return floatingDue(date, time)
-  return {
-    kind,
-    date,
-    time: `${time}:00`,
-    ...(kind === IcalDateKind.Zoned && original?.tzid ? { tzid: original.tzid } : {}),
-  }
+  return floatingDue(date, time)
 }
 
 const REPEAT_NEEDS_DUE = "Pick a due date. A repeating task counts its next date from it."
