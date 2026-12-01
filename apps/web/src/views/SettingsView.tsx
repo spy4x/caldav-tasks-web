@@ -4,7 +4,7 @@ import { setShortcutsEnabled, shortcutsEnabled, shortcutsOpen } from "../shortcu
 import { caldavAccount } from "../state/session.ts"
 import { signOutOfDevice, unsentChanges } from "../state/sign-out.ts"
 import { install } from "../state/install.ts"
-import { push, PUSH_UNREACHABLE, pushKeyUnreachable } from "../state/push.ts"
+import { push, PUSH_UNREACHABLE, pushKeyUnreachable, pushTestRefusal } from "../state/push.ts"
 import { installFromSettings } from "./install-from-settings.ts"
 import { themeStore } from "../state/theme.ts"
 import { APP_VERSION } from "../version.ts"
@@ -43,7 +43,10 @@ export function SettingsView() {
         onEnable: () => void push.enable(),
         onDisable: () => void push.disable(),
         onTest: () => void push.test(),
-        labels: pushKeyUnreachable.value ? { unavailable: PUSH_UNREACHABLE } : undefined,
+        labels: {
+          ...(pushKeyUnreachable.value ? { unavailable: PUSH_UNREACHABLE } : {}),
+          ...(pushTestRefusal.value ? { testFailed: pushTestRefusal.value } : {}),
+        },
       }}
       shortcutsEnabled={shortcutsEnabled.value}
       onToggleShortcuts={setShortcutsEnabled}
