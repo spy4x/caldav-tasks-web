@@ -4,6 +4,7 @@ import {
   createPushSubscription,
   type PushSubscriptionData,
 } from "@spy4x/preact-signals/push-subscription"
+import { apiErrorSchema } from "@api/errors.ts"
 import { PUSH_PATHS, pushDeviceId, pushKeySchema } from "@api/push.ts"
 
 /**
@@ -81,9 +82,25 @@ async function send(path: string, method: string, body?: unknown): Promise<void>
       ? {}
       : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
   })
+  if (response.status === 429) {
+    const body = apiErrorSchema(await response.json().catch(() => null))
+    throw new PushTooSoon(body instanceof type.errors ? PUSH_TOO_SOON : body.message)
+  }
   await response.body?.cancel()
   if (!response.ok) throw new Error(`${method} ${path} answered ${response.status}`)
 }
+
+/** Shown when the server refused a test notification as too soon and gave no message. */
+export const PUSH_TOO_SOON = "A test notification was just sent. Try again in a few seconds."
+
+/** The server refused the request as too soon after the last one. The message says how long. */
+export class PushTooSoon extends Error {}
+
+/**
+ * Why the last test notification was refused as too soon, or `null`. Settings shows it in place
+ * of the generic failure.
+ */
+export const pushTestRefusal = signal<string | null>(null)
 
 /**
  * Saves this device's subscription on the server, which replaces the one with the same endpoint.
@@ -116,6 +133,11 @@ export const push = createPushSubscription(() => ({
   save: savePushSubscription,
   remove: removePushSubscription,
   sendTest: sendTestPush,
+  onError: (error, action) => {
+    if (action === "test") {
+      pushTestRefusal.value = error instanceof PushTooSoon ? error.message : null
+    }
+  },
 }))
 
 /**

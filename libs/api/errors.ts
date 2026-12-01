@@ -43,6 +43,8 @@ export enum ApiErrorCode {
   TooManyAttempts = "too_many_attempts",
   /** No device is subscribed, or no device got the notification. */
   PushFailed = "push_failed",
+  /** The same request came again too soon; try again after `Retry-After` seconds. */
+  TooSoon = "too_soon",
 }
 
 /** The body of every error response. It never carries a credential. */

@@ -7,9 +7,12 @@ import {
   type PushUnsubscribeRequest,
   pushUnsubscribeRequestSchema,
 } from "@spy4x/platform/model"
+import { humanRetry } from "@spy4x/platform/rate-limit/client-ip"
+import { MemoryRateLimiter } from "@spy4x/platform/rate-limit/memory"
 import type { Type } from "arktype"
 import { ApiErrorCode } from "@api/errors.ts"
 import { PUSH_MAX_REQUEST_BYTES, pushDeviceId, type PushKey } from "@api/push.ts"
+import type { SessionEnv } from "../auth/routes.ts"
 import { readRequest, refuse } from "../caldav/http.ts"
 import { nameOf, OWNER } from "./reminders.ts"
 import type { Push } from "./start.ts"
@@ -26,7 +29,12 @@ export const TEST_NOTIFICATION = {
 export interface PushRoutesOptions {
   /** Resolves a push endpoint's host for the public-address check. Defaults to the system's. */
   resolver?: DnsResolver
+  /** Clock in Unix milliseconds, for the test notification's limit. Defaults to the system's. */
+  now?: () => number
 }
+
+/** How long a session waits after one test notification before it may send the next. */
+export const TEST_WINDOW_MS = 10_000
 
 const NOT_A_PUSH_SERVICE = "The subscription does not name a push service"
 
@@ -40,15 +48,30 @@ const NOT_A_PUSH_SERVICE = "The subscription does not name a push service"
  * and link-local addresses, and names that resolve to one, are refused with 400. The sender checks
  * again before each push. A user keeps at most 20 subscriptions; the store drops the oldest.
  *
+ * A session may send one test notification every {@link TEST_WINDOW_MS}; a call before that
+ * answers 429 with `Retry-After` and sends nothing, so a stuck button cannot flood the devices or
+ * get the server's key throttled by a push service. The count lives in memory.
+ *
  * Failures are logged with a code only, never an endpoint or a key.
  */
-export function createPushRoutes(push: Push | null, options: PushRoutesOptions = {}): Hono {
-  const routes = new Hono()
+export function createPushRoutes(
+  push: Push | null,
+  options: PushRoutesOptions = {},
+): Hono<SessionEnv> {
+  const routes = new Hono<SessionEnv>()
 
   routes.get("/key", (c) => c.json({ publicKey: push?.publicKey ?? null } satisfies PushKey))
 
   if (push === null) return routes
   const { store, sender } = push
+  // With no idle grace, a session's entry is cleared at the first test call after its window has
+  // passed, so the map holds only sessions that sent a test since the last such call.
+  const testLimit = new MemoryRateLimiter({
+    windowMs: TEST_WINDOW_MS,
+    limit: 1,
+    idleMs: 0,
+    clock: options.now,
+  })
 
   routes.put("/subscription", async (c) => {
     const body = await readRequest(
@@ -101,6 +124,20 @@ export function createPushRoutes(push: Push | null, options: PushRoutesOptions =
   })
 
   routes.post("/test", async (c) => {
+    const decision = testLimit.check(c.get("sessionId"))
+    if (!decision.allowed) {
+      const retryAfterSeconds = Math.max(1, Math.ceil(decision.retryAfterMs / 1000))
+      c.header("Retry-After", String(retryAfterSeconds))
+      return c.json(
+        {
+          code: ApiErrorCode.TooSoon,
+          message: `A test notification was just sent. Try again in ${
+            humanRetry(decision.retryAfterMs)
+          }.`,
+        },
+        429,
+      )
+    }
     const result = await sender.send(OWNER, TEST_NOTIFICATION)
     const sent = result.deliveries.filter((delivery) => delivery.status === "sent").length
     if (sent > 0) return c.body(null, 204)

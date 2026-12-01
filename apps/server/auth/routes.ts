@@ -95,15 +95,24 @@ export interface AuthOptions {
   maxCountedAddresses?: number
 }
 
+/** What the guard leaves on the context for every route behind it. */
+export interface SessionEnv {
+  Variables: {
+    /** The id of the signed-in session that sent the request. */
+    sessionId: string
+  }
+}
+
 /** The pieces `createApp` mounts, in this order. */
 export interface Auth {
   /** `POST /sign-in`. Mounted at `/api/auth` before {@link guard}, so it needs no session. */
   signInRoutes: Hono
   /**
    * For every other `/api` request: a valid session first (401 otherwise), then, for anything but
-   * GET, HEAD and OPTIONS, the same-origin check (403 otherwise).
+   * GET, HEAD and OPTIONS, the same-origin check (403 otherwise). The session's id is then on the
+   * context as `sessionId` ({@link SessionEnv}).
    */
-  guard: MiddlewareHandler[]
+  guard: MiddlewareHandler<SessionEnv>[]
   /** `GET /session` and `POST /sign-out`, mounted at `/api/auth` after {@link guard}. */
   routes: Hono
 }
@@ -271,8 +280,10 @@ export function createAuth(config: AuthConfig, options: AuthOptions = {}): Auth 
     },
   )
 
-  const requireSession: MiddlewareHandler = async (c, next) => {
-    if (!(await readSession(c))) return fail(c, 401, ApiErrorCode.Unauthorized, "Sign in first")
+  const requireSession: MiddlewareHandler<SessionEnv> = async (c, next) => {
+    const session = await readSession(c)
+    if (!session) return fail(c, 401, ApiErrorCode.Unauthorized, "Sign in first")
+    c.set("sessionId", session.sid)
     await next()
   }
   const sameOrigin = createSameOriginMutationGuard({

@@ -1,10 +1,12 @@
 /// <reference lib="deno.ns" />
 import { expect } from "@std/expect"
 import { DEFAULT_MAX_PUSH_SUBSCRIPTIONS_PER_USER } from "@spy4x/integrations/push-file-store"
+import { AUTH_PATHS } from "@api/auth.ts"
 import { PUSH_MAX_REQUEST_BYTES, PUSH_PATHS, pushDeviceId } from "@api/push.ts"
 import { ORIGIN, setup } from "../caldav/fake-caldav.test.ts"
+import { TEST_OWNER_PASSWORD } from "../test-config.ts"
 import { OWNER } from "./reminders.ts"
-import { TEST_NOTIFICATION } from "./routes.ts"
+import { TEST_NOTIFICATION, TEST_WINDOW_MS } from "./routes.ts"
 import { FakeSender, memoryStore, subscribeBody } from "./testing.ts"
 
 const PUBLIC_KEY = "test-public-key"
@@ -17,12 +19,13 @@ const ADDRESSES: Record<string, string[]> = {
 }
 
 /** An app with push on: the real file store in memory and a fake sender. */
-async function pushSetup() {
+async function pushSetup(now?: () => number) {
   const store = memoryStore()
   const sender = new FakeSender()
   const app = await setup({
     push: { publicKey: PUBLIC_KEY, store, sender },
     pushRoutes: {
+      now,
       resolver: {
         resolve: (name) =>
           ADDRESSES[name] ? Promise.resolve(ADDRESSES[name]) : Promise.reject(new Error("unknown")),
@@ -254,6 +257,50 @@ Deno.test("sends the test notification to the owner's devices", async () => {
   const response = await send(PUSH_PATHS.test, { method: "POST" })
   expect(response.status).toBe(204)
   expect(sender.sent).toEqual([{ userId: OWNER, message: TEST_NOTIFICATION }])
+})
+
+Deno.test("refuses a second test notification within ten seconds with 429 and Retry-After, and sends nothing", async () => {
+  let at = 1_000_000
+  const { send, sender } = await pushSetup(() => at)
+  expect((await send(PUSH_PATHS.test, { method: "POST" })).status).toBe(204)
+  at += TEST_WINDOW_MS - 1
+  const response = await send(PUSH_PATHS.test, { method: "POST" })
+  expect(response.status).toBe(429)
+  expect(response.headers.get("retry-after")).toBe("1")
+  expect(await response.json()).toEqual({
+    code: "too_soon",
+    message: "A test notification was just sent. Try again in 1 second.",
+  })
+  expect(sender.sent.length).toBe(1)
+})
+
+Deno.test("sends the test notification again once ten seconds have passed", async () => {
+  let at = 1_000_000
+  const { send, sender } = await pushSetup(() => at)
+  expect((await send(PUSH_PATHS.test, { method: "POST" })).status).toBe(204)
+  at += TEST_WINDOW_MS
+  expect((await send(PUSH_PATHS.test, { method: "POST" })).status).toBe(204)
+  expect(sender.sent.length).toBe(2)
+})
+
+Deno.test("limits the test notification per session, so another session may still send one", async () => {
+  const at = 1_000_000
+  const { app, send, sender } = await pushSetup(() => at)
+  expect((await send(PUSH_PATHS.test, { method: "POST" })).status).toBe(204)
+  const headers = { origin: ORIGIN, "sec-fetch-site": "same-origin" }
+  const signIn = await app.request(AUTH_PATHS.signIn, {
+    method: "POST",
+    headers: { ...headers, "content-type": "application/json" },
+    body: JSON.stringify({ password: TEST_OWNER_PASSWORD }),
+  })
+  expect(signIn.status).toBe(204)
+  const cookie = (signIn.headers.get("set-cookie") ?? "").split(";")[0]
+  const other = await app.request(PUSH_PATHS.test, {
+    method: "POST",
+    headers: { ...headers, cookie },
+  })
+  expect(other.status).toBe(204)
+  expect(sender.sent.length).toBe(2)
 })
 
 Deno.test("says so when no device is subscribed for the test notification", async () => {

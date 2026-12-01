@@ -5,7 +5,9 @@ import {
   loadPushKey,
   push,
   PUSH_KEY_STORAGE,
+  PUSH_TOO_SOON,
   pushKeyUnreachable,
+  pushTestRefusal,
   removePushSubscription,
   savePushSubscription,
   sendTestPush,
@@ -137,6 +139,26 @@ Deno.test("every push call rejects when the server refuses or cannot be reached"
       for (const call of calls) await expect(call()).rejects.toThrow()
     })
   }
+})
+
+Deno.test("a test notification refused as too soon keeps the server's message for Settings, and the next failure clears it", async () => {
+  const message = "A test notification was just sent. Try again in 7 seconds."
+  await withFetch(() => Response.json({ code: "too_soon", message }, { status: 429 }), async () => {
+    await push.test()
+    expect(push.failed.value).toBe("test")
+    expect(pushTestRefusal.value).toBe(message)
+  })
+  await withFetch(offline, async () => {
+    await push.test()
+    expect(push.failed.value).toBe("test")
+    expect(pushTestRefusal.value).toBe(null)
+  })
+})
+
+Deno.test("a too-soon refusal with no readable message still says to wait", async () => {
+  await withFetch(() => new Response("<html>", { status: 429 }), async () => {
+    await expect(sendTestPush()).rejects.toThrow(PUSH_TOO_SOON)
+  })
 })
 
 Deno.test("a subscription with no endpoint is refused before anything is sent", async () => {
