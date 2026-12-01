@@ -1,5 +1,6 @@
 import { useSignal } from "@preact/signals"
-import { useLocation, useRouter } from "wouter-preact"
+import { useEffect, useRef } from "preact/hooks"
+import { Redirect, useLocation, useRouter } from "wouter-preact"
 import { LoadingBody } from "@ui/task-screen.tsx"
 import { type TaskDraft, type TaskEditorErrors, TaskEditorScreen } from "@ui/task-editor-screen.tsx"
 import { leaveGuard } from "../leave-guard.ts"
@@ -36,11 +37,18 @@ export function TaskEditorView() {
   const uid = taskUid(router.hook(router)[0])
   const [, navigate] = useLocation()
   const saving = useSignal(false)
-  const deleting = useSignal(false)
+  // While a delete runs: the list to go back to. A queued delete hides the task at once, long
+  // before the server has answered, so the editor leaves then instead of showing "Not found".
+  const deletingFrom = useSignal<string | null>(null)
+  const mounted = useRef(true)
+  useEffect(() => () => void (mounted.current = false), [])
   const errors = useSignal<TaskEditorErrors>({})
   const conflict = useSignal<TaskConflict | null>(null)
   const task = tasks.value.find((candidate) => candidate.uid === uid)
-  if (!task) return calendarsLoaded.value ? <NotFoundView /> : <LoadingBody label="Loading task" />
+  if (!task) {
+    if (deletingFrom.value !== null) return <Redirect to={deletingFrom.value} />
+    return calendarsLoaded.value ? <NotFoundView /> : <LoadingBody label="Loading task" />
+  }
   const backHref = listPath(task.listHref)
 
   /** Shows the outcome of a save; resolves `true` when it went through. */
@@ -105,15 +113,17 @@ export function TaskEditorView() {
         void addTask({ title }, { listHref: task.listHref, parent: task }).then((result) => {
           if (result.kind === WriteKind.Failed) toasts.error({ title: ``, body: result.message })
         })}
+      // A refused delete is told by a toast, which shows on whatever page is open by then, and the
+      // task comes back to the list. Once the editor has left, the answer moves no one anywhere.
       onDelete={async () => {
-        deleting.value = true
+        deletingFrom.value = backHref
         try {
-          if (await deleteWithUndo(task)) navigate(backHref)
+          if (await deleteWithUndo(task) && mounted.current) navigate(backHref)
         } finally {
-          deleting.value = false
+          deletingFrom.value = null
         }
       }}
-      deleting={deleting.value}
+      deleting={deletingFrom.value !== null}
       navigate={navigate}
       leaveGuard={leaveGuard}
       backHref={backHref}

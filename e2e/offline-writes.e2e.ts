@@ -251,6 +251,8 @@ test("a task with subtasks deleted offline takes them all, a reload keeps every 
     .toBeVisible()
   await question.getByRole(`button`, { name: `Delete` }).click()
 
+  // The editor has left for the list; reloading the editor's address would open "Not found".
+  await expect(page.getByRole(`button`, { name: `Seeded errand`, exact: true })).toBeVisible()
   for (const title of [`Parent`, `Child`, `Grandchild`]) {
     await expect(page.getByRole(`button`, { name: title, exact: true })).toHaveCount(0)
   }
