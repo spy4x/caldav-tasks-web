@@ -6,7 +6,7 @@ import { act } from "preact/test-utils"
 import { renderToString } from "preact-render-to-string"
 import { AlarmRelated, AlarmTriggerKind } from "@spy4x/time/ical-tasks"
 import { IcalDateKind } from "@spy4x/time/ical"
-import { floatingDue } from "./due-label.ts"
+import { dueLabel, floatingDue } from "./due-label.ts"
 import {
   PriorityBand,
   RepeatFrom,
@@ -137,7 +137,8 @@ Deno.test("every field has a visible label tied to its control", () => {
 })
 
 Deno.test("the form shows the task's values, with the high band checked for a priority of 3", () => {
-  const html = renderToString(<TaskEditorScreen {...props()} />)
+  // The fixture's due time is in Berlin, so a viewer there sees it as written.
+  const html = renderToString(<TaskEditorScreen {...props({ timeZone: "Europe/Berlin" })} />)
   expect(html).toContain(`value="Water the plants"`)
   expect(html).toContain(`value="2026-10-12"`)
   expect(html).toContain(`value="09:30"`)
@@ -186,7 +187,7 @@ Deno.test("a new due time keeps the zone, a new date without a time becomes a pl
     await type(root, "task-due-date", "")
     await press(e2e(root, "task-save"))
     expect(saved[1].due).toBeNull()
-  }, props({ onSave: (draft) => saved.push(draft) }))
+  }, props({ timeZone: "Europe/Berlin", onSave: (draft) => saved.push(draft) }))
 })
 
 Deno.test("picking a priority band saves its number: none 0, low 9, medium 5, high 1", async () => {
@@ -564,6 +565,41 @@ Deno.test("a UTC time edited in the given zone is written back as UTC", async ()
     await press(e2e(root, "task-save"))
     expect(saved[1].due).toEqual({ kind: IcalDateKind.Utc, date: "2026-10-13", time: "21:15:00" })
   }, props({ task: UTC_DUE(), timeZone: "Asia/Tokyo", onSave: (draft) => saved.push(draft) }))
+})
+
+Deno.test("a zoned time is shown in the given zone as the list shows it, and a time typed there is saved in the task's own zone", async () => {
+  const saved: TaskDraft[] = []
+  const zone = "Asia/Bangkok"
+  const now = new Date("2026-10-18T00:00:00Z")
+  const berlin = task({
+    due: { kind: IcalDateKind.Zoned, date: "2026-10-20", time: "18:00:00", tzid: "Europe/Berlin" },
+  })
+  await mount(async (root) => {
+    expect(dueLabel(berlin.due!, now, zone).text).toBe("Tue 20 Oct 23:00")
+    expect((e2e(root, "task-due-date") as HTMLInputElement).value).toBe("2026-10-20")
+    expect((e2e(root, "task-due-time") as HTMLInputElement).value).toBe("23:00")
+
+    await type(root, "task-due-time", "22:00")
+    await press(e2e(root, "task-save"))
+    expect(saved[0].due).toEqual({
+      kind: IcalDateKind.Zoned,
+      date: "2026-10-20",
+      time: "17:00:00",
+      tzid: "Europe/Berlin",
+    })
+    expect(dueLabel(saved[0].due!, now, zone).text).toBe("Tue 20 Oct 22:00")
+
+    // 02:30 in Bangkok is still the evening before in Berlin.
+    await type(root, "task-due-date", "2026-10-21")
+    await type(root, "task-due-time", "02:30")
+    await press(e2e(root, "task-save"))
+    expect(saved[1].due).toEqual({
+      kind: IcalDateKind.Zoned,
+      date: "2026-10-20",
+      time: "21:30:00",
+      tzid: "Europe/Berlin",
+    })
+  }, props({ task: berlin, timeZone: zone, onSave: (draft) => saved.push(draft) }))
 })
 
 Deno.test("a floating time is shown and saved as written whatever zone is given", async () => {
