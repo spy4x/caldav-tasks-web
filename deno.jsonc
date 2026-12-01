@@ -59,8 +59,14 @@
     // entry as a child process, so it runs on its own with permission to. The guard tests under
     // tests/ read source files, so each runs with its own grant. infra/image/commands.test.ts runs
     // the image's setup commands as child processes from a temporary folder.
-    "test": "deno test --no-prompt --allow-env=WS_NO_BUFFER_UTIL,WS_NO_UTF_8_VALIDATE --allow-read=apps/server,libs/ui --ignore=tests,apps/server/main.test.ts,infra/image && deno test --no-prompt --allow-read --allow-write --allow-env --allow-net --allow-run apps/server/main.test.ts && deno test --no-prompt --allow-read --allow-write --allow-run infra/image/commands.test.ts &&deno test --no-prompt --allow-read=apps,libs tests/spacing.test.ts && deno test --no-prompt --allow-read=libs/ui tests/ui-boundary.test.ts",
-    "e2e": "PLAYWRIGHT_HTML_OUTPUT_DIR=./e2e/report deno run -A --node-modules-dir=auto npm:playwright@1.57.0 test",
+    "test": "deno test --no-prompt --allow-env=WS_NO_BUFFER_UTIL,WS_NO_UTF_8_VALIDATE --allow-read=apps/server,libs/ui --ignore=tests,apps/server/main.test.ts,infra/image && deno test --no-prompt --allow-read --allow-write --allow-env --allow-net --allow-run apps/server/main.test.ts && deno test --no-prompt --allow-read --allow-write --allow-run infra/image/commands.test.ts && deno test --no-prompt --allow-read=apps,libs tests/spacing.test.ts && deno test --no-prompt --allow-read=libs/ui tests/ui-boundary.test.ts",
+    // Builds first, so a failed build stops the run instead of testing the bundle left by an older
+    // one. CI builds in its own step and runs `e2e:run`.
+    "e2e": {
+      "command": "deno task e2e:run",
+      "dependencies": ["build"]
+    },
+    "e2e:run": "PLAYWRIGHT_HTML_OUTPUT_DIR=./e2e/report deno run -A --node-modules-dir=auto npm:playwright@1.57.0 test",
     "fix": {
       "command": "echo 'Fixes applied!'",
       "description": "Run all fixes",

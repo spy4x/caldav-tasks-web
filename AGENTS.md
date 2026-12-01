@@ -66,7 +66,7 @@ Use the names in `deno.jsonc`; never guess one.
 | `deno task build`                         | builds the SPA into `apps/web/dist`                           |
 | `deno task start`                         | runs the server the way the container does                    |
 | `deno task radicale:up` / `radicale:down` | Radicale at :5232                                             |
-| `deno task e2e`                           | Playwright against the built app and Radicale                 |
+| `deno task e2e`                           | builds, then Playwright on a free port against Radicale       |
 | `deno task env:decrypt` / `env:encrypt`   | age64 `.env` handling; no `.env.age` is tracked               |
 | `deno task password:hash`                 | prints `OWNER_PASSWORD_HASH` for a typed or piped password    |
 | `deno task vapid:keys <contact>`          | writes new push keys into `.env`                              |

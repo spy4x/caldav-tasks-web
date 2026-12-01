@@ -66,7 +66,8 @@ steps:
             }
           }
           '
-      - deno task e2e
+      # The build step made apps/web/dist; `deno task e2e` would build it a second time.
+      - deno task e2e:run
     depends_on: [build]
 
 services:
