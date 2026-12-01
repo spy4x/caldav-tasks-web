@@ -227,7 +227,7 @@ Deno.test("with the switch off, n, j, x, e, /, g t and ? do nothing and the keys
         expect(await key(window as never, active(window), name)).toBe(true)
       }
       expect(log).toEqual([])
-      expect(active(window)).toBe(check)
+      expect(focused(window)).toBe(`check a`)
       expect(shortcutsOpen.value).toBe(false)
     })
   } finally {
