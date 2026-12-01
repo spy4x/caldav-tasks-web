@@ -1,5 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright"
 import { expect, type Page, test } from "@playwright/test"
+import { DATA_DIR } from "./env.ts"
 import { signIn } from "./sign-in.ts"
 
 const SUBSCRIPTION = `/api/push/subscription`
@@ -43,22 +44,13 @@ function deviceId(page: Page, endpoint: string): Promise<string> {
 
 /**
  * Whether the server under test has `endpoint` in its subscriptions file. `e2e/server.ts` gives
- * each start its own `data/e2e-*` folder; a server started any other way has none, which fails
- * the test instead of passing it unread.
+ * this run's server the folder `DATA_DIR`; without it the test fails instead of passing unread.
  */
 async function isStored(endpoint: string): Promise<boolean> {
-  const files: string[] = []
-  for await (const entry of Deno.readDir(`data`)) {
-    if (entry.isDirectory && entry.name.startsWith(`e2e-`)) {
-      files.push(`data/${entry.name}/push.json`)
-    }
-  }
-  expect(files.length, `start the server with e2e/server.ts`).toBeGreaterThan(0)
-  for (const file of files) {
-    const text = await Deno.readTextFile(file).catch(() => ``)
-    if (text.includes(endpoint)) return true
-  }
-  return false
+  const folder = await Deno.stat(DATA_DIR).catch(() => null)
+  expect(folder?.isDirectory, `${DATA_DIR}: start the server with e2e/server.ts`).toBe(true)
+  const text = await Deno.readTextFile(`${DATA_DIR}/push.json`).catch(() => ``)
+  return text.includes(endpoint)
 }
 
 // The default headless shell denies notifications whatever the context grants; full Chromium
