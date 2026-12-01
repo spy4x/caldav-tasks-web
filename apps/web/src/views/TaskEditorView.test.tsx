@@ -12,10 +12,10 @@ import { conflicts } from "../state/conflicts.ts"
 import { getOutbox, movesDone } from "../state/outbox.ts"
 import { saveTask, tasks } from "../state/tasks.ts"
 import { addTask } from "../state/task-writes.ts"
-import { setBrowserOnline, withApp } from "../state/testing.ts"
+import { error, setBrowserOnline, withApp } from "../state/testing.ts"
 import { toasts } from "../state/toasts.ts"
 import type { FakeServer } from "../state/testing.ts"
-import { ROUTES, taskPath } from "../routes.ts"
+import { listPath, ROUTES, taskPath } from "../routes.ts"
 import { TaskEditorView } from "./TaskEditorView.tsx"
 
 const HREF = `${LIST_HREF}one.ics`
@@ -330,6 +330,120 @@ Deno.test(`Save from an editor that was open while its task moved to a new file 
         `SUMMARY:Pay rent today`,
       ])
     })
+  })
+})
+
+/** The editor and a stand-in for the list page, with every address visited recorded. */
+function editorAndList(uid = `1`) {
+  const location = memoryLocation({ path: taskPath({ uid }), record: true })
+  const ui = (
+    <Router hook={location.hook}>
+      <Route path={ROUTES.task}>
+        <TaskEditorView />
+      </Route>
+      <Route path={ROUTES.list}>
+        <p data-e2e="list-page">The list</p>
+      </Route>
+    </Router>
+  )
+  return { ui, history: location.history }
+}
+
+/**
+ * Holds every DELETE until {@link release}, which answers them one at a time, as a slow server
+ * does: with `answer`, or as the fake server would.
+ */
+function slowDeletes(server: FakeServer, answer?: () => Response) {
+  const handle = server.handle.bind(server)
+  const held: (() => void)[] = []
+  server.handle = (request) =>
+    request.method === `DELETE`
+      ? new Promise((resolve) => held.push(() => resolve(answer?.() ?? handle(request))))
+      : handle(request)
+  return {
+    held: () => held.length,
+    release: async () => {
+      // The queue sends its next delete only once the one before it was answered.
+      for (let next = held.shift(); next; next = held.shift()) {
+        next()
+        await settled()
+      }
+    },
+  }
+}
+
+/** Deletes the open task through the editor's menu and its question, both tasks still stored. */
+async function deleteFromEditor(server: FakeServer, root: HTMLElement) {
+  await press(root, `task-menu`)
+  await press(root, `task-delete`)
+  const dialog = must(root.ownerDocument, `[data-e2e="task-delete-dialog"]`)
+  const confirm = [...dialog.querySelectorAll(`button`)].find((b) => b.textContent === `Delete`)
+  if (!confirm) throw new Error(`The delete dialog has no Delete button`)
+  await act(() => confirm.click())
+  await settled()
+  expect(server.objects.size).toBe(2)
+}
+
+/** Records whether "Not found" was ever on the page while `run` ran. */
+async function watchNotFound(window: object, root: HTMLElement, run: () => Promise<void>) {
+  let seen = false
+  const check = () => void (seen ||= root.textContent?.includes(`Not found`) === true)
+  const observer = new (window as unknown as typeof globalThis).MutationObserver(check)
+  observer.observe(root, { childList: true, subtree: true, characterData: true })
+  try {
+    await run()
+    check()
+  } finally {
+    observer.disconnect()
+  }
+  return seen
+}
+
+async function startFamily(server: FakeServer) {
+  server.seed(`${LIST_HREF}two.ics`, LIST_HREF, fixture(`2`, `Pour it`, [`RELATED-TO:1`]))
+  await start(server)
+  expect(tasks.value.length).toBe(2)
+}
+
+Deno.test(`deleting a task with subtasks from the editor goes to the list before a slow server answers, and never shows "Not found"`, async () => {
+  await withApp(async (server) => {
+    await startFamily(server)
+    const slow = slowDeletes(server)
+    const { ui, history } = editorAndList()
+    await onPage(ui, async ({ root, window }) => {
+      const seen = await watchNotFound(window, root, async () => {
+        await deleteFromEditor(server, root)
+        // The server has not answered yet, and the list is already open.
+        expect(slow.held()).toBe(1)
+        expect(root.querySelector(`[data-e2e="list-page"]`) !== null).toBe(true)
+        await slow.release()
+      })
+      expect(seen).toBe(false)
+      expect(server.objects.size).toBe(0)
+      // The answer, when it came, moved no one: one step from the editor to the list.
+      expect(history).toEqual([taskPath({ uid: `1` }), listPath(LIST_HREF)])
+    })
+  })
+})
+
+Deno.test(`a delete from the editor that the server refuses shows the reason on the list, and the tasks come back`, async () => {
+  await withApp(async (server) => {
+    await startFamily(server)
+    toasts.clear()
+    const slow = slowDeletes(server, () => error(412, `conflict`))
+    const { ui, history } = editorAndList()
+    await onPage(ui, async ({ root }) => {
+      await deleteFromEditor(server, root)
+      expect(tasks.value).toHaveLength(0)
+      await slow.release()
+      expect(root.querySelector(`[data-e2e="list-page"]`) !== null).toBe(true)
+      expect(history).toEqual([taskPath({ uid: `1` }), listPath(LIST_HREF)])
+    })
+    expect(toasts.list.value.map((toast) => [toast.type, toast.body])).toEqual([
+      [`error`, `Message for conflict`],
+    ])
+    expect(tasks.value.map((task) => task.title).sort()).toEqual([`Buy milk`, `Pour it`])
+    expect(server.objects.size).toBe(2)
   })
 })
 
