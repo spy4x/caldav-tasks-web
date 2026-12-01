@@ -1,6 +1,6 @@
 import type { JSX } from "preact"
 import { useEffect, useMemo, useRef, useState } from "preact/hooks"
-import { hhmmInTz, isoDateInTz, resolveWallClock } from "@spy4x/time/tz"
+import { hhmmInTz, isoDateInTz, isValidTimeZone, resolveWallClock } from "@spy4x/time/tz"
 import { Button } from "@spy4x/preact-ui/button"
 import { ConfirmDialog } from "@spy4x/preact-ui/confirm-dialog"
 import { DropdownItem } from "@spy4x/preact-ui/dropdown"
@@ -17,6 +17,7 @@ import { IcalDateKind } from "@spy4x/time/ical"
 import { type AlarmInput } from "@spy4x/time/ical-tasks"
 import { floatingDue } from "./due-label.ts"
 import {
+  dateInstant,
   PriorityBand,
   RepeatFrom,
   type Task,
@@ -102,7 +103,9 @@ export interface TaskEditorScreenProps {
   onUseTheirs?: () => void
   /**
    * The IANA zone the person reads times in, such as the browser's. A UTC time (`...Z`) is shown
-   * and edited in this zone and written back as UTC. Floating and zoned times stay as written.
+   * and edited in this zone and written back as UTC; a zoned time (`TZID`) is shown and edited in
+   * this zone, as the list shows it, and written back in its own zone. Floating times stay as
+   * written.
    * Defaults to `UTC`, which shows a UTC time as it is.
    */
   timeZone?: string
@@ -178,14 +181,38 @@ function timeInput(value: TaskDate | undefined): string {
   return value?.time?.slice(0, 5) ?? ""
 }
 
-/** The date and time the inputs show for a value: a UTC time is read in `zone`, the rest as written. */
+/**
+ * The date and time the inputs show for a value. A UTC or zoned time is read in `zone`, the way the
+ * list reads it (`dateInstant`), so both show one clock; a date and a floating time as written.
+ */
 function shown(value: TaskDate | undefined, zone: string): { date: string; time: string } {
   if (!value) return { date: "", time: "" }
-  if (value.kind !== IcalDateKind.Utc || value.time === undefined) {
+  if (value.time === undefined || value.kind === IcalDateKind.Floating) {
     return { date: value.date, time: timeInput(value) }
   }
-  const instant = new Date(`${value.date}T${value.time}Z`)
+  const instant = dateInstant(value, zone)
   return { date: isoDateInTz(instant, zone), time: hhmmInTz(instant, zone) }
+}
+
+/**
+ * The wall clock in the task's own zone `tzid` for the moment `instant`, as a zoned value. A
+ * `TZID` that is no IANA zone (a Windows name, or one only its `VTIMEZONE` defines) keeps the
+ * offset the old value was shown with in `zone`.
+ */
+function zonedAt(instant: Date, tzid: string, original: TaskDate, zone: string): TaskDate {
+  let zoneDate: string
+  let zoneTime: string
+  if (isValidTimeZone(tzid)) {
+    zoneDate = isoDateInTz(instant, tzid)
+    zoneTime = hhmmInTz(instant, tzid)
+  } else {
+    const offset = Date.parse(`${original.date}T${original.time}Z`) -
+      dateInstant(original, zone).getTime()
+    const wall = new Date(instant.getTime() + offset).toISOString()
+    zoneDate = wall.slice(0, 10)
+    zoneTime = wall.slice(11, 16)
+  }
+  return { kind: IcalDateKind.Zoned, date: zoneDate, time: `${zoneTime}:00`, tzid }
 }
 
 function fieldsOf(task: Task, zone: string): Fields {
@@ -217,9 +244,8 @@ function changedFields(from: Fields, to: Fields): (keyof Fields)[] {
 /**
  * The date value for what the inputs hold. Untouched inputs give back the task's own value, so a
  * zone, a seconds part or a floating time survives a save that did not change it. A new time keeps
- * the kind and zone the old value had (a UTC time is converted from `zone` back to UTC); with none,
- * it is a floating time (the same wall clock
- * wherever it is read), because the screen does not know the user's zone.
+ * the kind and zone the old value had: a UTC or zoned time is converted from `zone` back to UTC or
+ * to its own zone. With none, it is a floating time (the same wall clock wherever it is read).
  */
 function dateOf(
   date: string,
@@ -239,12 +265,11 @@ function dateOf(
     return { kind, date: utc.slice(0, 10), time: `${utc.slice(11, 16)}:00` }
   }
   if (kind === IcalDateKind.Floating) return floatingDue(date, time)
-  return {
-    kind,
-    date,
-    time: `${time}:00`,
-    ...(kind === IcalDateKind.Zoned && original?.tzid ? { tzid: original.tzid } : {}),
+  if (kind === IcalDateKind.Zoned && original?.tzid) {
+    // The inputs hold `zone`'s wall clock, as the list shows it; the task keeps its own zone.
+    return zonedAt(resolveWallClock(date, time, zone).instant, original.tzid, original, zone)
   }
+  return { kind, date, time: `${time}:00` }
 }
 
 const REPEAT_NEEDS_DUE = "Pick a due date. A repeating task counts its next date from it."

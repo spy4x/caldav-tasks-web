@@ -6,8 +6,10 @@ import { act } from "preact/test-utils"
 import { renderToString } from "preact-render-to-string"
 import { AlarmRelated, AlarmTriggerKind } from "@spy4x/time/ical-tasks"
 import { IcalDateKind } from "@spy4x/time/ical"
-import { floatingDue } from "./due-label.ts"
+import { editTask } from "@spy4x/time/ical-tasks-edit"
+import { dueLabel, floatingDue } from "./due-label.ts"
 import {
+  parseTask,
   PriorityBand,
   RepeatFrom,
   type Task,
@@ -149,7 +151,7 @@ Deno.test("the editor keeps the same side gutter as the list screens (#150)", ()
 })
 
 Deno.test("the form shows the task's values, with the high band checked for a priority of 3", () => {
-  const html = renderToString(<TaskEditorScreen {...props()} />)
+  const html = renderToString(<TaskEditorScreen {...props({ timeZone: "Europe/Berlin" })} />)
   expect(html).toContain(`value="Water the plants"`)
   expect(html).toContain(`value="2026-10-12"`)
   expect(html).toContain(`value="09:30"`)
@@ -198,7 +200,7 @@ Deno.test("a new due time keeps the zone, a new date without a time becomes a pl
     await type(root, "task-due-date", "")
     await press(e2e(root, "task-save"))
     expect(saved[1].due).toBeNull()
-  }, props({ onSave: (draft) => saved.push(draft) }))
+  }, props({ timeZone: "Europe/Berlin", onSave: (draft) => saved.push(draft) }))
 })
 
 Deno.test("picking a priority band saves its number: none 0, low 9, medium 5, high 1", async () => {
@@ -547,6 +549,121 @@ Deno.test("the subtask form sits outside the editor's form, so Enter in it canno
     expect(subtaskForm.tagName).toBe("FORM")
     expect(root.querySelectorAll("form").length).toBe(2)
   }, props({ onAddSubtask: () => {} }))
+})
+
+/**
+ * An invented Tasks.org task due 18:00 in its own zone, Europe/Berlin, with the zone's
+ * `VTIMEZONE`, read by a viewer in Bangkok (UTC+7, no clock changes): it is 23:00 there.
+ */
+function berlinTask(dueLine = "DUE;TZID=Europe/Berlin:20261020T180000"): Task {
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:+//IDN tasks.org//android-150904//EN",
+    "BEGIN:VTODO",
+    "UID:uid-berlin",
+    "DTSTAMP:20261001T080000Z",
+    "SUMMARY:Call the bakery",
+    dueLine,
+    "END:VTODO",
+    "BEGIN:VTIMEZONE",
+    "TZID:Europe/Berlin",
+    "BEGIN:DAYLIGHT",
+    "TZOFFSETFROM:+0100",
+    "TZOFFSETTO:+0200",
+    "TZNAME:CEST",
+    "DTSTART:19700329T020000",
+    "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU",
+    "END:DAYLIGHT",
+    "BEGIN:STANDARD",
+    "TZOFFSETFROM:+0200",
+    "TZOFFSETTO:+0100",
+    "TZNAME:CET",
+    "DTSTART:19701025T030000",
+    "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU",
+    "END:STANDARD",
+    "END:VTIMEZONE",
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n")
+  const parsed = parseTask({
+    href: "/cal/home/uid-berlin.ics",
+    etag: `"v1"`,
+    listHref: "/cal/home/",
+    ics,
+  })
+  if (!parsed.success) throw new Error(parsed.error)
+  return parsed.output
+}
+
+const BANGKOK = "Asia/Bangkok"
+const NOW = new Date("2026-10-15T05:00:00Z")
+
+Deno.test("a zoned time is shown in the given zone, at the time the list shows (#99)", async () => {
+  const stored = berlinTask()
+  await mount(async (root) => {
+    expect((e2e(root, "task-due-date") as HTMLInputElement).value).toBe("2026-10-20")
+    expect((e2e(root, "task-due-time") as HTMLInputElement).value).toBe("23:00")
+    expect(dueLabel(stored.due!, NOW, BANGKOK).text).toBe("Tue 20 Oct 23:00")
+  }, props({ task: stored, timeZone: BANGKOK }))
+})
+
+Deno.test("a zoned time typed in the given zone is saved in the task's own zone, so the list shows it as typed (#99)", async () => {
+  const saved: TaskDraft[] = []
+  await mount(async (root) => {
+    await type(root, "task-due-time", "22:00")
+    await press(e2e(root, "task-save"))
+    expect(saved[0].due).toEqual({
+      kind: IcalDateKind.Zoned,
+      date: "2026-10-20",
+      time: "17:00:00",
+      tzid: "Europe/Berlin",
+    })
+    expect(dueLabel(saved[0].due!, NOW, BANGKOK).text).toBe("Tue 20 Oct 22:00")
+  }, props({ task: berlinTask(), timeZone: BANGKOK, onSave: (draft) => saved.push(draft) }))
+})
+
+Deno.test("a zoned time edited in another zone is written with the task's TZID and keeps its VTIMEZONE (#99)", async () => {
+  const saved: TaskDraft[] = []
+  const stored = berlinTask()
+  await mount(async (root) => {
+    await type(root, "task-due-time", "22:00")
+    await press(e2e(root, "task-save"))
+  }, props({ task: stored, timeZone: BANGKOK, onSave: (draft) => saved.push(draft) }))
+  const edited = editTask(stored, { due: saved[0].due }, NOW)
+  if (!edited.success) throw new Error(edited.error)
+  expect(edited.output.ics).toContain("DUE;TZID=Europe/Berlin:20261020T170000\r\n")
+  expect(edited.output.ics).toContain("BEGIN:VTIMEZONE\r\nTZID:Europe/Berlin\r\n")
+})
+
+Deno.test("a zoned time moved past its zone's clock change takes the new offset, so the list still shows the typed time (#99)", async () => {
+  const saved: TaskDraft[] = []
+  // 18:00 CEST (UTC+2) on Saturday is 23:00 in Bangkok; Berlin falls back to CET (UTC+1) on Sunday.
+  const stored = berlinTask("DUE;TZID=Europe/Berlin:20261024T180000")
+  await mount(async (root) => {
+    expect((e2e(root, "task-due-time") as HTMLInputElement).value).toBe("23:00")
+    await type(root, "task-due-date", "2026-10-26")
+    await press(e2e(root, "task-save"))
+    expect(saved[0].due).toEqual({
+      kind: IcalDateKind.Zoned,
+      date: "2026-10-26",
+      time: "17:00:00",
+      tzid: "Europe/Berlin",
+    })
+    expect(dueLabel(saved[0].due!, NOW, BANGKOK).text).toBe("Mon 26 Oct 23:00")
+  }, props({ task: stored, timeZone: BANGKOK, onSave: (draft) => saved.push(draft) }))
+})
+
+Deno.test("a zoned time whose TZID is a Windows zone name is shown and saved on the given zone's clock too", async () => {
+  const saved: TaskDraft[] = []
+  const due = { kind: IcalDateKind.Zoned, date: "2026-10-20", time: "18:00:00" }
+  const windows = task({ due: { ...due, tzid: "W. Europe Standard Time" } })
+  await mount(async (root) => {
+    expect((e2e(root, "task-due-time") as HTMLInputElement).value).toBe("23:00")
+    await type(root, "task-due-time", "22:00")
+    await press(e2e(root, "task-save"))
+    expect(saved[0].due).toEqual({ ...due, time: "17:00:00", tzid: "W. Europe Standard Time" })
+  }, props({ task: windows, timeZone: BANGKOK, onSave: (draft) => saved.push(draft) }))
 })
 
 const UTC_DUE = (): Task =>
