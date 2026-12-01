@@ -4,6 +4,8 @@
 # 2. Add what the image needs
 !apps/**
 !libs/**
+!infra/image/**
+!infra/scripts/**
 !deno.jsonc
 !deno.lock
 
