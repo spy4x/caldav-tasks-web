@@ -120,7 +120,10 @@ Run the container on a port that only the proxy can reach (the compose file abov
 Wrong sign-in passwords are counted in memory: after 6 wrong passwords an address is locked for 15
 minutes, and each further lock doubles, up to a day. From the 31st wrong password across all
 addresses, nobody can sign in for a minute, doubling up to an hour, though devices already signed in
-keep working. A restart clears the counts.
+keep working. A restart clears the counts. An address's count may be dropped once a week has
+passed since its last sign-in attempt and no lock runs for it. The counts hold at most 100,000 addresses (about 20 MB):
+while that many have tried in the past week, sign-in from a new address is refused as if locked,
+with one log line, and addresses already counted, and signed-in devices, keep working.
 
 ## Another sign-in in front
 

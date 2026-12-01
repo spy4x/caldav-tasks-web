@@ -52,6 +52,13 @@ export const OVERALL_POLICY = {
 } as const
 
 /**
+ * Client addresses the per-address counts hold at most, about 200 bytes each, so 20 MB when full.
+ * An address keeps its slot for {@link PER_ADDRESS_POLICY}'s `quietResetMs` after its last
+ * sign-in; a new address that finds every slot taken is answered as if locked.
+ */
+export const MAX_COUNTED_ADDRESSES = 100_000
+
+/**
  * Proxies whose `X-Real-IP` header is believed: private and loopback networks, where Traefik or
  * another proxy in front of the container connects from. A client that reaches the server straight
  * from the internet is keyed on its own address, whatever header it sends.
@@ -84,6 +91,8 @@ export type AuthConfig = Pick<
 export interface AuthOptions {
   /** Clock in Unix milliseconds. Defaults to `Date.now`. */
   now?: () => number
+  /** Client addresses the counts hold at most. Defaults to {@link MAX_COUNTED_ADDRESSES}. */
+  maxCountedAddresses?: number
 }
 
 /** The pieces `createApp` mounts, in this order. */
@@ -106,7 +115,8 @@ export interface Auth {
  * There is no session store. Sign-out remembers the signed-out session's id in memory until it
  * would have expired, so the same cookie is refused even if it was copied. A restart forgets that
  * list; rotating `SESSION_SECRET` ends every session for good. The lockout counters live in memory
- * too, so a restart clears them. A lock that starts writes one log line; nothing else here logs.
+ * too, so a restart clears them. A lock that starts writes one log line, and so does a full set of
+ * counts that refuses new addresses; nothing else here logs.
  */
 export function createAuth(config: AuthConfig, options: AuthOptions = {}): Auth {
   const now = options.now ?? Date.now
@@ -119,8 +129,19 @@ export function createAuth(config: AuthConfig, options: AuthOptions = {}): Auth 
     schema: sessionPayload,
     now,
   })
-  const perAddressStore = new MemoryLockoutStore()
-  const overallStore = new MemoryLockoutStore()
+  // A counter is dropped once it decides nothing any more: no lock runs and the policy's quiet
+  // period, longer than its longest lock, has passed. The cap bounds the memory in between.
+  const maxCountedAddresses = options.maxCountedAddresses ?? MAX_COUNTED_ADDRESSES
+  const perAddressStore = new MemoryLockoutStore({
+    quietResetMs: PER_ADDRESS_POLICY.quietResetMs,
+    maxEntries: maxCountedAddresses,
+    clock,
+  })
+  const overallStore = new MemoryLockoutStore({
+    quietResetMs: OVERALL_POLICY.quietResetMs,
+    maxEntries: 1,
+    clock,
+  })
   const perAddress = createLockout({ store: perAddressStore, clock, ...PER_ADDRESS_POLICY })
   const overall = createLockout({ store: overallStore, clock, ...OVERALL_POLICY })
   /** When the lock last logged ends, by who it locks, so one lock is logged once. */
@@ -160,6 +181,19 @@ export function createAuth(config: AuthConfig, options: AuthOptions = {}): Auth 
     console.warn(`auth: sign-in is locked for ${who} for ${wait}, after too many wrong passwords`)
   }
 
+  /** When the full-store line may be written again: once per {@link PER_ADDRESS_POLICY} first lock. */
+  let fullLoggedUntil = Number.NEGATIVE_INFINITY
+
+  /** Writes one line, at most once per first lock, while new addresses are refused. */
+  function logFull(): void {
+    if (now() < fullLoggedUntil) return
+    fullLoggedUntil = now() + PER_ADDRESS_POLICY.firstLockMs
+    console.warn(
+      `auth: sign-in counts hold ${maxCountedAddresses} addresses, the most they may; ` +
+        `sign-in from a new address is refused until old counts expire`,
+    )
+  }
+
   const signInRoutes = new Hono()
   signInRoutes.post(
     "/sign-in",
@@ -189,7 +223,15 @@ export function createAuth(config: AuthConfig, options: AuthOptions = {}): Auth 
       const address = clientIpBucket(
         clientIp(c.req.raw, peerAddress(c), "x-real-ip", { trustedProxies: TRUSTED_PROXY_RANGES }),
       )
-      const addressWait = await perAddress.begin(address)
+      let addressWait: number
+      try {
+        addressWait = await perAddress.begin(address)
+      } catch (error) {
+        // A full store refuses a new address and creates no counter for it.
+        if (perAddressStore.size < maxCountedAddresses) throw error
+        logFull()
+        return tooManyAttempts(c, PER_ADDRESS_POLICY.firstLockMs)
+      }
       if (addressWait > 0) return tooManyAttempts(c, addressWait)
       const overallWait = await overall.begin(OVERALL_SUBJECT)
       if (overallWait > 0) {

@@ -18,11 +18,13 @@ const NEW_OWNER_PASSWORD_HASH =
   "pbkdf2-sha256$100000$9342ac26ee1f7b80734af4653441a507$0461fea3b8bade3d56455fbb9e7aa8ca6778f38f87370233e158da4de9f6843b"
 
 /** A fresh app with its own lockout counters and a clock the test moves. */
-async function setup(): Promise<{ app: Hono; advance: (ms: number) => void }> {
+async function setup(
+  maxCountedAddresses?: number,
+): Promise<{ app: Hono; advance: (ms: number) => void }> {
   let time = START
   const app = await createApp(TEST_CONFIG, {
     staticRoot: STATIC_ROOT,
-    auth: { now: () => time },
+    auth: { now: () => time, maxCountedAddresses },
   })
   return { app, advance: (ms) => time += ms }
 }
@@ -503,4 +505,63 @@ Deno.test("the lock for every address writes one line that names no address", as
   expect(written).toEqual([
     "auth: sign-in is locked for every address for 1 minute, after too many wrong passwords",
   ])
+})
+
+const WEEK_MS = 7 * 24 * 60 * 60_000
+
+Deno.test("once the counts hold the most addresses, a new address is answered as if locked until a week has passed", async () => {
+  const { app, advance } = await setup(3)
+  const cookie = await signedIn(app, { peer: "198.51.100.1" })
+  await signedIn(app, { peer: "198.51.100.2" })
+  await signedIn(app, { peer: "198.51.100.3" })
+
+  const written = await consoleLines(async () => {
+    for (let n = 4; n <= 10; n++) {
+      const refused = await signIn(app, TEST_OWNER_PASSWORD, { peer: `198.51.100.${n}` })
+      expect(refused.status).toBe(429)
+      expect(refused.headers.get("retry-after")).toBe("900")
+      expect(refused.headers.get("set-cookie")).toBeNull()
+      expect(await refused.json()).toEqual({
+        code: "too_many_attempts",
+        message: "Too many wrong passwords. Try again in 15 minutes.",
+        retryAfterSeconds: 900,
+      })
+    }
+  })
+  expect(written).toEqual([
+    "auth: sign-in counts hold 3 addresses, the most they may; " +
+    "sign-in from a new address is refused until old counts expire",
+  ])
+
+  // Addresses already counted and devices already signed in keep working.
+  await signedIn(app, { peer: "198.51.100.2" })
+  const session = await send(app, AUTH_PATHS.session, { cookie })
+  expect(session.status).toBe(200)
+  await session.body?.cancel()
+
+  // A week after the last attempt the old counts are dropped and new addresses get room.
+  advance(WEEK_MS)
+  await signedIn(app, { peer: "198.51.100.11" })
+})
+
+Deno.test("a running lock and the count behind it survive the drop that makes room for a new address", async () => {
+  const { app, advance } = await setup(2)
+  await signedIn(app, { peer: "198.51.100.1" })
+  advance(WEEK_MS)
+
+  const peer = "198.51.100.7"
+  for (let attempt = 1; attempt <= 6; attempt++) expect(await wrongPassword(app, peer)).toBe(401)
+  // The counts are full; the week-old one is dropped for the new address, the locked one kept.
+  await signedIn(app, { peer: "198.51.100.8" })
+  const locked = await signIn(app, TEST_OWNER_PASSWORD, { peer })
+  expect(locked.status).toBe(429)
+  await locked.body?.cancel()
+
+  // After the lock the count is still there: the next wrong password locks again, for twice as long.
+  advance(15 * 60_000)
+  expect(await wrongPassword(app, peer)).toBe(401)
+  const lockedAgain = await signIn(app, TEST_OWNER_PASSWORD, { peer })
+  expect(lockedAgain.status).toBe(429)
+  expect(lockedAgain.headers.get("retry-after")).toBe("1800")
+  await lockedAgain.body?.cancel()
 })
