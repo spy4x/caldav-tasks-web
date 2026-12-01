@@ -2,7 +2,8 @@ import { signal } from "@preact/signals"
 import { type } from "arktype"
 import { createSignedInHint } from "@spy4x/platform/browser/signed-in-hint"
 import { AUTH_PATHS, sessionSchema } from "@api/auth.ts"
-import { apiErrorSchema } from "@api/errors.ts"
+import { ApiErrorCode, apiErrorSchema } from "@api/errors.ts"
+import { type DeviceWorker, forgetEndedSession, pageWorker } from "./device.ts"
 
 /** Whether the owner is signed in, as far as the app knows. */
 export enum SessionStatus {
@@ -51,8 +52,13 @@ const signedInHint = createSignedInHint<1>(SIGNED_IN_HINT_KEY, {
  * signed out. With no answer from the server (offline, or an error status from something on the
  * way), the hint decides: the owner who was signed in on this device keeps the app shell, everyone
  * else sees the sign-in screen.
+ *
+ * When the 401 is the server's own "not signed in", and not a proxy's, the device is cleared
+ * before the sign-in screen appears ({@link forgetEndedSession}; `worker` is passed to it).
  */
-export async function loadSession(): Promise<void> {
+export async function loadSession(
+  worker: DeviceWorker | null | undefined = pageWorker(),
+): Promise<void> {
   // Stays undefined while the server has not answered either way.
   let signedIn: boolean | undefined
   try {
@@ -63,9 +69,14 @@ export async function loadSession(): Promise<void> {
       if (!(body instanceof type.errors)) {
         caldavAccount.value = { url: body.caldavUrl, username: body.caldavUsername }
       }
+    } else if (response.status === 401) {
+      signedIn = false
+      const body = apiErrorSchema(await response.json().catch(() => null))
+      if (!(body instanceof type.errors) && body.code === ApiErrorCode.Unauthorized) {
+        await forgetEndedSession(worker)
+      }
     } else {
       await response.body?.cancel()
-      if (response.status === 401) signedIn = false
     }
   } catch {
     // Offline or the server is out of reach.

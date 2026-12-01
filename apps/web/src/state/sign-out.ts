@@ -1,9 +1,6 @@
-import type {
-  PushSubscriptionData,
-  PushSubscriptionLike,
-} from "@spy4x/preact-signals/push-subscription"
+import type { PushSubscriptionData } from "@spy4x/preact-signals/push-subscription"
 import { calendars, calendarsLoaded } from "./calendars.ts"
-import { getStorage } from "./db.ts"
+import { clearCache, type DeviceWorker, dropBrowserPush, pageWorker } from "./device.ts"
 import { clearOutbox, getOutbox, loadOutbox } from "./outbox.ts"
 import { pendingEntries } from "./pending.ts"
 import { push, removePushSubscription, savePushSubscription } from "./push.ts"
@@ -15,19 +12,6 @@ import { toasts } from "./toasts.ts"
 /** Shown when the session ended but the copy of the tasks on this device could not be deleted. */
 export const CLEAR_FAILED =
   `You are signed out, but the tasks kept on this device could not be deleted. Clear this site's data in the browser's settings.`
-
-/** The slice of the page's service worker registration that sign-out uses. */
-interface SignOutRegistration {
-  /** An old browser has none. */
-  readonly pushManager?: { getSubscription(): Promise<PushSubscriptionLike | null> }
-  /** The notifications this app is showing now. */
-  getNotifications?(): Promise<{ close(): void }[]>
-}
-
-/** Service-worker port of {@link signOutOfDevice}. `navigator.serviceWorker` satisfies it. */
-export interface SignOutWorker {
-  getRegistration(): Promise<SignOutRegistration | undefined>
-}
 
 /**
  * How many changes made on this device have not reached the server, read from the queue's store
@@ -53,14 +37,6 @@ export async function clearDevice(): Promise<boolean> {
   return cache.status === `fulfilled` && queue.status === `fulfilled`
 }
 
-async function clearCache(): Promise<void> {
-  const storage = getStorage()
-  // Dropping a list drops its tasks.
-  await storage.replaceCalendars([])
-  // A task whose list was never stored is not reached that way.
-  for (const task of await storage.listTasks()) await storage.deleteTask(task.href)
-}
-
 /**
  * Signs out and leaves nothing of the owner's on this device:
  *
@@ -78,8 +54,7 @@ async function clearCache(): Promise<void> {
  * subscription and shows no reminders.
  */
 export async function signOutOfDevice(
-  worker: SignOutWorker | null | undefined =
-    (globalThis.navigator as { serviceWorker?: SignOutWorker } | undefined)?.serviceWorker,
+  worker: DeviceWorker | null | undefined = pageWorker(),
 ): Promise<string | null> {
   const registration = await worker?.getRegistration().catch(() => undefined)
   const subscription = await registration?.pushManager?.getSubscription().catch(() => null)
@@ -100,8 +75,7 @@ export async function signOutOfDevice(
     }
     return message
   }
-  await subscription?.unsubscribe().catch(() => false)
-  for (const shown of await registration?.getNotifications?.().catch(() => []) ?? []) shown.close()
+  await dropBrowserPush(registration)
   let cleared = await clearDevice()
   // A refresh or a send that started while the session was good may still be writing what it
   // fetched. Both calls wait for the one in progress, and a new one gets 401 and writes nothing.

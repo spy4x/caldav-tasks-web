@@ -7,11 +7,12 @@ import { PUSH_PATHS, pushDeviceId } from "@api/push.ts"
 import { LIST_HREF, task as fixture } from "@tasks/fixtures/tasksorg.ts"
 import { calendars } from "./calendars.ts"
 import { getStorage, type TaskStorage, useStorage } from "./db.ts"
-import { createTestOutboxStore, useOutboxStore } from "./outbox.ts"
+import { createTestOutboxStore, getOutbox, loadOutbox, useOutboxStore } from "./outbox.ts"
 import { pendingEntries } from "./pending.ts"
-import { SessionStatus, sessionStatus, SIGNED_IN_HINT_KEY } from "./session.ts"
-import { CLEAR_FAILED, signOutOfDevice, type SignOutWorker, unsentChanges } from "./sign-out.ts"
-import { refresh } from "./sync.ts"
+import { loadSession, SessionStatus, sessionStatus, SIGNED_IN_HINT_KEY } from "./session.ts"
+import type { DeviceWorker } from "./device.ts"
+import { CLEAR_FAILED, signOutOfDevice, unsentChanges } from "./sign-out.ts"
+import { loadCache, refresh } from "./sync.ts"
 import { saveTask, tasks } from "./tasks.ts"
 import { error, type FakeServer, setBrowserOnline, withApp } from "./testing.ts"
 import { toasts } from "./toasts.ts"
@@ -50,7 +51,7 @@ interface Device {
   shown: { closed: boolean; close(): void }[]
   /** When set, a request for the tasks of a list waits for it. */
   hold: Promise<void> | undefined
-  worker: SignOutWorker
+  worker: DeviceWorker
 }
 
 const notification = () => ({
@@ -327,5 +328,85 @@ Deno.test(`a cache that cannot be cleared still signs out, shows no task, and sa
     expect(tasks.value).toEqual([])
     expect(calendars.value).toEqual([])
     expect(toastBodies()).toEqual([CLEAR_FAILED])
+  })
+})
+
+/** Queues one edit made offline, as on a train, and comes back online without sending it. */
+async function queueOfflineEdit(device: Device): Promise<void> {
+  setBrowserOnline(false)
+  await saveTask(tasks.value[0], { title: `Oat milk` }, NOW)
+  setBrowserOnline(true)
+  expect(await device.queue.readOutbox()).toHaveLength(1)
+}
+
+Deno.test(`a page load after the session ended on the server empties the cache and keeps the unsent changes`, async () => {
+  await withDevice(async (device) => {
+    await queueOfflineEdit(device)
+    device.ended = true
+    // A page load: the screens have read nothing yet.
+    useOutboxStore(device.queue)
+
+    await loadSession(device.worker)
+
+    expect(sessionStatus.value).toBe(SessionStatus.SignedOut)
+    expect(await cached()).toEqual({ lists: 0, tasks: 0 })
+    expect(await device.queue.readOutbox()).toHaveLength(1)
+  })
+})
+
+Deno.test(`a page load after the session ended on the server drops the push subscription and closes reminders`, async () => {
+  await withDevice(async (device) => {
+    device.shown = [notification()]
+    device.ended = true
+
+    await loadSession(device.worker)
+
+    expect(device.subscribed).toBe(false)
+    expect(device.shown.map((shown) => shown.closed)).toEqual([true])
+  })
+})
+
+Deno.test(`changes kept over an emptied cache are sent after the next sign-in and the tasks come back`, async () => {
+  await withDevice(async (device) => {
+    await queueOfflineEdit(device)
+    device.ended = true
+    useOutboxStore(device.queue)
+    await loadSession(device.worker)
+    // Signed in again: the app starts as it does after a sign-in, from what storage holds.
+    device.ended = false
+    sessionStatus.value = SessionStatus.SignedIn
+    await Promise.all([loadCache(), loadOutbox()])
+    expect(tasks.value.map((task) => task.title)).toEqual([`Oat milk`])
+
+    await getOutbox().flush()
+    await refresh()
+
+    expect(device.server.objects.get(HREF)?.ics).toContain(`SUMMARY:Oat milk`)
+    expect(await device.queue.readOutbox()).toEqual([])
+    expect(await cached()).toEqual({ lists: 1, tasks: 1 })
+    expect(tasks.value.map((task) => task.title)).toEqual([`Oat milk`])
+  })
+})
+
+Deno.test(`a 401 that is not the server's own, such as a proxy's, clears nothing`, async () => {
+  await withDevice(async (device) => {
+    device.server.next = new Response(`Unauthorized`, { status: 401 })
+
+    await loadSession(device.worker)
+
+    expect(await cached()).toEqual({ lists: 1, tasks: 1 })
+    expect(device.subscribed).toBe(true)
+  })
+})
+
+Deno.test(`a page load that cannot reach the server keeps the cache and the push subscription`, async () => {
+  await withDevice(async (device) => {
+    device.down = true
+
+    await loadSession(device.worker)
+
+    expect(sessionStatus.value).toBe(SessionStatus.SignedIn)
+    expect(await cached()).toEqual({ lists: 1, tasks: 1 })
+    expect(device.subscribed).toBe(true)
   })
 })
