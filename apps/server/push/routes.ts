@@ -64,8 +64,8 @@ export function createPushRoutes(
 
   if (push === null) return routes
   const { store, sender } = push
-  // With no idle grace, a session's entry is swept once its window has passed, so the map holds
-  // at most the sessions that sent a test in the last window.
+  // With no idle grace, a session's entry is cleared at the first test call after its window has
+  // passed, so the map holds only sessions that sent a test since the last such call.
   const testLimit = new MemoryRateLimiter({
     windowMs: TEST_WINDOW_MS,
     limit: 1,
