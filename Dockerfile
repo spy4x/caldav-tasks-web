@@ -27,9 +27,16 @@ COPY --from=build --chown=deno:deno /app/apps/server ./apps/server
 COPY --from=build --chown=deno:deno /app/apps/web/deno.json ./apps/web/deno.json
 COPY --from=build --chown=deno:deno /app/apps/web/dist ./apps/web/dist
 COPY --from=build --chown=deno:deno /app/libs ./libs
+# The two setup commands, so a Docker-only install needs no clone and no Deno:
+# `docker run --rm -it -e AUTH_PEPPER <image> hash-password` and `... vapid-keys mailto:you@...`.
+# Both print to the terminal and write nothing. The base image's entrypoint runs any command on PATH.
+COPY --from=build --chown=deno:deno /app/infra/scripts ./infra/scripts
+COPY --from=build --chown=deno:deno /app/infra/image ./infra/image
+ENV PATH=/app/infra/image:$PATH
 USER deno
 # Cache the server's dependencies now, so the container starts without reaching the registry.
-RUN deno cache --frozen apps/server/+main.ts apps/server/healthcheck.ts
+RUN deno cache --frozen apps/server/+main.ts apps/server/healthcheck.ts \
+  infra/scripts/password-hash.ts infra/scripts/vapid-keys-create.ts
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD ["deno", "run", "--allow-net=127.0.0.1", "--allow-env", "apps/server/healthcheck.ts"]

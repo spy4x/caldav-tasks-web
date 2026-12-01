@@ -37,11 +37,12 @@ export function eraseLastCharacter(bytes: number[]): void {
 /** Reads one line from the terminal without echoing it. Returns `null` on Ctrl-C or Ctrl-D. */
 async function readHidden(): Promise<string | null> {
   const encoder = new TextEncoder()
-  await Deno.stderr.write(encoder.encode("Password (not shown): "))
+  // Echo goes off before the prompt shows: a key typed as soon as the prompt appears is not shown.
   Deno.stdin.setRaw(true)
   const bytes: number[] = []
   const buffer = new Uint8Array(64)
   try {
+    await Deno.stderr.write(encoder.encode("Password (not shown): "))
     while (true) {
       const read = await Deno.stdin.read(buffer)
       if (read === null) return null

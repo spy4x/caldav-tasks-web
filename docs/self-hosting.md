@@ -10,8 +10,8 @@ with yours.
 - A host that runs Docker, and a way to give the app an `https://` address. The session cookie is
   named `__Host-session`, which browsers accept only over HTTPS (or on `localhost`), and the service
   worker, the install prompt and push all need a secure origin too.
-- For the password hash, and for the notification keys if you want notifications, [Deno](https://deno.com/)
-  2 and a clone of this repository (below).
+
+The image makes the password hash and the notification keys too, so you need no clone and no Deno.
 
 ## The password hash and the two secrets
 
@@ -20,17 +20,19 @@ of it, made with a key called the pepper.
 
 1. Make the pepper and the session secret: two random strings of 32 or more characters each.
    `openssl rand -base64 32` makes one. Keep both somewhere safe, with your other server secrets.
-2. Put the pepper in a `.env` file in a clone of this repository, then hash your password:
+2. Hash your password with the image, giving it the pepper through the environment:
 
    ```bash
-   git clone https://github.com/spy4x/caldav-tasks-web && cd caldav-tasks-web
-   echo "AUTH_PEPPER=<the pepper>" > .env
-   deno task password:hash
+   export AUTH_PEPPER='<the pepper>'
+   docker run --rm -it -e AUTH_PEPPER antonshubin/caldav-tasks-web hash-password
    ```
 
    Type the password (it is not shown). The command prints one line that starts with
-   `pbkdf2-sha256$`. That line is `OWNER_PASSWORD_HASH`. To script it, pipe the password in:
-   `printf %s "$PASSWORD" | deno task password:hash`.
+   `pbkdf2-sha256$` and writes nothing. That line is `OWNER_PASSWORD_HASH`. To script it, pipe the
+   password in, with `-i` instead of `-it`:
+   `printf %s "$PASSWORD" | docker run --rm -i -e AUTH_PEPPER antonshubin/caldav-tasks-web hash-password`.
+   The password is never an argument, so it stays out of the shell history and the process list.
+   In a clone, `deno task password:hash` does the same with `AUTH_PEPPER` from `.env`.
 
 3. Give the container `AUTH_PEPPER` (the same one), `SESSION_SECRET` and `OWNER_PASSWORD_HASH`.
 
@@ -194,10 +196,16 @@ Settings. It needs five variables, all or none:
 
 With only some set, the server refuses to start and names the missing ones.
 
-1. **Make the keys.** In your clone, run `deno task vapid:keys mailto:you@example.com --print`. It
-   prints `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`. Without `--print` it writes
-   them into `.env` instead. Keep the private key secret, and keep the pair: new keys end every
-   device's subscription, and each device subscribes again the next time the app is opened on it.
+1. **Make the keys** with the image:
+
+   ```bash
+   docker run --rm antonshubin/caldav-tasks-web vapid-keys mailto:you@example.com
+   ```
+
+   It prints `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` and writes nothing. In a
+   clone, `deno task vapid:keys mailto:you@example.com` writes them into `.env` instead (`--print`
+   prints them). Keep the private key secret, and keep the pair: new keys end every device's
+   subscription, and each device subscribes again the next time the app is opened on it.
 2. **Mount `/data`** and set `DATA_DIR=/data`. The container runs as the user `deno` (uid and gid
    1993) unless you set another with `--user`. A new named volume takes its owner from the image and
    works for any user. A folder you mount from the host keeps its own owner, so give it to the user

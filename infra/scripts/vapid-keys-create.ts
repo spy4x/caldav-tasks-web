@@ -57,7 +57,8 @@ async function main(args: string[]): Promise<number> {
   const flags = new Set(args.filter((arg) => arg.startsWith("--")))
   const [subject] = args.filter((arg) => !arg.startsWith("--"))
   if (!subject || !isContact(subject)) {
-    console.error("Give a contact: deno task vapid:keys mailto:you@example.com [--print] [--force]")
+    // Worded for both ways in: `deno task vapid:keys` and the image's `vapid-keys`.
+    console.error("Give a contact, a mailto: or https: address such as mailto:you@example.com.")
     return 1
   }
   if (flags.has("--print")) {

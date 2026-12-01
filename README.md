@@ -47,17 +47,16 @@ You need a CalDAV account and a way to put the app behind HTTPS. Sign-in uses a 
 and the service worker, install and notifications need a secure origin, so a plain `http://` address
 works only on `localhost`.
 
-First make the password hash (this step needs [Deno](https://deno.com/) 2 and a clone of this
-repo, because the image does not carry the script; so do the notification keys, if you want them):
+First make the pepper and the password hash, with the image itself:
 
 ```bash
-git clone https://github.com/spy4x/caldav-tasks-web && cd caldav-tasks-web
-echo "AUTH_PEPPER=$(openssl rand -base64 32)" > .env
-deno task password:hash     # type your sign-in password; it prints the hash
+export AUTH_PEPPER=$(openssl rand -base64 32)
+echo "$AUTH_PEPPER"         # keep this value: the server needs the same one
+docker run --rm -it -e AUTH_PEPPER antonshubin/caldav-tasks-web hash-password
 ```
 
-Keep the `AUTH_PEPPER` value: the server needs the same one. Then start the container. Single quotes
-matter around the hash, because it contains `$`:
+Type your sign-in password (it is not shown); the command prints the hash and writes nothing. Then
+start the container. Single quotes matter around the hash, because it contains `$`:
 
 ```bash
 docker run -d --name caldav-tasks-web --restart unless-stopped \
@@ -67,7 +66,7 @@ docker run -d --name caldav-tasks-web --restart unless-stopped \
   -e CALDAV_USERNAME='<your CalDAV username>' \
   -e CALDAV_PASSWORD='<your CalDAV password>' \
   -e OWNER_PASSWORD_HASH='<your password hash>' \
-  -e AUTH_PEPPER='<the AUTH_PEPPER from .env>' \
+  -e AUTH_PEPPER='<the AUTH_PEPPER from above>' \
   -e SESSION_SECRET='<a random string of 32 or more characters>' \
   antonshubin/caldav-tasks-web:latest
 ```

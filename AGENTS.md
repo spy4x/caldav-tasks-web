@@ -44,6 +44,8 @@ e2e/                  Playwright; fixtures seed Radicale; server.ts starts the s
                       throwaway push keys
 tests/                guard tests: ui-boundary and spacing
 infra/compose.dev.yml Radicale for development and e2e
+infra/scripts/        password hash and VAPID keys, run by `deno task password:hash` / `vapid:keys`
+infra/image/          `hash-password` and `vapid-keys`: the same scripts on the image's PATH, print only
 .woodpecker/ci.yml    check, build, e2e on pull requests, main and tags; on pull requests also
                       image: the container build, with nothing pushed
 .woodpecker/release.yml  on a v* tag on main, after ci: kaniko builds the image with no secret,
