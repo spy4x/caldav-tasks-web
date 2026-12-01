@@ -20,6 +20,7 @@ import {
   type TaskEditorScreenProps,
 } from "./task-editor-screen.tsx"
 import { reminder } from "./task-fixtures.ts"
+import { ScreenLayout } from "./task-screen.tsx"
 
 const LISTS: TaskList[] = [
   { href: "/cal/home/", name: "Home", openCount: 3 },
@@ -134,6 +135,17 @@ Deno.test("every field has a visible label tied to its control", () => {
     expect(html).toMatch(new RegExp(`<(input|textarea|select)[^>]*id="${id}"`))
   }
   expect(html).toMatch(/<h1[^>]*>.*Edit task.*<\/h1>/)
+})
+
+Deno.test("the editor keeps the same side gutter as the list screens (#150)", () => {
+  // The side padding classes on a screen's outermost element, such as `px-4` and `sm:px-6`.
+  const gutter = (html: string) =>
+    (html.match(/^<div class="([^"]*)"/)?.[1] ?? "").split(" ").filter((name) =>
+      /(^|:)px-/.test(name)
+    )
+  const list = gutter(renderToString(<ScreenLayout header={null}>rows</ScreenLayout>))
+  expect(list.length).toBeGreaterThan(0)
+  expect(gutter(renderToString(<TaskEditorScreen {...props()} />))).toEqual(list)
 })
 
 Deno.test("the form shows the task's values, with the high band checked for a priority of 3", () => {

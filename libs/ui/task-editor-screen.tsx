@@ -7,6 +7,7 @@ import { DropdownItem } from "@spy4x/preact-ui/dropdown"
 import { EnhancedForm } from "@spy4x/preact-ui/enhanced-form"
 import { Field } from "@spy4x/preact-ui/field"
 import { Input, Select, Textarea } from "@spy4x/preact-ui/input"
+import { Page } from "@spy4x/preact-ui/layout"
 import { Link } from "@spy4x/preact-ui/link"
 import { PageHeader } from "@spy4x/preact-ui/page-header"
 import { RadioGroup } from "@spy4x/preact-ui/radio"
@@ -345,203 +346,208 @@ export function TaskEditorScreen(props: TaskEditorScreenProps): JSX.Element {
 
   const listName = lists.find((list) => list.href === task.listHref)?.name
 
+  // `Page` gives the editor the side gutter every other screen has; the narrower column inside it
+  // keeps the form's width on a desktop.
   return (
-    <div class="mx-auto w-full max-w-2xl space-y-6">
-      <UnsavedGuard
-        when={dirty}
-        navigate={navigate}
-        owns={props.owns ?? (() => true)}
-        leaveGuard={props.leaveGuard}
-      />
-      <PageHeader
-        title="Edit task"
-        subtitle={listName}
-        back={{ href: backHref, label: "Back" }}
-        navigate={navigate}
-        menu={props.onDelete && (
-          <DropdownItem
-            danger
-            disabled={props.deleting}
-            onClick={() => {
-              setAsking(true)
-              props.onDeleteAsked?.()
-            }}
-            dataE2E="task-delete"
-          >
-            Delete task
-          </DropdownItem>
-        )}
-        menuDataE2E="task-menu"
-      />
-      <EnhancedForm
-        status={saving ? "sending" : "idle"}
-        labels={{ sending: "", done: "", failed: "" }}
-        onSubmit={save}
-        class="space-y-0!"
-      >
-        <div class="space-y-4" ref={form} data-e2e="task-form">
-          <Field id="task-title" label="Title" error={errors.title} required>
-            {(wiring) => (
-              <Input
-                id={wiring.id}
-                name="title"
-                autocomplete="off"
-                aria-required="true"
-                aria-invalid={errors.title ? true : undefined}
-                aria-describedby={wiring["aria-describedby"]}
-                value={fields.title}
-                onInput={(event) => set({ title: event.currentTarget.value })}
-                data-e2e="task-title"
+    <Page>
+      <div class="mx-auto w-full max-w-2xl space-y-6">
+        <UnsavedGuard
+          when={dirty}
+          navigate={navigate}
+          owns={props.owns ?? (() => true)}
+          leaveGuard={props.leaveGuard}
+        />
+        <PageHeader
+          title="Edit task"
+          subtitle={listName}
+          back={{ href: backHref, label: "Back" }}
+          navigate={navigate}
+          menu={props.onDelete && (
+            <DropdownItem
+              danger
+              disabled={props.deleting}
+              onClick={() => {
+                setAsking(true)
+                props.onDeleteAsked?.()
+              }}
+              dataE2E="task-delete"
+            >
+              Delete task
+            </DropdownItem>
+          )}
+          menuDataE2E="task-menu"
+        />
+        <EnhancedForm
+          status={saving ? "sending" : "idle"}
+          labels={{ sending: "", done: "", failed: "" }}
+          onSubmit={save}
+          class="space-y-0!"
+        >
+          <div class="space-y-4" ref={form} data-e2e="task-form">
+            <Field id="task-title" label="Title" error={errors.title} required>
+              {(wiring) => (
+                <Input
+                  id={wiring.id}
+                  name="title"
+                  autocomplete="off"
+                  aria-required="true"
+                  aria-invalid={errors.title ? true : undefined}
+                  aria-describedby={wiring["aria-describedby"]}
+                  value={fields.title}
+                  onInput={(event) => set({ title: event.currentTarget.value })}
+                  data-e2e="task-title"
+                />
+              )}
+            </Field>
+            <Field id="task-notes" label="Notes">
+              <Textarea
+                name="notes"
+                rows={5}
+                value={fields.notes}
+                onInput={(event) => set({ notes: event.currentTarget.value })}
+                data-e2e="task-notes"
+              />
+            </Field>
+            <DateRow
+              id="task-due"
+              label="Due"
+              error={errors.due}
+              date={fields.dueDate}
+              time={fields.dueTime}
+              onDate={(dueDate) => set({ dueDate })}
+              onTime={(dueTime) => set({ dueTime })}
+            />
+            <DateRow
+              id="task-start"
+              label="Start"
+              error={errors.start}
+              date={fields.startDate}
+              time={fields.startTime}
+              onDate={(startDate) => set({ startDate })}
+              onTime={(startTime) => set({ startTime })}
+            />
+            <RadioGroup
+              id="task-priority"
+              legend="Priority"
+              name="priority"
+              class="flex flex-wrap gap-4"
+              options={PRIORITY_OPTIONS}
+              value={String(bandOf(fields.priority))}
+              // Only a change of band reaches here, so an untouched priority (a 3, say) is kept as is.
+              onChange={(value) =>
+                set({ priority: PRIORITY_NUMBER[Number(value) as PriorityBand] })}
+            />
+            <Field id="task-list" label="List">
+              <Select
+                name="list"
+                options={lists.map((list) => ({ value: list.href, label: list.name }))}
+                value={fields.listHref}
+                onChange={(event) => set({ listHref: event.currentTarget.value })}
+                data-e2e="task-list"
+              />
+            </Field>
+            <Field id="task-tags" label="Tags">
+              <TagInput
+                id="task-tags"
+                value={fields.tags}
+                onChange={(tags) => set({ tags })}
+                suggestions={props.tagSuggestions}
+              />
+            </Field>
+            <RepeatField
+              id="task-repeat"
+              value={fields.repeatRule}
+              onChange={(repeatRule) => set({ repeatRule })}
+              error={errors.repeat}
+              disabled={saving}
+              anchor={repeatAnchor(
+                fields.dueDate ? fields.dueTime : fields.startTime,
+                fields.dueDate ? base.due : base.start,
+                zone,
+              )}
+            />
+            {fields.repeatRule && (
+              <RadioGroup
+                id="task-repeat-from"
+                legend="Count the next date"
+                name="repeat-from"
+                class="flex flex-wrap gap-4"
+                options={REPEAT_FROM_OPTIONS}
+                value={String(fields.repeatFrom)}
+                onChange={(value) => set({ repeatFrom: Number(value) as RepeatFrom })}
+                data-e2e="task-repeat-from"
               />
             )}
-          </Field>
-          <Field id="task-notes" label="Notes">
-            <Textarea
-              name="notes"
-              rows={5}
-              value={fields.notes}
-              onInput={(event) => set({ notes: event.currentTarget.value })}
-              data-e2e="task-notes"
+            <RemindersField
+              id="task-reminders"
+              value={fields.reminders}
+              onChange={(reminders) => set({ reminders })}
+              hasDue={fields.dueDate !== ""}
+              hasStart={fields.startDate !== ""}
+              timeZone={zone}
+              disabled={saving}
             />
-          </Field>
-          <DateRow
-            id="task-due"
-            label="Due"
-            error={errors.due}
-            date={fields.dueDate}
-            time={fields.dueTime}
-            onDate={(dueDate) => set({ dueDate })}
-            onTime={(dueTime) => set({ dueTime })}
-          />
-          <DateRow
-            id="task-start"
-            label="Start"
-            error={errors.start}
-            date={fields.startDate}
-            time={fields.startTime}
-            onDate={(startDate) => set({ startDate })}
-            onTime={(startTime) => set({ startTime })}
-          />
-          <RadioGroup
-            id="task-priority"
-            legend="Priority"
-            name="priority"
-            class="flex flex-wrap gap-4"
-            options={PRIORITY_OPTIONS}
-            value={String(bandOf(fields.priority))}
-            // Only a change of band reaches here, so an untouched priority (a 3, say) is kept as is.
-            onChange={(value) => set({ priority: PRIORITY_NUMBER[Number(value) as PriorityBand] })}
-          />
-          <Field id="task-list" label="List">
-            <Select
-              name="list"
-              options={lists.map((list) => ({ value: list.href, label: list.name }))}
-              value={fields.listHref}
-              onChange={(event) => set({ listHref: event.currentTarget.value })}
-              data-e2e="task-list"
-            />
-          </Field>
-          <Field id="task-tags" label="Tags">
-            <TagInput
-              id="task-tags"
-              value={fields.tags}
-              onChange={(tags) => set({ tags })}
-              suggestions={props.tagSuggestions}
-            />
-          </Field>
-          <RepeatField
-            id="task-repeat"
-            value={fields.repeatRule}
-            onChange={(repeatRule) => set({ repeatRule })}
-            error={errors.repeat}
-            disabled={saving}
-            anchor={repeatAnchor(
-              fields.dueDate ? fields.dueTime : fields.startTime,
-              fields.dueDate ? base.due : base.start,
-              zone,
+            {errors.form && (
+              <p role="alert" class="text-sm text-danger" data-e2e="task-form-error">
+                {errors.form}
+              </p>
             )}
-          />
-          {fields.repeatRule && (
-            <RadioGroup
-              id="task-repeat-from"
-              legend="Count the next date"
-              name="repeat-from"
-              class="flex flex-wrap gap-4"
-              options={REPEAT_FROM_OPTIONS}
-              value={String(fields.repeatFrom)}
-              onChange={(value) => set({ repeatFrom: Number(value) as RepeatFrom })}
-              data-e2e="task-repeat-from"
-            />
-          )}
-          <RemindersField
-            id="task-reminders"
-            value={fields.reminders}
-            onChange={(reminders) => set({ reminders })}
-            hasDue={fields.dueDate !== ""}
-            hasStart={fields.startDate !== ""}
-            timeZone={zone}
-            disabled={saving}
-          />
-          {errors.form && (
-            <p role="alert" class="text-sm text-danger" data-e2e="task-form-error">
-              {errors.form}
-            </p>
-          )}
-          <div class="sticky bottom-0 flex gap-3 border-t border-subtle bg-canvas py-3 sm:static sm:justify-end sm:border-0 sm:bg-transparent sm:py-0">
-            <Button
-              href={backHref}
-              navigate={navigate}
-              variant="outline"
-              class="flex-1 sm:flex-none"
-              data-e2e="task-cancel"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              busy={saving}
-              busyLabel="Saving…"
-              class="flex-1 sm:flex-none"
-              data-e2e="task-save"
-            >
-              Save
-            </Button>
+            <div class="sticky bottom-0 flex gap-3 border-t border-subtle bg-canvas py-3 sm:static sm:justify-end sm:border-0 sm:bg-transparent sm:py-0">
+              <Button
+                href={backHref}
+                navigate={navigate}
+                variant="outline"
+                class="flex-1 sm:flex-none"
+                data-e2e="task-cancel"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                busy={saving}
+                busyLabel="Saving…"
+                class="flex-1 sm:flex-none"
+                data-e2e="task-save"
+              >
+                Save
+              </Button>
+            </div>
           </div>
-        </div>
-      </EnhancedForm>
-      <Subtasks
-        subtasks={props.subtasks ?? []}
-        href={props.subtaskHref}
-        navigate={navigate}
-        onAdd={props.onAddSubtask}
-      />
-      {asking && (
-        <ConfirmDialog
-          title={deleteQuestion(props.subtaskCount ?? 0)}
-          message={(props.subtaskCount ?? 0) > 0
-            ? `"${task.title}" will be deleted with every subtask under it, completed ones too.`
-            : `"${task.title}" will be deleted.`}
-          confirmLabel="Delete"
-          cancelLabel="Keep it"
-          tone="danger"
-          dataE2E="task-delete-dialog"
-          onConfirm={() => {
-            setAsking(false)
-            props.onDelete?.()
-          }}
-          onCancel={() => setAsking(false)}
+        </EnhancedForm>
+        <Subtasks
+          subtasks={props.subtasks ?? []}
+          href={props.subtaskHref}
+          navigate={navigate}
+          onAdd={props.onAddSubtask}
         />
-      )}
-      <ConflictDialog
-        open={props.conflict === true}
-        onKeepMine={() => props.onKeepMine?.(draft())}
-        onUseTheirs={() => {
-          // Their version is the current `task`: the form drops what was typed and starts from it.
-          restart()
-          props.onUseTheirs?.()
-        }}
-      />
-    </div>
+        {asking && (
+          <ConfirmDialog
+            title={deleteQuestion(props.subtaskCount ?? 0)}
+            message={(props.subtaskCount ?? 0) > 0
+              ? `"${task.title}" will be deleted with every subtask under it, completed ones too.`
+              : `"${task.title}" will be deleted.`}
+            confirmLabel="Delete"
+            cancelLabel="Keep it"
+            tone="danger"
+            dataE2E="task-delete-dialog"
+            onConfirm={() => {
+              setAsking(false)
+              props.onDelete?.()
+            }}
+            onCancel={() => setAsking(false)}
+          />
+        )}
+        <ConflictDialog
+          open={props.conflict === true}
+          onKeepMine={() => props.onKeepMine?.(draft())}
+          onUseTheirs={() => {
+            // Their version is the current `task`: the form drops what was typed and starts from it.
+            restart()
+            props.onUseTheirs?.()
+          }}
+        />
+      </div>
+    </Page>
   )
 }
 
