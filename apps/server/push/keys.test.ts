@@ -28,18 +28,24 @@ Deno.test("reads the two key texts into keys the sender serves the same public k
 
 Deno.test("names the key whose text has another shape, without the text", async () => {
   const { publicKey, privateKey } = await freshPair()
-  const cases: [string, string, string][] = [
-    ["not base64url!", privateKey, "VAPID_PUBLIC_KEY"],
-    [privateKey, privateKey, "VAPID_PUBLIC_KEY"],
+  // The image's command first: a Docker user has no clone to run `deno task` in.
+  const publicReason =
+    "VAPID_PUBLIC_KEY must be the public key `vapid-keys` prints (in a clone, `deno task vapid:keys`)"
+  const privateReason =
+    "VAPID_PRIVATE_KEY must be the private key `vapid-keys` prints (in a clone, `deno task vapid:keys`)"
+  const cases: [string, string, string, string][] = [
+    ["not base64url!", privateKey, "VAPID_PUBLIC_KEY", publicReason],
+    [privateKey, privateKey, "VAPID_PUBLIC_KEY", publicReason],
     // The first byte is no longer the marker of an uncompressed point.
-    [`A${publicKey.slice(1)}`, privateKey, "VAPID_PUBLIC_KEY"],
-    [publicKey, "not base64url!", "VAPID_PRIVATE_KEY"],
-    [publicKey, publicKey, "VAPID_PRIVATE_KEY"],
+    [`A${publicKey.slice(1)}`, privateKey, "VAPID_PUBLIC_KEY", publicReason],
+    [publicKey, "not base64url!", "VAPID_PRIVATE_KEY", privateReason],
+    [publicKey, publicKey, "VAPID_PRIVATE_KEY", privateReason],
   ]
-  for (const [publicText, privateText, name] of cases) {
+  for (const [publicText, privateText, name, reason] of cases) {
     const error = await refusal(publicText, privateText)
     expect(error.variables).toEqual([name])
     const message = describeConfigError(error)
+    expect(message).toContain(reason)
     expect(message).not.toContain(publicKey)
     expect(message).not.toContain(privateKey)
   }

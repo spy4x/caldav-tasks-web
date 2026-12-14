@@ -63,7 +63,9 @@ async function readHidden(): Promise<string | null> {
 async function main(): Promise<number> {
   const pepper = Deno.env.get("AUTH_PEPPER") ?? ""
   if (pepper.length < 32) {
-    console.error("Set AUTH_PEPPER (at least 32 characters) in .env or the environment first.")
+    console.error(
+      "Set AUTH_PEPPER (at least 32 characters) in the environment (or .env in a clone) first.",
+    )
     return 1
   }
   const password = Deno.stdin.isTerminal()

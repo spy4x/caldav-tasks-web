@@ -23,13 +23,18 @@ interface Run {
  * Runs `command` from an empty folder, with `input` piped in when given (no input otherwise, so a
  * command that exits before reading cannot break the pipe), and removes the folder after.
  */
-async function run(command: string, args: string[], input?: string): Promise<Run> {
+async function run(
+  command: string,
+  args: string[],
+  input?: string,
+  env: Record<string, string> = { AUTH_PEPPER: PEPPER },
+): Promise<Run> {
   const cwd = await Deno.makeTempDir()
   try {
     const child = new Deno.Command(new URL(command, import.meta.url).pathname, {
       args,
       cwd,
-      env: { AUTH_PEPPER: PEPPER },
+      env,
       stdin: input === undefined ? `null` : `piped`,
       stdout: `piped`,
       stderr: `piped`,
@@ -66,6 +71,16 @@ Deno.test(`hash-password refuses a password given as an argument without repeati
   expect(result.stdout).toBe(``)
   expect(result.stderr).toContain(`takes no arguments`)
   expect(result.stderr).not.toContain(`horse`)
+})
+
+Deno.test(`hash-password without AUTH_PEPPER says to set it in the environment`, async () => {
+  // A Docker user has no .env file the command reads: the environment comes first.
+  const result = await run(`./hash-password`, [], `${PASSWORD}\n`, { AUTH_PEPPER: `` })
+  expect(result.code).toBe(1)
+  expect(result.stdout).toBe(``)
+  expect(result.stderr).toContain(
+    `Set AUTH_PEPPER (at least 32 characters) in the environment (or .env in a clone) first.`,
+  )
 })
 
 Deno.test(`vapid-keys prints the three lines the server reads back and writes nothing`, async () => {
