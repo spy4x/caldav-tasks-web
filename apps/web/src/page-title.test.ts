@@ -28,8 +28,8 @@ Deno.test(`a list page is titled with the list's name, and its settings say so t
   expect(pageTitle(`/lists/errands/settings`, data)).toBe(`List settings · Errands · Tasks`)
 })
 
-Deno.test(`a task page is titled with the task's title, whatever its UID holds`, () => {
-  expect(pageTitle(`/tasks/${encodeURIComponent(`a@b/c`)}`, data)).toBe(`Buy milk · Tasks`)
+Deno.test(`a task page is titled Edit task, so the browser's history keeps no task title`, () => {
+  expect(pageTitle(`/tasks/${encodeURIComponent(`a@b/c`)}`, data)).toBe(`Edit task · Tasks`)
 })
 
 Deno.test(`a list or task that is not loaded yet leaves the app's name alone, and a missing one says Not found`, () => {

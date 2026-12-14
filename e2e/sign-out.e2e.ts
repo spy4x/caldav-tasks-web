@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
-import { deleteList, type SeededList, seedTaskList } from "./fixtures/radicale.ts"
+import { addSeededTask, deleteList, type SeededList, seedTaskList } from "./fixtures/radicale.ts"
 import { signIn } from "./sign-in.ts"
 
 let list: SeededList
@@ -52,6 +52,8 @@ test(`signing out in Settings leaves no task in the browser's storage`, async ({
   await page.getByRole(`button`, { name: `Sign out`, exact: true }).click()
 
   await expect(page.getByRole(`heading`, { name: `Sign in` })).toBeVisible()
+  // The Sign out button went with Settings: the keyboard carries on in the password field.
+  await expect(page.getByLabel(`Password`)).toBeFocused()
   // The tab no longer names the page the person signed out from.
   await expect(page).toHaveTitle(`Tasks`)
   await expect.poll(() => stored(page)).not.toContain(`Seeded errand`)
@@ -98,4 +100,38 @@ test(`signing out with a change that was not sent asks first, and a yes removes 
 
   await expect(page.getByRole(`heading`, { name: `Sign in` })).toBeVisible()
   await expect.poll(() => stored(page)).not.toContain(`Not sent yet`)
+})
+
+test(`signing out in one tab signs out the other, which leaves no task behind once its refresh ends`, async ({ page, context }) => {
+  await openList(page)
+  // A change on the server, so the other tab's first refresh fetches the list's tasks.
+  await addSeededTask(list, `Second errand`)
+
+  const other = await context.newPage()
+  let fetched = () => {}
+  const held = new Promise<void>((resolve) => fetched = resolve)
+  let release = () => {}
+  const released = new Promise<void>((resolve) => release = resolve)
+  let written = () => {}
+  const answered = new Promise<void>((resolve) => written = resolve)
+  // The other tab's tasks are read while the session is good and arrive after the sign-out.
+  await other.route(`**/api/caldav/objects?*`, async (route) => {
+    const response = await route.fetch()
+    fetched()
+    await released
+    await route.fulfill({ response })
+    written()
+  }, { times: 1 })
+  await other.goto(page.url())
+  await held
+
+  await page.goto(`/settings`)
+  await page.getByRole(`button`, { name: `Sign out`, exact: true }).click()
+  await expect(page.getByRole(`heading`, { name: `Sign in` })).toBeVisible()
+
+  await expect(other.getByRole(`heading`, { name: `Sign in` })).toBeVisible()
+  release()
+  await answered
+  await expect.poll(() => stored(other)).not.toMatch(/Seeded errand|Second errand/)
+  await other.close()
 })

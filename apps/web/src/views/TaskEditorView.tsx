@@ -5,6 +5,7 @@ import { LoadingBody } from "@ui/task-screen.tsx"
 import { type TaskDraft, type TaskEditorErrors, TaskEditorScreen } from "@ui/task-editor-screen.tsx"
 import { leaveGuard } from "../leave-guard.ts"
 import { calendarsLoaded } from "../state/calendars.ts"
+import { SessionStatus, sessionStatus } from "../state/session.ts"
 import { allTags, taskLists } from "../state/task-lists.ts"
 import {
   keepMineAfterConflict,
@@ -44,6 +45,15 @@ export function TaskEditorView() {
   useEffect(() => () => void (mounted.current = false), [])
   const errors = useSignal<TaskEditorErrors>({})
   const conflict = useSignal<TaskConflict | null>(null)
+  // "Sign in again" worked: the message the ended session left under the form no longer holds.
+  const session = sessionStatus.value
+  const lastSession = useRef(session)
+  useEffect(() => {
+    if (lastSession.current === SessionStatus.Expired && session === SessionStatus.SignedIn) {
+      errors.value = { ...errors.value, form: undefined }
+    }
+    lastSession.current = session
+  }, [session])
   const task = tasks.value.find((candidate) => candidate.uid === uid)
   if (!task) {
     if (deletingFrom.value !== null) return <Redirect to={deletingFrom.value} />

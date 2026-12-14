@@ -21,7 +21,8 @@ test("opening a task and saving it each name the new page in the tab title and p
 
   await page.getByRole(`button`, { name: `Seeded errand`, exact: true }).click()
   await expect(page).toHaveURL(/\/tasks\//)
-  await expect(page).toHaveTitle(`Seeded errand · Tasks`)
+  // Named as its heading, not after the task: the browser's history outlives a sign-out.
+  await expect(page).toHaveTitle(`Edit task · Tasks`)
   await expect(pageTitle(page)).toHaveText(`Edit task`)
   await expect(pageTitle(page)).toBeFocused()
 

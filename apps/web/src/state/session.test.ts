@@ -191,6 +191,27 @@ Deno.test("signing out marks the session signed out only once the server ended i
   })
 })
 
+Deno.test("a 401 on sign-out means signed out only when it carries the server's own code", async () => {
+  const storage = signedInDevice()
+  const answers = [
+    // A sign-in proxy in front of the app whose own session ran out answers for the app.
+    new Response("<html>Log in</html>", { status: 401 }),
+    json(401, { message: "Unauthorized" }),
+    json(401, { code: "unauthorized", message: "Sign in first" }),
+  ]
+  await withFetch(() => answers.shift()!, async () => {
+    sessionStatus.value = SessionStatus.SignedIn
+    expect(await signOut()).toBe("Sign-out failed (401).")
+    expect(await signOut()).toBe("Sign-out failed (401).")
+    expect(sessionStatus.value).toBe(SessionStatus.SignedIn)
+    expect(storage.get(SIGNED_IN_HINT_KEY)).toBe("1")
+
+    expect(await signOut()).toBeNull()
+    expect(sessionStatus.value).toBe(SessionStatus.SignedOut)
+    expect(storage.has(SIGNED_IN_HINT_KEY)).toBe(false)
+  }, storage)
+})
+
 Deno.test("loading the session keeps the CalDAV server and account for Settings", async () => {
   const body = {
     expiresAt: "2026-11-07T12:00:00.000Z",

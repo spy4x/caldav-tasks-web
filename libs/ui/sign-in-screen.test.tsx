@@ -88,3 +88,10 @@ Deno.test("a lockout message is shown as given, so it says when to try again", (
   expect(html).toContain(message)
   expect(html).toContain(`aria-invalid="true"`)
 })
+
+Deno.test("the screen puts the focus on the password field as it appears, as after a sign-out", async () => {
+  await mount(async (root, window) => {
+    const input = root.querySelector(`[data-e2e="sign-in-password"]`) as HTMLInputElement
+    expect(window.document.activeElement?.id).toBe(input.id)
+  }, { onSignIn: () => {} })
+})
