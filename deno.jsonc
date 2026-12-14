@@ -156,8 +156,10 @@
     "proseWrap": "preserve",
     "semiColons": false
   },
+  // deno.ns and ES2022 for the server, scripts and e2e, so each folder checks alone. Without them,
+  // `deno check e2e` failed and the full set passed only because server tests reference deno.ns.
   "compilerOptions": {
-    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable", "deno.ns"],
     "jsx": "react-jsx",
     "jsxImportSource": "preact"
   }
