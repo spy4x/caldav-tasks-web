@@ -18,7 +18,7 @@ import { pendingEntries } from "./pending.ts"
 import { loadSession, SessionStatus, sessionStatus, SIGNED_IN_HINT_KEY } from "./session.ts"
 import { clearCache, type DeviceWorker } from "./device.ts"
 import { CLEAR_FAILED, signOutOfDevice, unsentChanges, watchSignOutElsewhere } from "./sign-out.ts"
-import { loadCache, refresh } from "./sync.ts"
+import { loadCache, loadCompleted, refresh } from "./sync.ts"
 import { saveTask, tasks } from "./tasks.ts"
 import { error, type FakeServer, setBrowserOnline, withApp } from "./testing.ts"
 import { toasts } from "./toasts.ts"
@@ -439,7 +439,7 @@ async function until(done: () => Promise<boolean> | boolean): Promise<void> {
 }
 
 /** What the browser tells a tab when another tab of the same site changes `localStorage`. */
-const storageEvent = (key: string, newValue: string | null) =>
+const storageEvent = (key: string | null, newValue: string | null) =>
   Object.assign(new Event(`storage`), { key, newValue })
 
 Deno.test(`a sign-out in another tab signs this tab out and leaves no task in storage once its refresh ends`, async () => {
@@ -488,6 +488,136 @@ Deno.test(`another tab's storage change other than the sign-in hint going away c
 
       expect(sessionStatus.value).toBe(SessionStatus.SignedIn)
       expect(await cached()).toEqual({ lists: 1, tasks: 1 })
+    } finally {
+      stop()
+    }
+  })
+})
+
+Deno.test(`another tab clearing all of localStorage signs this tab out and empties the cache`, async () => {
+  await withDevice(async (device) => {
+    const otherTabs = new EventTarget()
+    const stop = watchSignOutElsewhere(otherTabs)
+    try {
+      device.ended = true
+      device.local.clear()
+      // `localStorage.clear()` tells the other tabs with a `storage` event whose key is null.
+      otherTabs.dispatchEvent(storageEvent(null, null))
+      expect(sessionStatus.value).toBe(SessionStatus.SignedOut)
+
+      await until(async () => (await cached()).tasks === 0)
+      expect(await cached()).toEqual({ lists: 0, tasks: 0 })
+    } finally {
+      stop()
+    }
+  })
+})
+
+/**
+ * Starts loading the completed tasks of the list, with the server's answer held until `release` is
+ * called, and resolves once the request is on its way.
+ */
+async function holdCompletedLoad(
+  device: Device,
+): Promise<{ loading: Promise<boolean>; release: () => void }> {
+  device.server.seed(`${LIST_HREF}done.ics`, LIST_HREF, fixture(`3`, `Paid rent`), true)
+  let release = () => {}
+  device.hold = new Promise<void>((resolve) => release = resolve)
+  const before = device.server.count(`GET`, CALDAV_PATHS.objects)
+  const loading = loadCompleted(LIST_HREF)
+  await until(() => device.server.count(`GET`, CALDAV_PATHS.objects) > before)
+  return { loading, release }
+}
+
+const later = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+Deno.test(`completed tasks that were still loading when the session ended are not kept`, async () => {
+  await withDevice(async (device) => {
+    const { loading, release } = await holdCompletedLoad(device)
+
+    const signingOut = signOutOfDevice(device.worker)
+    // The answer arrives after a sign-out that did not wait for the load would have finished.
+    void later(50).then(release)
+    await signingOut
+    await loading
+
+    expect(await cached()).toEqual({ lists: 0, tasks: 0 })
+    expect(tasks.value).toEqual([])
+  })
+})
+
+Deno.test(`completed tasks that were still loading when another tab signed out are not kept`, async () => {
+  await withDevice(async (device) => {
+    const otherTabs = new EventTarget()
+    const stop = watchSignOutElsewhere(otherTabs)
+    try {
+      const { loading, release } = await holdCompletedLoad(device)
+
+      device.ended = true
+      await Promise.all([clearCache(), clearOutbox()])
+      device.local.delete(SIGNED_IN_HINT_KEY)
+      otherTabs.dispatchEvent(storageEvent(SIGNED_IN_HINT_KEY, null))
+      await later(50)
+      release()
+      await loading
+      await later(50)
+
+      expect(await cached()).toEqual({ lists: 0, tasks: 0 })
+      expect(tasks.value).toEqual([])
+    } finally {
+      stop()
+    }
+  })
+})
+
+Deno.test(`signing in again before the old refresh ends keeps what the new session shows`, async () => {
+  await withDevice(async (device) => {
+    device.server.calendarList[0].changeMarker = `c2`
+    device.server.seed(`${LIST_HREF}two.ics`, LIST_HREF, fixture(`2`, `Call the bank`))
+    let release = () => {}
+    device.hold = new Promise<void>((resolve) => release = resolve)
+    const fetching = refresh()
+    await until(() => device.server.count(`GET`, CALDAV_PATHS.objects) >= 2)
+
+    const signingOut = signOutOfDevice(device.worker)
+    await until(() =>
+      sessionStatus.value === SessionStatus.SignedOut && calendars.value.length === 0
+    )
+    // The owner signs in again at once; the refresh that started before the sign-out then writes.
+    device.ended = false
+    sessionStatus.value = SessionStatus.SignedIn
+    release()
+    await Promise.all([signingOut, fetching])
+
+    expect(sessionStatus.value).toBe(SessionStatus.SignedIn)
+    expect((await cached()).tasks).toBeGreaterThan(0)
+    expect(tasks.value.length).toBeGreaterThan(0)
+  })
+})
+
+Deno.test(`signing in again in this tab before its refresh ends keeps what the new session shows`, async () => {
+  await withDevice(async (device) => {
+    const otherTabs = new EventTarget()
+    const stop = watchSignOutElsewhere(otherTabs)
+    try {
+      device.server.calendarList[0].changeMarker = `c2`
+      device.server.seed(`${LIST_HREF}two.ics`, LIST_HREF, fixture(`2`, `Call the bank`))
+      let release = () => {}
+      device.hold = new Promise<void>((resolve) => release = resolve)
+      const fetching = refresh()
+      await until(() => device.server.count(`GET`, CALDAV_PATHS.objects) >= 2)
+
+      device.local.delete(SIGNED_IN_HINT_KEY)
+      otherTabs.dispatchEvent(storageEvent(SIGNED_IN_HINT_KEY, null))
+      expect(sessionStatus.value).toBe(SessionStatus.SignedOut)
+      // The owner signs in again in this tab before its refresh has written what it fetched.
+      sessionStatus.value = SessionStatus.SignedIn
+      release()
+      await fetching
+      await later(50)
+
+      expect((await cached()).tasks).toBeGreaterThan(0)
+      expect(tasks.value.length).toBeGreaterThan(0)
     } finally {
       stop()
     }
