@@ -62,6 +62,7 @@ Use the names in `deno.jsonc`; never guess one.
 | Task                                      | What it does                                                  |
 | ----------------------------------------- | ------------------------------------------------------------- |
 | `deno task check`                         | lint, format check, type check, tests. Run before every push. |
+| `deno task ts:check`                      | type check of every folder, `.tsx` included                   |
 | `deno task dev`                           | server on :8080 and Vite on :5173 (needs `.env`)              |
 | `deno task build`                         | builds the SPA into `apps/web/dist`                           |
 | `deno task start`                         | runs the server the way the container does                    |
@@ -84,7 +85,10 @@ Under a process cap, `deno task build` passes at `TasksMax=500`
 - **Screens in `libs/ui` are pure.** They import no store, router, `fetch` or app code
   (`tests/ui-boundary.test.ts` enforces it). Wiring lives in `apps/web/src`.
 - **Spacing** uses the scale of `@spy4x/preact-theme/spacing` (`tests/spacing.test.ts`).
-- **Type checking** is plain `deno check`, which covers `.tsx`.
+- **Type checking** is `deno task ts:check`. One root `compilerOptions.lib` (ES2022, DOM and
+  `deno.ns`) serves every folder, so `deno check <folder>` on one folder alone gives the same
+  result. That lib also lets browser code in `apps/web` and `libs/ui` name `Deno` without a type
+  error.
 - **Shared libraries first.** Before writing a component or helper, search
   [spy4x/ts-libs](https://github.com/spy4x/ts-libs) and
   [spy4x/preact-components](https://github.com/spy4x/preact-components). If it is missing, file the issue in the library and wait for the release; do not keep a
