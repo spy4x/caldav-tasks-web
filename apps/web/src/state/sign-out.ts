@@ -4,7 +4,14 @@ import { clearCache, type DeviceWorker, dropBrowserPush, pageWorker } from "./de
 import { clearOutbox, getOutbox, loadOutbox } from "./outbox.ts"
 import { pendingEntries } from "./pending.ts"
 import { push, removePushSubscription, savePushSubscription } from "./push.ts"
-import { signOut, UNREACHABLE } from "./session.ts"
+import {
+  SessionStatus,
+  sessionStatus,
+  showSignedOut,
+  SIGNED_IN_HINT_KEY,
+  signOut,
+  UNREACHABLE,
+} from "./session.ts"
 import { lastSyncedAt, refresh } from "./sync.ts"
 import { serverTasks } from "./task-store.ts"
 import { toasts } from "./toasts.ts"
@@ -30,11 +37,47 @@ export async function unsentChanges(): Promise<number> {
  */
 export async function clearDevice(): Promise<boolean> {
   const [cache, queue] = await Promise.allSettled([clearCache(), clearOutbox()])
+  emptyScreens()
+  return cache.status === `fulfilled` && queue.status === `fulfilled`
+}
+
+/** Empties the stores the screens read the lists and tasks from. */
+function emptyScreens(): void {
   calendars.value = []
   calendarsLoaded.value = false
   serverTasks.value = []
   lastSyncedAt.value = null
-  return cache.status === `fulfilled` && queue.status === `fulfilled`
+}
+
+/**
+ * Follows a sign-out in another tab of this device. That tab removes the sign-in hint, and this tab
+ * then shows the sign-in screen at once, waits for its own refresh and send to finish, and deletes
+ * the cached lists and tasks, so nothing it was still fetching is written back after the other tab
+ * cleared the storage. The queue of unsent changes is left to the other tab: Sign out empties it,
+ * and a page load after the session ended keeps it on purpose (`forgetEndedSession`). `target` is
+ * where the browser sends the `storage` event: the window. Returns the function that stops
+ * listening.
+ */
+export function watchSignOutElsewhere(
+  target: Pick<EventTarget, `addEventListener` | `removeEventListener`> = globalThis,
+): () => void {
+  const listener = (event: Event) => {
+    const { key, newValue } = event as StorageEvent
+    if (key !== SIGNED_IN_HINT_KEY || newValue !== null) return
+    const status = sessionStatus.value
+    if (status !== SessionStatus.SignedIn && status !== SessionStatus.Expired) return
+    showSignedOut()
+    void forgetOnThisTab()
+  }
+  target.addEventListener(`storage`, listener)
+  return () => target.removeEventListener(`storage`, listener)
+}
+
+async function forgetOnThisTab(): Promise<void> {
+  // Both calls wait for the run in progress; a new one gets 401 and writes nothing.
+  await Promise.allSettled([getOutbox().flush(), refresh()])
+  await clearCache().catch(() => {})
+  emptyScreens()
 }
 
 /**

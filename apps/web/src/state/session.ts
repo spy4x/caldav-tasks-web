@@ -125,18 +125,36 @@ export async function signIn(password: string): Promise<string | null> {
  * Ends the session on the server, then shows the sign-in screen. Resolves `null`, or the message to
  * show when the server could not end it; the screen stays signed in then, because the cookie still
  * works.
+ *
+ * A 401 means the session had already ended only when it carries the server's own `unauthorized`
+ * code. Any other 401 came from something in front of the app, such as a sign-in proxy whose own
+ * session ran out, and the app's cookie may still work: that is a failed sign-out.
  */
 export async function signOut(): Promise<string | null> {
   try {
     const response = await fetch(AUTH_PATHS.signOut, { method: "POST", credentials: "same-origin" })
-    await response.body?.cancel()
-    // 401: the session had already ended.
-    if (!response.ok && response.status !== 401) return `Sign-out failed (${response.status}).`
+    if (response.status === 401) {
+      const body = apiErrorSchema(await response.json().catch(() => null))
+      if (body instanceof type.errors || body.code !== ApiErrorCode.Unauthorized) {
+        return `Sign-out failed (401).`
+      }
+    } else {
+      await response.body?.cancel()
+      if (!response.ok) return `Sign-out failed (${response.status}).`
+    }
   } catch {
     return UNREACHABLE
   }
   signedInHint.forget()
+  showSignedOut()
+  return null
+}
+
+/**
+ * Shows the sign-in screen and forgets the CalDAV account, without asking the server. Also for a
+ * session that ended in another tab of this device, which already removed the hint.
+ */
+export function showSignedOut(): void {
   caldavAccount.value = null
   sessionStatus.value = SessionStatus.SignedOut
-  return null
 }

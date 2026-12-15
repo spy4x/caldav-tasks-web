@@ -144,6 +144,12 @@ A sign-in lasts 30 days on that device. What ends sessions:
   kept there: the cached tasks, any changes not sent yet (it asks first when there are some), and
   that device's notification subscription, on the server too. The server remembers signed-out
   sessions in memory, so after a restart a copied cookie works again until its 30 days run out.
+  The app's other open tabs on that device show the sign-in page too. The browser's history is
+  not cleared: it keeps the addresses and tab titles of the pages visited, list names among them.
+  A task page is titled "Edit task", so no task title is kept there. Clear the history in the
+  browser to remove the rest.
+  A sign-out that a sign-in proxy in front of the app answers itself (see "Another sign-in in
+  front") fails with "Sign-out failed" and deletes nothing: sign in to the proxy and try again.
 - **Changing `SESSION_SECRET`** and restarting the container ends every session on every device,
   for good.
 - **Changing the password** (a new `OWNER_PASSWORD_HASH`, then a restart) ends every session too,

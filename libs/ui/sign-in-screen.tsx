@@ -25,7 +25,7 @@ const ERROR_ID = "sign-in-error"
 export interface SignInFormProps extends SignInScreenProps {
   /** What stands above the password field: the screen's heading, or a dialog's explanation. */
   children?: ComponentChildren
-  /** Puts the focus on the password field when the form appears. For a dialog. */
+  /** Puts the focus on the password field when the form appears. */
   autofocus?: boolean
 }
 
@@ -43,6 +43,11 @@ export function SignInForm(
 ): JSX.Element {
   const password = useRef<HTMLInputElement>(null)
   const message = error || null
+
+  // The `autofocus` attribute alone works only on a page's first render, not after a sign-out.
+  useEffect(() => {
+    if (autofocus) password.current?.focus()
+  }, [])
 
   useEffect(() => {
     if (busy || !message) return
@@ -93,13 +98,17 @@ export function SignInForm(
   )
 }
 
-/** The sign-in screen: {@link SignInForm} under a "Sign in" heading, centred on the page. */
+/**
+ * The sign-in screen: {@link SignInForm} under a "Sign in" heading, centred on the page. The focus
+ * goes to the password field as the screen appears, so after a sign-out the keyboard is not left
+ * on the button that went away, and the field is the screen's one control.
+ */
 export function SignInScreen(props: SignInScreenProps): JSX.Element {
   return (
     <main class="grid min-h-dvh place-items-center p-4">
       <Card class="w-full max-w-sm">
         <CardBody>
-          <SignInForm {...props}>
+          <SignInForm {...props} autofocus>
             <h1 class="text-2xl font-semibold">Sign in</h1>
           </SignInForm>
         </CardBody>

@@ -5,11 +5,12 @@ import { act } from "preact/test-utils"
 import { memoryLocation } from "wouter-preact/memory-location"
 import { Route, Router } from "wouter-preact"
 import { AUTH_PATHS } from "@api/auth.ts"
+import { CALDAV_PATHS } from "@api/caldav.ts"
 import { LIST_HREF, task as fixture } from "@tasks/fixtures/tasksorg.ts"
 import { must } from "@ui/mount.test.tsx"
 import { onPage } from "./on-page.test.tsx"
 import { SessionStatus, sessionStatus } from "../state/session.ts"
-import { refresh } from "../state/sync.ts"
+import { lastSyncedAt, refresh, startSync } from "../state/sync.ts"
 import { error, type FakeServer, withApp } from "../state/testing.ts"
 import { ROUTES, taskPath } from "../routes.ts"
 import { SignInAgainView } from "./SignInAgainView.tsx"
@@ -121,5 +122,40 @@ Deno.test(`a wrong password keeps the dialog open with the server's message`, as
       expect(must(root, `${DIALOG} [role="alert"]`).textContent).toBe(`Wrong password`)
       expect(sessionStatus.value).toBe(SessionStatus.Expired)
     })
+  })
+})
+
+/** A runner target that never fires: the test alone decides when the runner works. */
+const quiet = {
+  addEventListener: () => {},
+  removeEventListener: () => {},
+}
+
+Deno.test(`signing in again removes the session message under the form and syncs at once`, async () => {
+  await signedIn(async (server) => {
+    const stop = startSync({ ...quiet, document: { ...quiet, visibilityState: `visible` } }, quiet)
+    try {
+      // The start-up run, which the poll would only repeat in 30 seconds.
+      for (let round = 0; round < 200 && !lastSyncedAt.value; round++) {
+        await new Promise((resolve) => setTimeout(resolve, 5))
+      }
+      await onPage(app(), async ({ root }) => {
+        server.next = error(401, `unauthorized`, `Sign in first`)
+        await press(root, `task-save`)
+        expect(must(root, `[data-e2e="task-form-error"]`).textContent).toBe(`Sign in first`)
+        const before = server.count(`GET`, CALDAV_PATHS.calendars)
+
+        const dialog = must(root, DIALOG)
+        must<HTMLInputElement>(dialog, `[data-e2e="sign-in-password"]`).value = `owner password`
+        server.next = new Response(null, { status: 204 })
+        await press(dialog, `sign-in-submit`)
+
+        expect(root.querySelector(DIALOG)).toBeNull()
+        expect(root.querySelector(`[data-e2e="task-form-error"]`)).toBeNull()
+        expect(server.count(`GET`, CALDAV_PATHS.calendars)).toBeGreaterThan(before)
+      })
+    } finally {
+      stop()
+    }
   })
 })

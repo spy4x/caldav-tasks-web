@@ -7,11 +7,17 @@ import { PUSH_PATHS, pushDeviceId } from "@api/push.ts"
 import { LIST_HREF, task as fixture } from "@tasks/fixtures/tasksorg.ts"
 import { calendars } from "./calendars.ts"
 import { getStorage, type TaskStorage, useStorage } from "./db.ts"
-import { createTestOutboxStore, getOutbox, loadOutbox, useOutboxStore } from "./outbox.ts"
+import {
+  clearOutbox,
+  createTestOutboxStore,
+  getOutbox,
+  loadOutbox,
+  useOutboxStore,
+} from "./outbox.ts"
 import { pendingEntries } from "./pending.ts"
 import { loadSession, SessionStatus, sessionStatus, SIGNED_IN_HINT_KEY } from "./session.ts"
-import type { DeviceWorker } from "./device.ts"
-import { CLEAR_FAILED, signOutOfDevice, unsentChanges } from "./sign-out.ts"
+import { clearCache, type DeviceWorker } from "./device.ts"
+import { CLEAR_FAILED, signOutOfDevice, unsentChanges, watchSignOutElsewhere } from "./sign-out.ts"
 import { loadCache, refresh } from "./sync.ts"
 import { saveTask, tasks } from "./tasks.ts"
 import { error, type FakeServer, setBrowserOnline, withApp } from "./testing.ts"
@@ -408,5 +414,82 @@ Deno.test(`a page load that cannot reach the server keeps the cache and the push
     expect(sessionStatus.value).toBe(SessionStatus.SignedIn)
     expect(await cached()).toEqual({ lists: 1, tasks: 1 })
     expect(device.subscribed).toBe(true)
+  })
+})
+
+Deno.test(`a 401 to sign-out without the server's own code, such as a proxy's, fails and clears nothing`, async () => {
+  await withDevice(async (device) => {
+    device.signOutStatus = 401
+
+    expect(await signOutOfDevice(device.worker)).toBe(`Sign-out failed (401).`)
+
+    expect(sessionStatus.value).toBe(SessionStatus.SignedIn)
+    expect(await cached()).toEqual({ lists: 1, tasks: 1 })
+    expect(tasks.value.map((task) => task.title)).toEqual([`Buy milk`])
+    expect(device.subscribed).toBe(true)
+    expect(device.local.get(SIGNED_IN_HINT_KEY)).toBe(`1`)
+  })
+})
+
+/** Lets the fake server and the fake IndexedDB answer, until `done` holds or 200 rounds pass. */
+async function until(done: () => Promise<boolean> | boolean): Promise<void> {
+  for (let round = 0; round < 200 && !await done(); round++) {
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  }
+}
+
+/** What the browser tells a tab when another tab of the same site changes `localStorage`. */
+const storageEvent = (key: string, newValue: string | null) =>
+  Object.assign(new Event(`storage`), { key, newValue })
+
+Deno.test(`a sign-out in another tab signs this tab out and leaves no task in storage once its refresh ends`, async () => {
+  await withDevice(async (device) => {
+    const otherTabs = new EventTarget()
+    const stop = watchSignOutElsewhere(otherTabs)
+    try {
+      device.server.calendarList[0].changeMarker = `c2`
+      device.server.seed(`${LIST_HREF}two.ics`, LIST_HREF, fixture(`2`, `Call the bank`))
+      let release = () => {}
+      device.hold = new Promise<void>((resolve) => release = resolve)
+      const fetching = refresh()
+      // This tab's refresh has the list of lists and waits for the tasks.
+      await until(() => device.server.count(`GET`, CALDAV_PATHS.objects) >= 2)
+
+      // The other tab signs out: the server ends the session, the tab empties the storage this tab
+      // shares and removes the hint, and the browser tells this tab.
+      device.ended = true
+      await Promise.all([clearCache(), clearOutbox()])
+      device.local.delete(SIGNED_IN_HINT_KEY)
+      otherTabs.dispatchEvent(storageEvent(SIGNED_IN_HINT_KEY, null))
+      expect(sessionStatus.value).toBe(SessionStatus.SignedOut)
+
+      // The tasks fetched while the session was good arrive and are written.
+      release()
+      await fetching
+      await until(async () => (await cached()).tasks === 0 && tasks.value.length === 0)
+
+      expect(await cached()).toEqual({ lists: 0, tasks: 0 })
+      expect(tasks.value).toEqual([])
+      expect(calendars.value).toEqual([])
+    } finally {
+      stop()
+    }
+  })
+})
+
+Deno.test(`another tab's storage change other than the sign-in hint going away changes nothing`, async () => {
+  await withDevice(async () => {
+    const otherTabs = new EventTarget()
+    const stop = watchSignOutElsewhere(otherTabs)
+    try {
+      otherTabs.dispatchEvent(storageEvent(`theme`, null))
+      otherTabs.dispatchEvent(storageEvent(SIGNED_IN_HINT_KEY, `1`))
+      await new Promise((resolve) => setTimeout(resolve, 20))
+
+      expect(sessionStatus.value).toBe(SessionStatus.SignedIn)
+      expect(await cached()).toEqual({ lists: 1, tasks: 1 })
+    } finally {
+      stop()
+    }
   })
 })

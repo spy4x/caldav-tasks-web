@@ -16,6 +16,7 @@ import { calendarsLoaded } from "./state/calendars.ts"
 import { notice } from "./state/connection.ts"
 import { startSync } from "./state/sync.ts"
 import { startPush } from "./state/push.ts"
+import { watchSignOutElsewhere } from "./state/sign-out.ts"
 import { taskLists } from "./state/task-lists.ts"
 import { tasks } from "./state/tasks.ts"
 import { toasts } from "./state/toasts.ts"
@@ -66,6 +67,8 @@ function SignedInApp() {
   useEffect(() => startSync(), [])
   // Here and not in Settings, so every page load saves this device's subscription again.
   useEffect(() => startPush(), [])
+  // A sign-out in another tab signs this one out too, and leaves nothing it was fetching.
+  useEffect(() => watchSignOutElsewhere(), [])
   // The sign-in page that follows a sign-out does not keep the name of the last page.
   useEffect(() => () => void (document.title = APP_TITLE), [])
   const guarded = useCallback((to: string) => leaveGuard.navigate(() => navigate(to)), [navigate])
