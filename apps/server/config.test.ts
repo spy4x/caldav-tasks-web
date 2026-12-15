@@ -185,13 +185,16 @@ Deno.test("refuses an owner password hash that is cut short or is still the plac
   const damaged = [
     // What `--env-file` leaves of an unquoted hash, and each shorter or longer cut.
     ...[1, 2, 3].map((kept) => parts.slice(0, kept).join("$")),
-    "<output of deno task password:hash>",
+    "<output of hash-password>",
   ]
   for (const value of damaged) {
     const error = configError({ OWNER_PASSWORD_HASH: value })
     expect([value, error.variables]).toEqual([value, ["OWNER_PASSWORD_HASH"]])
     const message = describeConfigError(error)
-    expect(message).toContain("OWNER_PASSWORD_HASH must be the whole output of")
+    // The image's command first: a Docker user has no clone to run `deno task` in.
+    expect(message).toContain(
+      "OWNER_PASSWORD_HASH must be the whole output of `hash-password` (in a clone, `deno task password:hash`)",
+    )
     expect(message).toContain("single quotes")
     expect(message).not.toContain(parts[2])
   }

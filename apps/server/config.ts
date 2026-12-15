@@ -21,7 +21,7 @@ export const configSchema = type({
   CALDAV_URL: "string.url",
   CALDAV_USERNAME: "string > 0",
   CALDAV_PASSWORD: "string > 0",
-  /** The owner's password hash, printed by `deno task password:hash`. */
+  /** The owner's password hash, printed by `hash-password` (in a clone, `deno task password:hash`). */
   OWNER_PASSWORD_HASH: "string > 0",
   /** Key for the password hasher: at least 32 characters. */
   AUTH_PEPPER: "string >= 32",
@@ -93,7 +93,7 @@ function ownerPasswordHashProblem(value: string): string | null {
   if (/^(['"]).*\1$/s.test(value)) {
     return "has quotes around it that were not removed: `docker run --env-file` keeps them, so write the hash there without quotes"
   }
-  return "must be the whole output of `deno task password:hash`: in a .env file that Deno loads put it in single quotes, in a compose.yml write each $ as $$"
+  return "must be the whole output of `hash-password` (in a clone, `deno task password:hash`): in a .env file that Deno loads put it in single quotes, in a compose.yml write each $ as $$"
 }
 
 /**
@@ -117,7 +117,7 @@ export function readConfig(reader: EnvReader = systemEnv): Config {
  * stops the server at start-up.
  */
 export const pushConfigSchema = type({
-  /** The VAPID public key, base64url: what `deno task vapid:keys` writes. */
+  /** The VAPID public key, base64url: what `vapid-keys` (in a clone, `deno task vapid:keys`) prints. */
   VAPID_PUBLIC_KEY: "string > 0",
   /** The VAPID private key, base64url. A secret. */
   VAPID_PRIVATE_KEY: "string > 0",
