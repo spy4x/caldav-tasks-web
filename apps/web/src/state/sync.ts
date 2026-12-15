@@ -100,19 +100,32 @@ export async function refresh(): Promise<void> {
   }
 }
 
+/** The {@link loadCompleted} calls still running. */
+const completedLoads = new Set<Promise<boolean>>()
+
 /**
  * Loads the completed tasks of one list too, for the screen that shows them. The list keeps them
  * in later refreshes.
  */
-export async function loadCompleted(calendarHref: string): Promise<boolean> {
-  let ok = false
-  try {
-    ok = await engine.loadCompleted(calendarHref)
-  } catch {
-    cacheUnavailable.value = true
-  }
-  await loadCache()
-  return ok
+export function loadCompleted(calendarHref: string): Promise<boolean> {
+  const loading = (async () => {
+    let ok = false
+    try {
+      ok = await engine.loadCompleted(calendarHref)
+    } catch {
+      cacheUnavailable.value = true
+    }
+    await loadCache()
+    return ok
+  })()
+  completedLoads.add(loading)
+  void loading.finally(() => completedLoads.delete(loading))
+  return loading
+}
+
+/** Resolves once every {@link loadCompleted} call running now has finished. */
+export async function completedLoadsSettled(): Promise<void> {
+  await Promise.allSettled([...completedLoads])
 }
 
 /** What the sync runner is doing, for the status line. `null` before the app starts it. */

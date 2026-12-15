@@ -12,7 +12,7 @@ import {
   signOut,
   UNREACHABLE,
 } from "./session.ts"
-import { lastSyncedAt, refresh } from "./sync.ts"
+import { completedLoadsSettled, lastSyncedAt, refresh } from "./sync.ts"
 import { serverTasks } from "./task-store.ts"
 import { toasts } from "./toasts.ts"
 
@@ -50,7 +50,8 @@ function emptyScreens(): void {
 }
 
 /**
- * Follows a sign-out in another tab of this device. That tab removes the sign-in hint, and this tab
+ * Follows a sign-out in another tab of this device. That tab removes the sign-in hint (or clears all
+ * of `localStorage`), and this tab
  * then shows the sign-in screen at once, waits for its own refresh and send to finish, and deletes
  * the cached lists and tasks, so nothing it was still fetching is written back after the other tab
  * cleared the storage. The queue of unsent changes is left to the other tab: Sign out empties it,
@@ -63,7 +64,8 @@ export function watchSignOutElsewhere(
 ): () => void {
   const listener = (event: Event) => {
     const { key, newValue } = event as StorageEvent
-    if (key !== SIGNED_IN_HINT_KEY || newValue !== null) return
+    // A null key means the other tab cleared all of `localStorage`, the hint included.
+    if (key !== null && (key !== SIGNED_IN_HINT_KEY || newValue !== null)) return
     const status = sessionStatus.value
     if (status !== SessionStatus.SignedIn && status !== SessionStatus.Expired) return
     showSignedOut()
@@ -74,10 +76,20 @@ export function watchSignOutElsewhere(
 }
 
 async function forgetOnThisTab(): Promise<void> {
-  // Both calls wait for the run in progress; a new one gets 401 and writes nothing.
-  await Promise.allSettled([getOutbox().flush(), refresh()])
+  if (!(await runsSettled())) return
   await clearCache().catch(() => {})
   emptyScreens()
+}
+
+/**
+ * Waits for the send, the refresh and the loads of completed tasks that started while the session
+ * was good and may still write what they fetched. Flush and refresh wait for the run in progress,
+ * and a new one gets 401 and writes nothing. Resolves `false` when the owner signed in again
+ * meanwhile: what is in the cache then belongs to the new session and must stay.
+ */
+async function runsSettled(): Promise<boolean> {
+  await Promise.allSettled([getOutbox().flush(), refresh(), completedLoadsSettled()])
+  return sessionStatus.value === SessionStatus.SignedOut
 }
 
 /**
@@ -120,10 +132,7 @@ export async function signOutOfDevice(
   }
   await dropBrowserPush(registration)
   let cleared = await clearDevice()
-  // A refresh or a send that started while the session was good may still be writing what it
-  // fetched. Both calls wait for the one in progress, and a new one gets 401 and writes nothing.
-  await Promise.allSettled([getOutbox().flush(), refresh()])
-  cleared = await clearDevice() && cleared
+  if (await runsSettled()) cleared = await clearDevice() && cleared
   if (!cleared) toasts.error({ title: ``, body: CLEAR_FAILED })
   // Settings reads the store: after the next sign-in it shows notifications as off.
   void push.refresh()

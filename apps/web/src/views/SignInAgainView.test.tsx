@@ -151,7 +151,8 @@ Deno.test(`signing in again removes the session message under the form and syncs
         await press(dialog, `sign-in-submit`)
 
         expect(root.querySelector(DIALOG)).toBeNull()
-        expect(root.querySelector(`[data-e2e="task-form-error"]`)).toBeNull()
+        // The text, not the element: a failure then prints a short diff instead of a page of DOM.
+        expect(root.querySelector(`[data-e2e="task-form-error"]`)?.textContent ?? null).toBeNull()
         expect(server.count(`GET`, CALDAV_PATHS.calendars)).toBeGreaterThan(before)
       })
     } finally {
