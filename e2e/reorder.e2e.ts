@@ -33,6 +33,12 @@ async function openList(page: Page) {
   await expect(page.getByRole(`button`, { name: `First`, exact: true })).toBeVisible()
 }
 
+/** Where a row's handle is drawn once the pointer is over the row, which is when it shows. */
+async function handleBox(page: Page, title: string) {
+  await page.getByTestId(`task-row`).filter({ hasText: title }).hover()
+  return (await page.getByRole(`button`, { name: `Reorder ${title}` }).boundingBox())!
+}
+
 const shown = (page: Page) => page.getByTestId(`task-open`).allTextContents()
 
 test("moving a task with the keyboard writes only that task and survives a reload", async ({ page }) => {
@@ -63,10 +69,8 @@ test("moving a task with the keyboard writes only that task and survives a reloa
 
 test("dragging a handle with the mouse moves the task below the next one", async ({ page }) => {
   await openList(page)
-  const handle = page.getByRole(`button`, { name: `Reorder First` })
-  const target = page.getByRole(`button`, { name: `Reorder Second` })
-  const from = (await handle.boundingBox())!
-  const to = (await target.boundingBox())!
+  const to = await handleBox(page, `Second`)
+  const from = await handleBox(page, `First`)
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
   await page.mouse.down()
   // The lower edge of the row: its middle would make First a subtask of Second.
@@ -83,8 +87,8 @@ test("dragging a handle with the mouse moves the task below the next one", async
 
 test("dropping a task on the middle of another makes it a subtask on the server", async ({ page }) => {
   await openList(page)
-  const from = (await page.getByRole(`button`, { name: `Reorder Third` }).boundingBox())!
-  const to = (await page.getByRole(`button`, { name: `Reorder First` }).boundingBox())!
+  const to = await handleBox(page, `First`)
+  const from = await handleBox(page, `Third`)
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
   await page.mouse.down()
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 })

@@ -252,3 +252,39 @@ Deno.test("with onRename, the title renames in place, Enter saves and opens a ne
     },
   )
 })
+
+Deno.test("each depth up to four indents further, and a deeper row also says its level", async () => {
+  const indent = (depth: number) => {
+    const span = html({ depth }).match(/<span[^>]*data-e2e="task-indent"[^>]*>(\d*)<\/span>/)!
+    return { classes: span[0].match(/class="([^"]*)"/)![1], level: span[1] }
+  }
+  const drawn = [0, 1, 2, 3, 4].map(indent)
+  expect(new Set(drawn.map((each) => each.classes)).size).toBe(5)
+  expect(drawn.map((each) => each.level)).toEqual([``, ``, ``, ``, ``])
+  expect([5, 6].map((depth) => indent(depth).level)).toEqual([`5`, `6`])
+})
+
+Deno.test("a row's menu edits and deletes the task, and a row with no details has no details line", async () => {
+  const done: string[] = []
+  await mount(
+    <ul>
+      <TaskRow
+        {...base({
+          depth: 1,
+          onRename: () => {},
+          onOpen: (task) => done.push(`edit ${task.title}`),
+          onDelete: (task) => done.push(`delete ${task.title}`),
+        })}
+      />
+    </ul>,
+    async ({ root, act }) => {
+      expect(root.querySelector(`[data-e2e="task-details"]`)).toBeNull()
+      const trigger = must<HTMLButtonElement>(root, `[aria-label="Actions for Buy oat milk"]`)
+      for (const item of [`task-menu-edit`, `task-menu-delete`]) {
+        await act(() => trigger.click())
+        await act(() => must<HTMLButtonElement>(root, `[data-e2e="${item}"]`).click())
+      }
+      expect(done).toEqual([`edit Buy oat milk`, `delete Buy oat milk`])
+    },
+  )
+})

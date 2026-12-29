@@ -424,7 +424,7 @@ export function TaskTree(props: TaskTreeProps): JSX.Element {
               <button
                 type="button"
                 data-sortable-handle=""
-                class="task-handle relative z-10 inline-flex size-8 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-md text-muted hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
+                class="task-handle relative z-10 inline-flex size-11 shrink-0 md:size-8 cursor-grab touch-none select-none items-center justify-center rounded-md text-muted hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
                 aria-label={`Reorder ${task.title}`}
                 aria-pressed={drag?.uid === task.uid}
                 onPointerDown={(event) => {
