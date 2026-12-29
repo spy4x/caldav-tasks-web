@@ -410,7 +410,7 @@ export function TaskEditorScreen(props: TaskEditorScreenProps): JSX.Element {
         <div class="flex min-w-0 items-center gap-2">
           <button
             type="button"
-            class="-ms-2 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
+            class="-ms-2 inline-flex size-11 shrink-0 md:size-8 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
             onClick={back}
             disabled={saving}
             aria-label="Back"
@@ -429,7 +429,7 @@ export function TaskEditorScreen(props: TaskEditorScreenProps): JSX.Element {
           {props.onDelete && (
             <button
               type="button"
-              class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-subtle bg-surface px-3 text-sm text-danger hover:border-control disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
+              class="inline-flex h-11 md:h-9 cursor-pointer items-center gap-2 rounded-lg border border-subtle bg-surface px-3 text-sm text-danger hover:border-control disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
               disabled={props.deleting}
               onClick={() => {
                 setAsking(true)
@@ -473,7 +473,7 @@ export function TaskEditorScreen(props: TaskEditorScreenProps): JSX.Element {
               <label for="task-due-date" class={LABEL}>Due date</label>
               <div class="flex gap-2">
                 <span
-                  class={`${BIG} relative flex h-9 min-w-0 flex-1 items-center gap-2 px-3 focus-within:border-accent focus-within:outline-2 focus-within:outline-[var(--color-ring)]`}
+                  class={`${BIG} relative flex h-11 md:h-9 min-w-0 flex-1 items-center gap-2 px-3 focus-within:border-accent focus-within:outline-2 focus-within:outline-[var(--color-ring)]`}
                 >
                   <IconCalendar class="size-4 shrink-0 text-muted" aria-hidden="true" />
                   <span class={`min-w-0 flex-1 truncate ${shownDue ? `` : `text-muted`}`}>
@@ -506,7 +506,7 @@ export function TaskEditorScreen(props: TaskEditorScreenProps): JSX.Element {
                     name="task-due-time"
                     type="time"
                     aria-label="Due time (optional)"
-                    class={`${BIG} h-9 w-32 px-3`}
+                    class={`${BIG} h-11 md:h-9 w-32 px-3`}
                     value={fields.dueTime}
                     onInput={(event) => set({ dueTime: event.currentTarget.value })}
                     data-e2e="task-due-time"
@@ -527,7 +527,7 @@ export function TaskEditorScreen(props: TaskEditorScreenProps): JSX.Element {
                 <select
                   id="task-priority"
                   name="priority"
-                  class={`${BIG} h-9 w-full min-w-40 cursor-pointer appearance-none ps-8 pe-8`}
+                  class={`${BIG} h-11 md:h-9 w-full min-w-40 cursor-pointer appearance-none ps-8 pe-8`}
                   value={String(band)}
                   // Only a change of band reaches here, so an untouched priority (a 3) is kept.
                   onChange={(event) =>
@@ -564,7 +564,7 @@ export function TaskEditorScreen(props: TaskEditorScreenProps): JSX.Element {
 
           <div class="flex flex-col gap-2 border-y border-subtle py-3">
             <details class="group/reminders" open={fields.reminders.length > 0 || undefined}>
-              <summary class="flex min-h-9 cursor-pointer list-none items-center gap-3 text-sm">
+              <summary class="flex min-h-11 md:min-h-9 cursor-pointer list-none items-center gap-3 text-sm">
                 <span
                   class="size-4 shrink-0 rounded-full border-2 border-control group-open/reminders:border-accent"
                   aria-hidden="true"
@@ -588,7 +588,7 @@ export function TaskEditorScreen(props: TaskEditorScreenProps): JSX.Element {
               open={Boolean(fields.startDate || fields.tags.length || fields.repeatRule) ||
                 undefined}
             >
-              <summary class="flex min-h-9 cursor-pointer list-none items-center gap-2 text-sm text-muted hover:text-foreground">
+              <summary class="flex min-h-11 md:min-h-9 cursor-pointer list-none items-center gap-2 text-sm text-muted hover:text-foreground">
                 <IconChevronRight
                   class="size-4 transition-transform group-open:rotate-90"
                   aria-hidden="true"
@@ -652,7 +652,7 @@ export function TaskEditorScreen(props: TaskEditorScreenProps): JSX.Element {
               href={backHref}
               navigate={navigate}
               variant="outline"
-              class="h-9 flex-1 rounded-lg px-4 text-sm font-normal sm:flex-none"
+              class="h-11 md:h-9 flex-1 rounded-lg px-4 text-sm font-normal sm:flex-none"
               data-e2e="task-cancel"
             >
               Cancel
@@ -661,7 +661,7 @@ export function TaskEditorScreen(props: TaskEditorScreenProps): JSX.Element {
               type="submit"
               disabled={saving}
               aria-busy={saving ? "true" : undefined}
-              class="h-9 flex-1 cursor-pointer rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ring)] sm:flex-none"
+              class="h-11 md:h-9 flex-1 cursor-pointer rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ring)] sm:flex-none"
               data-e2e="task-save"
             >
               {saving ? `Saving…` : `Save changes`}
@@ -819,7 +819,14 @@ function Subtasks(
               data-e2e="task-subtask-title"
             />
           </Field>
-          <Button type="submit" variant="outline" data-e2e="task-subtask-add">Add subtask</Button>
+          <Button
+            type="submit"
+            variant="outline"
+            class="min-h-11 md:min-h-0"
+            data-e2e="task-subtask-add"
+          >
+            Add subtask
+          </Button>
         </form>
       )}
     </section>

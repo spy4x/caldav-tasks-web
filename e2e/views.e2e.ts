@@ -228,3 +228,62 @@ test(`at 768px with a mouse the row's hidden buttons take no space`, async ({ pa
   await expect(page.getByRole(`button`, { name: `Edit ${title}` })).toHaveCSS(`opacity`, `1`)
   expect(await gap()).toBe(16)
 })
+
+for (const width of [768, 1024, 1180]) {
+  test(`at ${width}px pointing at a row moves nothing`, async ({ page }) => {
+    const parent = `Pack the kitchen before the movers come`
+    const list = await seed(parent, [`DUE;VALUE=DATE:20200101`, `PRIORITY:1`])
+    await addSeededTask(list, `Oat milk and bread`, [`RELATED-TO:${list.uid}`], uuidV7())
+    await page.setViewportSize({ width, height: 844 })
+    await openList(page, list)
+
+    const rows = page.getByTestId(`task-row`)
+    await expect(rows).toHaveCount(2)
+    const places = async () => {
+      const boxes = []
+      for (const part of [rows, page.getByTestId(`task-open`), page.getByTestId(`task-details`)]) {
+        for (const one of await part.all()) boxes.push(await one.boundingBox())
+      }
+      return boxes
+    }
+    await page.mouse.move(0, 0)
+    const still = await places()
+    for (const [index, title] of [parent, `Oat milk and bread`].entries()) {
+      await rows.nth(index).hover()
+      await expect(page.getByRole(`button`, { name: `Edit ${title}` })).toHaveCSS(`opacity`, `1`)
+      expect(await places()).toEqual(still)
+    }
+  })
+}
+
+test(`on a phone the edit page's controls and the subtask toggle are at least 44px high`, async ({ page }) => {
+  const list = await seed(`Weekly shop`, [
+    `DTSTART;VALUE=DATE:20200101`,
+    `DUE;VALUE=DATE:20200101`,
+    `RRULE:FREQ=WEEKLY;BYDAY=WE`,
+    `BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Shop\r\nTRIGGER;RELATED=END:PT0S\r\nEND:VALARM`,
+  ])
+  await addSeededTask(list, `Oat milk`, [`RELATED-TO:${list.uid}`], uuidV7())
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openList(page, list)
+  expect((await page.getByTestId(`task-expand`).boundingBox())!.height).toBeGreaterThanOrEqual(44)
+
+  await page.getByRole(`button`, { name: `Actions for Weekly shop` }).click()
+  await page.getByRole(`menuitem`, { name: `Edit` }).filter({ visible: true }).click()
+  const editor = page.locator(`.task-editor`)
+  await expect(editor.getByRole(`button`, { name: `Save changes` })).toBeVisible()
+  const small = await editor.evaluate((root) => {
+    for (const details of root.querySelectorAll(`details`)) details.open = true
+    return [
+      ...root.querySelectorAll(`button, summary, select, input:not([type=checkbox], [type=radio])`),
+    ]
+      .map((control) => {
+        // The due date's input lies inside the box that is drawn for it, and the box is what shows.
+        const box = control.id === `task-due-date` ? control.parentElement! : control
+        return { html: control.outerHTML.slice(0, 160), height: box.getBoundingClientRect().height }
+      })
+      .filter(({ height }) => height > 0 && height < 44)
+  })
+  expect(small).toEqual([])
+  await expect(editor.getByTestId(`task-reminder-remove`)).toBeVisible()
+})

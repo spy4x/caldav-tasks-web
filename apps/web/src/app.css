@@ -227,11 +227,19 @@ h1 {
 
 /*
  * The edit page's library fields (start date, tags, repeat, reminders, new subtask) at the main
- * screen's size: 36 px controls, 14 px text, 13 px labels.
+ * screen's size: 36 px controls (44 px on a phone), 14 px text, 13 px labels.
  */
+.task-editor {
+  --control: 2.75rem;
+}
+@media (min-width: 48rem) {
+  .task-editor {
+    --control: 2.25rem;
+  }
+}
 .task-editor :is(.pc-input, .pc-select) {
-  height: 2.25rem;
-  min-height: 2.25rem;
+  height: var(--control);
+  min-height: var(--control);
   padding-block: 0;
   border-radius: 0.5rem;
   border-color: var(--color-border-subtle);
@@ -247,7 +255,7 @@ h1 {
   font-weight: 500;
 }
 .task-editor div:has(> #task-tags) {
-  min-height: 2.25rem;
+  min-height: var(--control);
   padding-block: 0.125rem;
   border-radius: 0.5rem;
   border-color: var(--color-border-subtle);
@@ -267,18 +275,40 @@ h1 {
   border-color: var(--color-sage);
 }
 /*
- * A row's Edit, Delete and drag handle show while the pointer is over the row or the keyboard is in
- * it (always, on a touch screen). Hidden ones are out of the flow, so they leave no gap, and stay
- * focusable.
+ * With a mouse, a row's Edit, Delete and drag handle show while the pointer is over the row or the
+ * keyboard is in it. They lie over the end of the title and take no space, shown or hidden, so
+ * pointing at a row moves nothing. Hidden ones stay focusable. A touch screen always shows them.
  */
 @media (hover: hover) {
-  [data-e2e="task-row"]:not(:hover, :has(:focus-visible)) :is(.row-edit, .task-handle:not([aria-pressed="true"])) {
-    position: absolute;
-    /* Without a place of its own it would hang past the row's end and scroll the page. */
-    inset-block-start: 0;
-    inset-inline-end: 0;
+  [data-e2e="task-row"]:not(:hover, :has(:focus-visible)) :is(.row-edit, .task-handle:not([aria-pressed="true"])),
+  [data-e2e="task-row"]:has([data-e2e="task-rename"]) .row-controls {
     opacity: 0;
     pointer-events: none;
+  }
+}
+@media (hover: hover) and (min-width: 48rem) {
+  .row-controls {
+    align-self: flex-start;
+    width: 0;
+    /* The title's first line with its padding: over a two-line title they cover one whole line. */
+    height: var(--first-line);
+    justify-content: flex-end;
+  }
+  .row-controls > * {
+    flex-shrink: 0;
+  }
+  /* This hover colour is see-through in the dark theme, and the title lies under the button. */
+  .row-controls > [data-e2e="task-row-delete"]:hover {
+    background: linear-gradient(var(--color-danger-soft), var(--color-danger-soft)),
+      var(--color-surface);
+  }
+}
+/* Below the utilities, so a button's own hover colour still wins. */
+@layer components {
+  @media (hover: hover) and (min-width: 48rem) {
+    .row-controls > :is(.row-edit, .task-handle) {
+      background-color: var(--color-surface);
+    }
   }
 }
 

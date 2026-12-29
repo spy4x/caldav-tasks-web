@@ -106,3 +106,29 @@ test("a list in another sort order has no drag handles", async ({ page }) => {
   await page.getByTestId(`sort`).selectOption({ label: `Title` })
   await expect(page.getByRole(`button`, { name: /^Reorder / })).toHaveCount(0)
 })
+
+test("a quick tap on a handle leaves no drag behind for the next click to drop", async ({ page }) => {
+  await openList(page)
+  const before = await readTask(urls.First)
+  const third = (await page.getByTestId(`task-row`).filter({ hasText: `Third` }).boundingBox())!
+  // Released as soon as the row has redrawn, before the next frame: the shortest tap there is.
+  await page.getByRole(`button`, { name: `Reorder First` }).evaluate(async (handle) => {
+    const send = (type: string) =>
+      handle.dispatchEvent(new PointerEvent(type, { button: 0, bubbles: true }))
+    send(`pointerdown`)
+    await Promise.resolve()
+    await Promise.resolve()
+    send(`pointerup`)
+  })
+  await expect(page.getByRole(`button`, { name: `Reorder First` }))
+    .toHaveAttribute(`aria-pressed`, `false`)
+
+  await page.mouse.move(third.x + third.width - 200, third.y + third.height - 4, { steps: 3 })
+  await page.mouse.down()
+  await page.mouse.up()
+  // A write would be on its way by now, and the reload shows what the server holds.
+  await page.reload()
+  await expect(page.getByRole(`button`, { name: `First`, exact: true })).toBeVisible()
+  expect((await shown(page)).slice(0, 3)).toEqual([`First`, `Second`, `Third`])
+  expect(await readTask(urls.First)).toBe(before)
+})
