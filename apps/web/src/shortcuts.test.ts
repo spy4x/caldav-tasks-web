@@ -247,3 +247,22 @@ Deno.test("a device whose storage is blocked keeps shortcuts on and the switch s
   expect(shortcutsEnabled.value).toBe(false)
   shortcutsEnabled.value = true
 })
+
+Deno.test("Control K opens Search, from a text field too; / does only outside one", () => {
+  const match = createShortcutMatcher()
+  const chord = { ctrlKey: true, target: input as unknown as Element }
+  clock = 1000
+  expect(match(press(`k`, { ctrlKey: true }))).toBe(ShortcutId.Search)
+  clock += 100
+  expect(match(press(`k`, chord))).toBe(ShortcutId.Search)
+  clock += 100
+  expect(match(press(`/`, { target: input as unknown as Element }))).toBeUndefined()
+  clock += 100
+  expect(match(press(`/`))).toBe(ShortcutId.Search)
+})
+
+Deno.test("the shortcuts dialog names both of Search's keys", () => {
+  const row = listShortcuts().find((shortcut) => shortcut.description?.startsWith(`Search`))
+  expect(row?.keys).toBe(`/`)
+  expect(row?.description).toBe(`Search (Ctrl+K works too)`)
+})
