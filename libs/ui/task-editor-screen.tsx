@@ -304,8 +304,8 @@ function check(fields: Fields, baseline: Fields): TaskEditorErrors {
  * next date from, and reminders ({@link RemindersField}).
  *
  * The screen holds the form's values itself and hands the whole form to `onSave`. Leaving with
- * changes asks first (`UnsavedGuard`). A refused save focuses the first field in error. Delete lives
- * in "More actions" and asks first. A save that collided with another device's edit opens
+ * changes asks first (`UnsavedGuard`). A refused save focuses the first field in error. Delete sits
+ * at the top and asks first. A save that collided with another device's edit opens
  * {@link ConflictDialog}.
  */
 export function TaskEditorScreen(props: TaskEditorScreenProps): JSX.Element {
@@ -441,15 +441,6 @@ export function TaskEditorScreen(props: TaskEditorScreenProps): JSX.Element {
               Delete
             </button>
           )}
-          <button
-            type="button"
-            class="inline-flex h-9 cursor-pointer items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ring)]"
-            disabled={saving}
-            onClick={save}
-            data-e2e="task-save-top"
-          >
-            Save
-          </button>
         </div>
       </div>
       <EnhancedForm

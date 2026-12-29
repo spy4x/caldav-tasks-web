@@ -321,11 +321,16 @@ Deno.test("a saved version (new etag) resets the form, so it no longer counts as
   }, base)
 })
 
-Deno.test("Delete sits beside Save at the top, asks first, and only the confirmed Delete calls onDelete", async () => {
+Deno.test("Delete sits at the top, asks first, and only the confirmed Delete calls onDelete", async () => {
   let deleted = 0
   await mount(async (root, window) => {
     expect(e2e(root, "task-delete").textContent).toContain("Delete")
-    expect(e2e(root, "task-save-top").textContent).toBe("Save")
+    const saves = [...root.querySelectorAll("button")].filter((b) =>
+      b.textContent!.startsWith("Save")
+    )
+    expect(saves.map((b) => [b.textContent, b.getAttribute("type")])).toEqual([
+      ["Save changes", "submit"],
+    ])
     await press(e2e(root, "task-delete"))
     expect(deleted).toBe(0)
     const dialog = window.document.querySelector(`[data-e2e="task-delete-dialog"]`)!
