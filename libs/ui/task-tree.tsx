@@ -341,6 +341,8 @@ export function TaskTree(props: TaskTreeProps): JSX.Element {
       next = { parent, index: index + 1 }
     } else if (event.key === `ArrowRight` && index > 0) {
       const above = siblings[index - 1].uid
+      // Opened, so the task shows where it goes and its subtasks can be moved among.
+      setExpanded(byUid.get(above)!.task, true)
       next = { parent: above, index: childrenOf(above, task.uid).length }
     } else if (event.key === `ArrowLeft` && parent) {
       const up = rowsOf(nodes, new Set(), task.uid).find((row) => row.task.uid === parent)

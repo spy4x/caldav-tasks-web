@@ -168,3 +168,26 @@ Deno.test("a collapsed task hides its subtasks' handles too", async () => {
     expect(root.querySelectorAll(`[data-sortable-handle]`)).toHaveLength(2)
   })
 })
+
+Deno.test("a keyboard drag into a collapsed task opens it and can go on to its subtasks", async () => {
+  const moves: [string, string | undefined][] = []
+  await mount(
+    <TaskTree
+      label="Tasks"
+      nodes={buildTree(TASKS, `UTC`)}
+      zone="UTC"
+      now={NOW}
+      collapsed={new Set([`p`])}
+      onComplete={() => {}}
+      onOpen={() => {}}
+      onReorder={() => {}}
+      onMoveUnder={(task, parent) => moves.push([task.uid, parent?.uid])}
+    />,
+    async (m) => {
+      const handle = must(m.root, `[data-task-uid="o"] [data-sortable-handle]`)
+      await pressKeys(m as never, handle, [` `, `ArrowRight`, `ArrowRight`, ` `])
+      expect(moves).toEqual([[`o`, `c2`]])
+      expect(titles(m.root)).toContain(`Tape the edges`)
+    },
+  )
+})
