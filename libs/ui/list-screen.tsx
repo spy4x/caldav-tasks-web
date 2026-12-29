@@ -227,7 +227,7 @@ export function ListScreen(props: ListScreenProps): JSX.Element {
           <div class="ms-auto flex flex-wrap items-center gap-2">
             <p class="pe-2 text-[13px] text-muted max-lg:hidden">{today}</p>
             {!props.loading && tasks.length > 0 && (
-              <div class="flex flex-wrap items-center gap-2" data-e2e="list-controls">
+              <div class="contents" data-e2e="list-controls">
                 {allTags.length > 0 && (
                   <MenuSelect
                     label="Filter by tag"
@@ -246,8 +246,7 @@ export function ListScreen(props: ListScreenProps): JSX.Element {
                   prefix="Completed:"
                   value={props.completedRange}
                   options={COMPLETED_OPTIONS}
-                  onChange={(range) =>
-                    props.onCompletedRangeChange(range as CompletedRange)}
+                  onChange={(range) => props.onCompletedRangeChange(range as CompletedRange)}
                   e2e="completed-range"
                 />
                 <MenuSelect
@@ -256,8 +255,7 @@ export function ListScreen(props: ListScreenProps): JSX.Element {
                   prefix="Order:"
                   value={props.sort}
                   options={SORT_OPTIONS}
-                  onChange={(mode) =>
-                    props.onSortChange(Number(mode) as SortMode)}
+                  onChange={(mode) => props.onSortChange(Number(mode) as SortMode)}
                   e2e="sort"
                 />
               </div>
