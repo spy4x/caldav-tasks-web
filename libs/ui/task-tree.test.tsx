@@ -191,3 +191,65 @@ Deno.test("a keyboard drag into a collapsed task opens it and can go on to its s
     },
   )
 })
+
+Deno.test("a pointer drag aims at where rows settle, not where they are drawn mid-slide", async () => {
+  const ROW = 40
+  const LIST_TOP = 100
+  const moves: [string, string[], number][] = []
+  /** How far each row is still drawn from its place, as during the slide animation. */
+  const sliding = new Map<string, number>()
+  const frames = { request: globalThis.requestAnimationFrame }
+  Object.assign(globalThis, { requestAnimationFrame: () => 1, cancelAnimationFrame: () => {} })
+  try {
+    await mount(
+      <TaskTree
+        label="Tasks"
+        nodes={buildTree(
+          [`a`, `b`, `c`].map((uid, i) => makeTask(uid, uid, { sortOrder: i })),
+          `UTC`,
+        )}
+        zone="UTC"
+        now={NOW}
+        onComplete={() => {}}
+        onOpen={() => {}}
+        onReorder={(task, siblings, to) => moves.push([task.uid, siblings.map((s) => s.uid), to])}
+      />,
+      async ({ root, window, act }) => {
+        // happy-dom lays nothing out: rows are stacked ROW apart in document order.
+        const place = (el: HTMLElement) => [...el.parentElement!.children].indexOf(el) * ROW
+        Object.defineProperties(window.HTMLElement.prototype, {
+          offsetTop: {
+            configurable: true,
+            get(this: HTMLElement) {
+              return this.dataset.taskUid ? place(this) : 0
+            },
+          },
+          offsetHeight: { configurable: true, get: () => ROW },
+          getBoundingClientRect: {
+            configurable: true,
+            value(this: HTMLElement) {
+              const uid = this.dataset.taskUid
+              const top = LIST_TOP + (uid ? place(this) + (sliding.get(uid) ?? 0) : 0)
+              return { top, bottom: top + ROW, height: ROW }
+            },
+          },
+        })
+        const pointer = (type: string, clientY: number) =>
+          act(() => globalThis.dispatchEvent(Object.assign(new Event(type), { clientY })))
+        const handle = must(root, `[data-task-uid="a"] [data-sortable-handle]`)
+        await act(() => {
+          handle.dispatchEvent(
+            new window.PointerEvent(`pointerdown`, { button: 0, bubbles: true }) as never,
+          )
+        })
+        // b is still on its way up, which leaves nothing drawn between it and c.
+        sliding.set(`b`, -23)
+        await pointer(`pointermove`, LIST_TOP + ROW + 30)
+        await pointer(`pointerup`, LIST_TOP + ROW + 30)
+        expect(moves).toEqual([[`a`, [`a`, `b`, `c`], 1]])
+      },
+    )
+  } finally {
+    Object.assign(globalThis, { requestAnimationFrame: frames.request })
+  }
+})
