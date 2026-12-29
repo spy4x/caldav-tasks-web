@@ -1,7 +1,14 @@
 import type { JSX } from "preact"
 import { useEffect, useRef, useState } from "preact/hooks"
-import { IconArrowPath, IconBell, IconChevronDown, IconFlag } from "@spy4x/preact-icons"
+import {
+  IconArrowPath,
+  IconBell,
+  IconChevronDown,
+  IconEllipsisVertical,
+  IconFlag,
+} from "@spy4x/preact-icons"
 import { Checkbox } from "@spy4x/preact-ui/checkbox"
+import { Dropdown, DropdownItem } from "@spy4x/preact-ui/dropdown"
 import { dueLabel, DueTone } from "./due-label.ts"
 import {
   isOpen,
@@ -21,7 +28,10 @@ export interface TaskRowProps {
   zone: string
   /** The current moment, passed in so the row never reads the clock. */
   now: Date
-  /** How deep the task sits under its parents. Indents the row, up to three levels. */
+  /**
+   * How deep the task sits under its parents. Each level indents the row one step, up to four; a
+   * deeper row stays there and shows its level number.
+   */
   depth?: number
   /** Shown in the meta line, for views that mix lists. */
   list?: RowList
@@ -50,9 +60,9 @@ export interface TaskRowProps {
    * creates a task beside this one (a subtask of the same parent), and opens the next line.
    */
   onAddSibling?: (task: Task, title: string) => void
-  /** Given, a "Delete" button shows on hover, right of "Edit". */
+  /** Given, a "Delete" button shows on hover, right of "Edit"; on a phone it is in the row's menu. */
   onDelete?: (task: Task) => void
-  /** A drag handle, drawn at the right end of the row. */
+  /** A drag handle, drawn with the row's other controls. */
   handle?: JSX.Element
   /** This row is the one being dragged. */
   lifted?: boolean
@@ -60,7 +70,8 @@ export interface TaskRowProps {
   dropInto?: boolean
 }
 
-const INDENT = [`ps-2`, `ps-12`, `ps-16`, `ps-16`] as const
+// Widths of the space before the check, by depth: a 12 px step on a phone, 32 px from `md` up.
+const INDENT = [`w-0`, `w-3 md:w-8`, `w-6 md:w-16`, `w-9 md:w-24`, `w-12 md:w-32`] as const
 const MAX_TAGS = 3
 
 const TONE_CLASS: Record<DueTone, string> = {
@@ -77,9 +88,12 @@ const FLAG: Record<PriorityBand, { label: string; class: string } | undefined> =
 }
 
 /**
- * One task as a single line: a round check, the title, then on the right the subtask count (which
- * shows and hides them), list, priority flag, tags as chips, repeat and reminder marks and the due
- * date. Subtasks are indented under their parent with no line between them.
+ * One task: a round check, the title and its details, which are the subtask count (which shows and
+ * hides them), list, priority flag, tags as chips, repeat and reminder marks and the due date. From
+ * `md` up the details sit on the right of the title and Edit, Delete and the handle show on hover,
+ * left of them. On a phone the handle and a "…" menu (Edit, Delete) sit on the title line and the
+ * details take the line under it. Subtasks are indented under their parent with no line between
+ * them.
  *
  * The check is a real checkbox named "Complete <title>". The title is a button that renames the
  * task in place when `onRename` is given; otherwise it opens the task, and its hit area stretches
@@ -98,6 +112,19 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
   const expandable = subtaskCount > 0
   const sub = depth > 0
   const quiet = sub || props.plain
+  const level = Math.min(depth, INDENT.length - 1)
+  const hasDetails = expandable || list !== undefined || flag !== undefined ||
+    task.tags.length > 0 || task.repeatRule !== undefined || task.reminders.length > 0 ||
+    due !== undefined
+  const indent = (
+    <span
+      class={`task-indent shrink-0 self-center text-end text-xs text-muted ${INDENT[level]}`}
+      aria-hidden="true"
+      data-e2e="task-indent"
+    >
+      {depth > level ? depth : ``}
+    </span>
+  )
   // The task as it was when the rename field opened: a sync may change `task` while it is open.
   const [renaming, setRenaming] = useState<Task | null>(null)
   const [adding, setAdding] = useState(false)
@@ -144,9 +171,7 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
   const Tag = (props.bare ? `div` : `li`) as `li`
   return (
     <Tag
-      class={`isolate relative flex flex-wrap items-center gap-x-2 pe-4 ${
-        INDENT[Math.min(depth, 3)]
-      } ${
+      class={`isolate relative flex flex-wrap items-start gap-x-2 ps-2 pe-1 has-[[aria-haspopup=menu][aria-expanded=true]]:z-20 md:items-center md:pe-4 ${
         sub
           ? `min-h-8`
           : props.plain
@@ -157,154 +182,196 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
       data-task-uid={task.uid}
       onKeyDown={onKeyDown}
     >
+      <span class="-me-2 flex self-center">{indent}</span>
       <Checkbox
         checked={!open}
         aria-label={`Complete ${task.title}`}
         shape="round"
         labelClass={`relative z-10 min-w-11 shrink-0 justify-center ${
-          quiet ? `min-h-8` : `min-h-11`
+          quiet ? `min-h-11 md:min-h-8` : `min-h-11`
         }`}
         data-task-check={task.uid}
         data-e2e="task-check"
         onChange={(event) =>
           props.onComplete(task, (event.currentTarget as HTMLInputElement).checked)}
       />
-      {/* Too narrow for title and details side by side: the details take the next line. */}
-      <div class={`min-w-28 flex-1 sm:min-w-40 ${quiet ? `py-1` : `py-2`}`}>
-        {renaming
-          ? (
-            <input
-              ref={field}
-              class={`-ms-2 w-full rounded-md border border-accent bg-surface px-2 outline-none ${
-                quiet ? `text-sm` : `text-[15px]`
-              }`}
-              defaultValue={renaming.title}
-              aria-label={`Rename ${task.title}`}
-              onKeyDown={(event) => {
-                if (event.key === `Enter`) {
-                  event.preventDefault()
-                  finishRename(event.currentTarget.value, true)
-                } else if (event.key === `Escape`) {
-                  event.preventDefault()
-                  finishRename(null)
-                }
-              }}
-              onBlur={(event) => finishRename(event.currentTarget.value)}
-              data-e2e="task-rename"
-            />
-          )
-          : (
+      {/* A phone: title and controls on one line, details under them. */}
+      <div class="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 md:flex md:flex-wrap md:gap-x-2">
+        <div class={`min-w-0 md:min-w-40 md:flex-1 ${quiet ? `py-1` : `py-2`}`}>
+          {renaming
+            ? (
+              <input
+                ref={field}
+                class={`-ms-2 w-full rounded-md border border-accent bg-surface px-2 outline-none ${
+                  quiet ? `text-sm` : `text-[15px]`
+                }`}
+                defaultValue={renaming.title}
+                aria-label={`Rename ${task.title}`}
+                onKeyDown={(event) => {
+                  if (event.key === `Enter`) {
+                    event.preventDefault()
+                    finishRename(event.currentTarget.value, true)
+                  } else if (event.key === `Escape`) {
+                    event.preventDefault()
+                    finishRename(null)
+                  }
+                }}
+                onBlur={(event) => finishRename(event.currentTarget.value)}
+                data-e2e="task-rename"
+              />
+            )
+            : (
+              <button
+                type="button"
+                class={`block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ring)] ${
+                  props.onRename ? `cursor-text` : `after:absolute after:inset-0 after:content-['']`
+                } ${quiet ? `text-sm` : `text-[15px]`}`}
+                onClick={() => props.onRename ? setRenaming(task) : props.onOpen(task)}
+                data-e2e="task-open"
+              >
+                <span class={`break-words ${open ? `` : `text-muted line-through`}`}>
+                  {task.title}
+                </span>
+              </button>
+            )}
+        </div>
+        <div class="flex items-center">
+          {(props.onRename || props.onDelete) && (
+            <Dropdown
+              trigger={<IconEllipsisVertical class="size-4" aria-hidden="true" />}
+              triggerClasses="inline-flex size-11 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
+              containerClasses="z-10 md:hidden"
+              triggerLabel={`Actions for ${task.title}`}
+              menuLabel={`Actions for ${task.title}`}
+            >
+              {props.onRename && (
+                <DropdownItem
+                  dataE2E="task-menu-edit"
+                  onClick={() => props.onOpen(task)}
+                >
+                  Edit
+                </DropdownItem>
+              )}
+              {props.onDelete && (
+                <DropdownItem
+                  danger
+                  dataE2E="task-menu-delete"
+                  onClick={() => props.onDelete?.(task)}
+                >
+                  Delete
+                </DropdownItem>
+              )}
+            </Dropdown>
+          )}
+          {props.onRename && (
             <button
               type="button"
-              class={`block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ring)] ${
-                props.onRename ? `cursor-text` : `after:absolute after:inset-0 after:content-['']`
-              } ${quiet ? `text-sm` : `text-[15px]`}`}
-              onClick={() => props.onRename ? setRenaming(task) : props.onOpen(task)}
-              data-e2e="task-open"
+              class="row-edit relative z-10 inline-flex max-md:hidden h-7 cursor-pointer items-center rounded-md px-2 text-[13px] text-muted hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
+              aria-label={`Edit ${task.title}`}
+              onClick={() => props.onOpen(task)}
+              data-e2e="task-edit"
             >
-              <span class={`break-words ${open ? `` : `text-muted line-through`}`}>
-                {task.title}
-              </span>
+              Edit
             </button>
           )}
-      </div>
-      <div class="ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-x-2 sm:gap-x-4 gap-y-1 text-[13px] text-muted">
-        {expandable && (
-          <button
-            type="button"
-            class="relative z-10 inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md px-1 text-[13px] text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
-            aria-expanded={expanded}
-            aria-label={`${expanded ? `Hide` : `Show`} ${subtaskCount} ${
-              subtaskCount === 1 ? `subtask` : `subtasks`
-            } of ${task.title}`}
-            onClick={() => setExpanded(!expanded)}
-            data-e2e="task-expand"
+          {props.onDelete && (
+            <button
+              type="button"
+              class="row-edit relative z-10 -ms-2 inline-flex max-md:hidden h-7 cursor-pointer items-center rounded-md px-2 text-[13px] text-danger/80 hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
+              aria-label={`Delete ${task.title}`}
+              onClick={() => props.onDelete?.(task)}
+              data-e2e="task-row-delete"
+            >
+              Delete
+            </button>
+          )}
+          {props.handle}
+        </div>
+        {(hasDetails || !quiet) && (
+          <div
+            class={`col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 pb-2 text-[13px] text-muted md:ms-auto md:max-w-full md:shrink-0 md:justify-end md:gap-x-4 md:pb-0 ${
+              hasDetails ? `` : `max-md:hidden`
+            }`}
+            data-e2e={hasDetails ? `task-details` : undefined}
           >
-            <span aria-hidden="true">
-              {props.doneSubtaskCount !== undefined
-                ? `${props.doneSubtaskCount} of ${subtaskCount} ${
+            {expandable && (
+              <button
+                type="button"
+                class="relative z-10 inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md px-1 text-[13px] text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
+                aria-expanded={expanded}
+                aria-label={`${expanded ? `Hide` : `Show`} ${subtaskCount} ${
                   subtaskCount === 1 ? `subtask` : `subtasks`
-                }`
-                : subtaskCount}
-            </span>
-            <IconChevronDown
-              class={`size-3 transition-transform ${expanded ? `` : `-rotate-90`}`}
-              aria-hidden="true"
-            />
-          </button>
+                } of ${task.title}`}
+                onClick={() => setExpanded(!expanded)}
+                data-e2e="task-expand"
+              >
+                <span aria-hidden="true">
+                  {props.doneSubtaskCount !== undefined
+                    ? `${props.doneSubtaskCount} of ${subtaskCount} ${
+                      subtaskCount === 1 ? `subtask` : `subtasks`
+                    }`
+                    : subtaskCount}
+                </span>
+                <IconChevronDown
+                  class={`size-3 transition-transform ${expanded ? `` : `-rotate-90`}`}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+            {list && (
+              <span class="inline-flex min-w-0 items-center gap-1">
+                <span
+                  class="size-2 shrink-0 rounded-full bg-track"
+                  style={list.color ? { backgroundColor: list.color } : undefined}
+                  aria-hidden="true"
+                />
+                <span class="max-w-32 truncate">{list.name}</span>
+              </span>
+            )}
+            {flag && (
+              <span class={`inline-flex items-center ${flag.class}`}>
+                <IconFlag class="size-4" aria-hidden="true" />
+                <span class="sr-only">{flag.label}</span>
+              </span>
+            )}
+            {shownTags.map((tag) => (
+              <span key={tag} class="rounded bg-chip px-2 py-px text-xs">
+                <span class="sr-only">#</span>
+                {tag}
+              </span>
+            ))}
+            {hiddenTags > 0 && <span class="text-xs">+{hiddenTags}</span>}
+            {task.repeatRule !== undefined && (
+              <span class="inline-flex items-center">
+                <IconArrowPath class="size-4" aria-hidden="true" />
+                <span class="sr-only">Repeats</span>
+              </span>
+            )}
+            {task.reminders.length > 0 && (
+              <span class="inline-flex items-center">
+                <IconBell class="size-4" aria-hidden="true" />
+                <span class="sr-only">Has a reminder</span>
+              </span>
+            )}
+            {(due || !quiet) && (
+              <span
+                class={`sm:min-w-20 md:text-right ${
+                  due ? TONE_CLASS[due.tone] : `text-muted max-md:hidden`
+                }`}
+                data-e2e={due ? `task-due` : undefined}
+              >
+                {due ? due.text : `No date`}
+              </span>
+            )}
+          </div>
         )}
-        {list && (
-          <span class="inline-flex min-w-0 items-center gap-1">
-            <span
-              class="size-2 shrink-0 rounded-full bg-track"
-              style={list.color ? { backgroundColor: list.color } : undefined}
-              aria-hidden="true"
-            />
-            <span class="max-w-32 truncate">{list.name}</span>
-          </span>
-        )}
-        {flag && (
-          <span class={`inline-flex items-center ${flag.class}`}>
-            <IconFlag class="size-4" aria-hidden="true" />
-            <span class="sr-only">{flag.label}</span>
-          </span>
-        )}
-        {shownTags.map((tag) => (
-          <span key={tag} class="rounded bg-chip px-2 py-px text-xs">
-            <span class="sr-only">#</span>
-            {tag}
-          </span>
-        ))}
-        {hiddenTags > 0 && <span class="text-xs">+{hiddenTags}</span>}
-        {task.repeatRule !== undefined && (
-          <span class="inline-flex items-center">
-            <IconArrowPath class="size-4" aria-hidden="true" />
-            <span class="sr-only">Repeats</span>
-          </span>
-        )}
-        {task.reminders.length > 0 && (
-          <span class="inline-flex items-center">
-            <IconBell class="size-4" aria-hidden="true" />
-            <span class="sr-only">Has a reminder</span>
-          </span>
-        )}
-        {props.onRename && (
-          <button
-            type="button"
-            class="row-edit relative z-10 inline-flex h-7 cursor-pointer items-center rounded-md px-2 text-[13px] text-muted hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
-            aria-label={`Edit ${task.title}`}
-            onClick={() => props.onOpen(task)}
-            data-e2e="task-edit"
-          >
-            Edit
-          </button>
-        )}
-        {props.onDelete && (
-          <button
-            type="button"
-            class="row-edit relative z-10 -ms-3 inline-flex h-7 cursor-pointer items-center rounded-md px-2 text-[13px] text-danger/80 hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
-            aria-label={`Delete ${task.title}`}
-            onClick={() => props.onDelete?.(task)}
-            data-e2e="task-row-delete"
-          >
-            Delete
-          </button>
-        )}
-        {(due || !quiet) && (
-          <span
-            class={`text-right sm:min-w-20 ${due ? TONE_CLASS[due.tone] : `text-muted`}`}
-            data-e2e={due ? `task-due` : undefined}
-          >
-            {due ? due.text : `No date`}
-          </span>
-        )}
-        {props.handle}
       </div>
       {adding && (
-        <div class="relative z-10 basis-full ps-12 pb-3">
+        <div class="relative z-10 flex basis-full pb-3">
+          {indent}
           <input
             ref={newLine}
-            class={`w-full rounded-md border border-accent bg-surface px-2 outline-none ${
+            class={`ms-12 w-full rounded-md border border-accent bg-surface px-2 outline-none ${
               quiet ? `text-sm` : `text-[15px]`
             }`}
             placeholder={sub ? `New subtask` : `New task`}

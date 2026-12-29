@@ -116,3 +116,78 @@ test(`a row with many details keeps its title readable on a phone`, async ({ pag
   expect(await page.evaluate(() => document.documentElement.scrollWidth - globalThis.innerWidth))
     .toBe(0)
 })
+
+/** A list holding `depth` tasks, each a subtask of the one before: "Level 0" down. */
+async function seedChain(depth: number): Promise<SeededList> {
+  const list = await seed(`Level 0`)
+  let parent = list.uid
+  for (let level = 1; level < depth; level++) {
+    const uid = uuidV7()
+    await addSeededTask(list, `Level ${level}`, [`RELATED-TO:${parent}`], uid)
+    parent = uid
+  }
+  return list
+}
+
+for (const [width, step] of [[320, 12], [390, 12], [1440, 32]]) {
+  test(`at ${width}px each level of subtasks sits ${step}px further in`, async ({ page }) => {
+    const list = await seedChain(5)
+    await page.setViewportSize({ width, height: 900 })
+    await openList(page, list)
+
+    const lefts: number[] = []
+    for (let level = 0; level < 5; level++) {
+      const check = page.getByRole(`checkbox`, { name: `Complete Level ${level}` })
+      lefts.push((await check.boundingBox())!.x)
+    }
+    expect(lefts.slice(1).map((x, i) => Math.round(x - lefts[i]))).toEqual([step, step, step, step])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - globalThis.innerWidth))
+      .toBe(0)
+  })
+}
+
+for (const width of [320, 390]) {
+  test(`at ${width}px the handle and the menu sit on the title line, details under the title`, async ({ page }) => {
+    const title = `Water the plants`
+    const list = await seed(title, [`DUE;VALUE=DATE:20200101`])
+    await page.setViewportSize({ width, height: 844 })
+    await openList(page, list)
+
+    const name = (await page.getByRole(`button`, { name: title, exact: true }).boundingBox())!
+    for (const control of [`Reorder ${title}`, `Actions for ${title}`]) {
+      const box = (await page.getByRole(`button`, { name: control }).boundingBox())!
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(Math.abs(box.y + box.height / 2 - (name.y + name.height / 2))).toBeLessThan(8)
+    }
+    await expect(page.getByRole(`button`, { name: `Edit ${title}` })).toBeHidden()
+    await expect(page.getByRole(`button`, { name: `Delete ${title}` })).toBeHidden()
+    const details = (await page.getByTestId(`task-details`).boundingBox())!
+    expect(Math.round(details.x)).toBe(Math.round(name.x))
+    expect(details.y).toBeGreaterThanOrEqual(name.y + name.height)
+    for (const label of [`Completed tasks shown`, `Sort by`, `More actions`]) {
+      expect((await page.getByLabel(label, { exact: true }).first().boundingBox())!.height)
+        .toBeGreaterThanOrEqual(44)
+    }
+  })
+}
+
+test(`at 768px with a mouse the row's hidden buttons take no space`, async ({ page }) => {
+  const title = `Water the plants`
+  const list = await seed(title, [`DUE;VALUE=DATE:20200101`])
+  await page.setViewportSize({ width: 768, height: 844 })
+  await openList(page, list)
+
+  const row = page.getByTestId(`task-row`)
+  const meta = page.getByTestId(`task-details`)
+  const gap = async () => {
+    const r = (await row.boundingBox())!
+    const m = (await meta.boundingBox())!
+    return Math.round(r.x + r.width - (m.x + m.width))
+  }
+  expect(await gap()).toBe(16)
+  expect((await meta.boundingBox())!.width).toBeLessThan(100)
+  await row.hover()
+  await expect(page.getByRole(`button`, { name: `Edit ${title}` })).toHaveCSS(`opacity`, `1`)
+  expect(await gap()).toBe(16)
+})

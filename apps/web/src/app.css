@@ -146,8 +146,8 @@ h1 {
   user-select: none;
   cursor: grabbing;
 }
-.task-dragging [data-e2e="task-row"] {
-  transition: padding-inline-start 0.16s ease-out;
+.task-dragging .task-indent {
+  transition: width 0.16s ease-out;
 }
 .task-lifted {
   z-index: 20;
@@ -160,9 +160,6 @@ h1 {
   background: color-mix(in srgb, var(--color-accent) 8%, transparent);
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
-}
-.task-handle {
-  margin-inline-start: -0.5rem;
 }
 .app-toasts > :not(:last-child) {
   margin-block-end: 0.5rem;
@@ -261,17 +258,6 @@ h1 {
   line-height: 1.75rem;
 }
 
-/* A row's Edit button shows on hover or keyboard focus (always, on a touch screen). */
-@media (hover: hover) {
-  .row-edit {
-    opacity: 0;
-  }
-  [data-e2e="task-row"]:hover .row-edit,
-  .row-edit:focus-visible {
-    opacity: 1;
-  }
-}
-
 /* A done task's check: a pale green circle with a green tick. */
 [data-e2e="task-check"]:checked {
   border-color: transparent;
@@ -280,14 +266,16 @@ h1 {
 [data-e2e="task-check"]:checked::after {
   border-color: var(--color-sage);
 }
+/*
+ * A row's Edit, Delete and drag handle show while the pointer is over the row or the keyboard is in
+ * it (always, on a touch screen). Hidden ones are out of the flow, so they leave no gap, and stay
+ * focusable.
+ */
 @media (hover: hover) {
-  .task-handle {
+  [data-e2e="task-row"]:not(:hover, :has(:focus-visible)) :is(.row-edit, .task-handle:not([aria-pressed="true"])) {
+    position: absolute;
     opacity: 0;
-  }
-  [data-e2e="task-row"]:hover .task-handle,
-  .task-handle:focus-visible,
-  .task-handle[aria-pressed="true"] {
-    opacity: 1;
+    pointer-events: none;
   }
 }
 

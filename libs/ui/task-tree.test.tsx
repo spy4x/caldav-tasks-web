@@ -35,10 +35,10 @@ Deno.test("subtasks are listed under their parent, indented by depth", async () 
       `Tape the edges`,
       `Fix the door`,
     ])
-    const indent = [...root.querySelectorAll(`[data-e2e="task-row"]`)].map((row) =>
-      row.className.match(/ps-\d+/)?.[0]
+    const indent = [...root.querySelectorAll(`[data-e2e="task-indent"]`)].map((space) =>
+      space.className.match(/ w-\d+/)?.[0].trim()
     )
-    expect(indent).toEqual([`ps-2`, `ps-12`, `ps-16`, `ps-12`, `ps-2`])
+    expect(indent).toEqual([`w-0`, `w-3`, `w-6`, `w-3`, `w-0`])
   })
 })
 
