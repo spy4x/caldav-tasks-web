@@ -39,10 +39,6 @@ import { UpcomingView } from "./views/UpcomingView.tsx"
 
 const SHORTCUT_ROWS = listShortcuts()
 
-/**
- * The app: every address behind the sign-in gate. A signed-out visit to any page goes to Sign in
- * and, once signed in, back to where the person was going.
- */
 /** Toasts fading out: still drawn for {@link TOAST_EXIT_MS} so they leave softly, not at once. */
 const leaving = signal<ReadonlySet<ToastId>>(new Set())
 const TOAST_EXIT_MS = 200
@@ -58,6 +54,10 @@ function dismissSoftly(id: ToastId): void {
   }, TOAST_EXIT_MS)
 }
 
+/**
+ * The app: every address behind the sign-in gate. A signed-out visit to any page goes to Sign in
+ * and, once signed in, back to where the person was going.
+ */
 export function App() {
   useEffect(() => void loadSession(), [])
   return (
