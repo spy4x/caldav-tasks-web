@@ -5,7 +5,8 @@ import { act } from "preact/test-utils"
 import { LIST_HREF } from "@tasks/fixtures/tasksorg.ts"
 import { mount, must } from "@ui/mount.test.tsx"
 import { refresh } from "../state/sync.ts"
-import { withApp } from "../state/testing.ts"
+import { error, withApp } from "../state/testing.ts"
+import { toasts } from "../state/toasts.ts"
 import { SidebarView } from "./SidebarView.tsx"
 
 const PARENT = [
@@ -52,6 +53,46 @@ Deno.test(`one Enter on a suggested main task adds the new task under it`, async
         expect(milk).toBeDefined()
         expect(milk).toContain(`RELATED-TO`)
         expect(milk).toContain(`groceries`)
+      },
+    )
+  })
+})
+
+Deno.test(`a sidebar add whose subtask fails says its new main task was added and keeps the draft`, async () => {
+  await withApp(async (server) => {
+    server.calendarList = [{ href: LIST_HREF, displayName: `Daily`, changeMarker: `c1` }]
+    await refresh()
+    const handle = server.handle.bind(server)
+    let creates = 0
+    server.handle = (request) =>
+      request.method === `POST` && ++creates === 2
+        ? Promise.resolve(error(500, `failed`, `No room`))
+        : handle(request)
+    toasts.clear()
+    await mount(
+      <SidebarView compact currentPath="/lists/daily" navigate={() => {}} />,
+      async ({ root, window }) => {
+        const field = must<HTMLTextAreaElement>(root, `[data-e2e="new-task-title"]`)
+        await act(() => {
+          field.focus()
+          field.value = `Milk / Groceries`
+          field.dispatchEvent(new window.Event(`input`, { bubbles: true }) as never)
+        })
+        await act(async () => {
+          field.dispatchEvent(
+            new window.KeyboardEvent(`keydown`, { key: `Escape`, bubbles: true }) as never,
+          )
+        })
+        await act(async () => {
+          field.dispatchEvent(
+            new window.KeyboardEvent(`keydown`, { key: `Enter`, bubbles: true }) as never,
+          )
+          await new Promise((resolve) => setTimeout(resolve, 200))
+        })
+        expect(toasts.list.value.map((toast) => toast.body)).toEqual([
+          `The main task “Groceries” was added, but “Milk” was not: The request failed (500).`,
+        ])
+        expect(field.value).toBe(`Milk / Groceries`)
       },
     )
   })

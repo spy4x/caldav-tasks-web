@@ -62,12 +62,12 @@ export function newTaskFromQuickAdd(
 
 /**
  * The open top-level task of `listHref` called `title` (case and spaces aside), created first when
- * there is none. No parent comes back when the new one is only queued, as offline.
+ * there is none; `made` says it was created by this call.
  */
 export async function namedParent(
   listHref: string,
   title: string,
-): Promise<{ parent?: Task } | { error: string }> {
+): Promise<{ parent?: Task; made?: boolean } | { error: string }> {
   const name = title.trim().toLowerCase()
   const parent = tasks.value.find((task) =>
     task.listHref === listHref && isOpen(task) && !task.parentUid &&
@@ -76,8 +76,12 @@ export async function namedParent(
   if (parent) return { parent }
   const made = await addTask({ title: title.trim() }, { listHref })
   if (made.kind === WriteKind.Failed) return { error: made.message }
-  return made.kind === WriteKind.Saved ? { parent: made.task } : {}
+  return made.kind === WriteKind.Saved ? { parent: made.task, made: true } : {}
 }
+
+/** What to say when the subtask failed after `parent` was made for it, so nobody adds it twice. */
+export const onlyParentAdded = (parent: string, title: string, reason: string): string =>
+  `The main task “${parent}” was added, but “${title}” was not: ${reason}`
 
 /**
  * The quick add form's wiring: `add(parsed)` creates a task in `listHref` (the first list when none
@@ -103,6 +107,7 @@ export function useQuickAdd(options: { listHref?: string; dueToday?: boolean } =
     busy.value = true
     try {
       let parent: Task | undefined
+      let made: Task | undefined
       if (split.parent) {
         const found = await namedParent(listHref, split.parent)
         if (`error` in found) {
@@ -110,9 +115,15 @@ export function useQuickAdd(options: { listHref?: string; dueToday?: boolean } =
           return
         }
         parent = found.parent
+        if (found.made) made = found.parent
       }
       const result = await addTask(fields, { listHref, parent })
-      if (result.kind === WriteKind.Failed) toasts.error({ title: ``, body: result.message })
+      if (result.kind === WriteKind.Failed) {
+        const body = made
+          ? onlyParentAdded(made.title, fields.title, result.message)
+          : result.message
+        toasts.error({ title: ``, body })
+      }
     } finally {
       busy.value = false
     }
