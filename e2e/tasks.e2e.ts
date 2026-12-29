@@ -255,3 +255,18 @@ test("a signed-out visit to a page asks for the password and then opens that pag
   await expect(page).toHaveURL(/\/lists$/)
   await expect(pageTitle(page)).toHaveText(`Lists`)
 })
+
+test("Back from the editor returns to the list with the filters it had", async ({ page }) => {
+  await signIn(page)
+  const slug = new URL(list.calendarUrl).pathname.split(`/`).filter(Boolean).at(-1)!
+  await page.goto(`/lists/${encodeURIComponent(slug)}`)
+  // Only the query changes here: the path stays the list's.
+  await page.getByTestId(`sort`).selectOption({ label: `Title` })
+  await expect(page).toHaveURL(/sort=title/)
+
+  await openTask(page, `Seeded errand`)
+  await expect(page.getByTestId(`task-title`)).toHaveValue(`Seeded errand`)
+  await page.getByTestId(`task-back`).click()
+
+  await expect(page).toHaveURL(/sort=title/)
+})

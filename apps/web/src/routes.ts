@@ -73,7 +73,7 @@ const APP_ORIGIN = `http://app.invalid`
  * It parses the way a browser does (which drops tabs and newlines and reads `\` as `/`), so a
  * disguised `//host` cannot pass a check that only looked at the first characters.
  */
-function internalTarget(target: string): string | null {
+export function internalTarget(target: string): string | null {
   let url: URL
   try {
     url = new URL(target, APP_ORIGIN)
