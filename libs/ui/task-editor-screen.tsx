@@ -631,7 +631,7 @@ export function TaskEditorScreen(props: TaskEditorScreenProps): JSX.Element {
                     id="task-repeat-from"
                     legend="Count the next date"
                     name="repeat-from"
-                    class="flex flex-wrap gap-4"
+                    class="flex flex-wrap gap-x-4 [&_label]:min-h-11 md:gap-y-4 md:[&_label]:min-h-0"
                     options={REPEAT_FROM_OPTIONS}
                     value={String(fields.repeatFrom)}
                     onChange={(value) => set({ repeatFrom: Number(value) as RepeatFrom })}

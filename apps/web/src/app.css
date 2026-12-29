@@ -290,6 +290,8 @@ h1 {
   .row-controls {
     align-self: flex-start;
     width: 0;
+    /* Takes back the row's gap, so a narrow, deeply nested row never wraps them to a new line. */
+    margin-inline-start: -0.5rem;
     /* The title's first line with its padding: over a two-line title they cover one whole line. */
     height: var(--first-line);
     justify-content: flex-end;

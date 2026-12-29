@@ -256,6 +256,32 @@ for (const width of [768, 1024, 1180]) {
   })
 }
 
+test(`at 768px a deeply nested row's buttons stay on the title's line`, async ({ page }) => {
+  const list = await seed(`Level 1`)
+  let parent = list.uid
+  for (let level = 2; level <= 7; level++) {
+    const uid = uuidV7()
+    await addSeededTask(list, `Level ${level}`, [`RELATED-TO:${parent}`], uid)
+    parent = uid
+  }
+  await page.setViewportSize({ width: 768, height: 844 })
+  await openList(page, list)
+
+  const rows = page.getByTestId(`task-row`)
+  await expect(rows).toHaveCount(7)
+  for (let level = 1; level <= 7; level++) {
+    const row = rows.nth(level - 1)
+    await row.hover()
+    const edit = page.getByRole(`button`, { name: `Edit Level ${level}` })
+    await expect(edit).toHaveCSS(`opacity`, `1`)
+    const title = (await row.getByTestId(`task-open`).boundingBox())!
+    const button = (await edit.boundingBox())!
+    const middle = button.y + button.height / 2
+    expect(middle, `level ${level}`).toBeGreaterThan(title.y)
+    expect(middle, `level ${level}`).toBeLessThan(title.y + title.height)
+  }
+})
+
 test(`on a phone the edit page's controls and the subtask toggle are at least 44px high`, async ({ page }) => {
   const list = await seed(`Weekly shop`, [
     `DTSTART;VALUE=DATE:20200101`,
@@ -275,7 +301,9 @@ test(`on a phone the edit page's controls and the subtask toggle are at least 44
   const small = await editor.evaluate((root) => {
     for (const details of root.querySelectorAll(`details`)) details.open = true
     return [
-      ...root.querySelectorAll(`button, summary, select, input:not([type=checkbox], [type=radio])`),
+      ...root.querySelectorAll(
+        `button, summary, select, input:not([type=checkbox], [type=radio]), label:has([type=radio])`,
+      ),
     ]
       .map((control) => {
         // The due date's input lies inside the box that is drawn for it, and the box is what shows.
@@ -286,4 +314,5 @@ test(`on a phone the edit page's controls and the subtask toggle are at least 44
   })
   expect(small).toEqual([])
   await expect(editor.getByTestId(`task-reminder-remove`)).toBeVisible()
+  await expect(editor.getByRole(`radio`, { name: `From the due date` })).toBeVisible()
 })
