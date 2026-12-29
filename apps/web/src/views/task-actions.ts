@@ -6,9 +6,12 @@ import { type ReorderWrite, reorderWrites } from "@tasks/reorder.ts"
 import { findCalendar } from "../state/calendars.ts"
 import { loadCompleted } from "../state/sync.ts"
 import {
+  keepMineAfterConflict,
+  MOVED_ELSEWHERE,
   saveTask,
   setTaskDone,
   setTaskParent,
+  type TaskConflict,
   tasks,
   undoWrite,
   WriteKind,
@@ -66,14 +69,26 @@ export async function loadHiddenSubtasks(task: Task): Promise<void> {
   if (findCalendar(task.listHref)?.completedLoaded === false) await loadCompleted(task.listHref)
 }
 
-/** Puts deleted tasks back one after another, a task before its subtasks. Stops at a failure. */
-async function restoreAll(deleted: readonly Task[]): Promise<WriteResult> {
-  let result = await restoreTask(deleted[0])
-  for (const task of deleted.slice(1)) {
-    if (result.kind !== WriteKind.Saved) return result
-    result = await restoreTask(task)
+/**
+ * Puts deleted tasks back one after another, a task before its subtasks. One that cannot be put
+ * back does not stop the rest, and the toast names it.
+ */
+async function restoreAll(deleted: readonly Task[]): Promise<void> {
+  const lost: string[] = []
+  let reason = ``
+  for (const task of deleted) {
+    const result = await restoreTask(task)
+    if (result.kind === WriteKind.Saved) continue
+    lost.push(`"${task.title}"`)
+    reason = result.kind === WriteKind.Failed ? result.message : `The task changed elsewhere.`
   }
-  return result
+  if (lost.length === 0) return void toasts.success({ title: NO_HEADING, body: `Restored` })
+  toasts.error({
+    title: NO_HEADING,
+    body: `Restored ${deleted.length - lost.length} of ${deleted.length} tasks. ` +
+      `Could not restore ${lost.join(`, `)}: ${reason}`,
+    duration: 0,
+  })
 }
 
 /**
@@ -97,10 +112,17 @@ export async function deleteWithUndo(task: Task): Promise<boolean> {
       : `Deleted "${task.title}" and its ${under === 1 ? `subtask` : `${under} subtasks`}`,
     action: {
       label: `Undo`,
-      onAction: () => undo(() => restoreAll(deleted), `Restored`),
+      onAction: () => restoreAll(deleted),
     },
   })
   return whole || gone
+}
+
+/** Why a write of a new position failed. */
+function reorderFailure(result: Exclude<WriteResult, { kind: WriteKind.Saved }>): string {
+  return result.kind === WriteKind.Conflict
+    ? `a task changed elsewhere. Check the list and drag again.`
+    : result.message
 }
 
 /** The toast for a failed write during a drag: the order may be half changed, so say so. */
@@ -108,9 +130,7 @@ function reportReorderFailure(result: WriteResult): boolean {
   if (result.kind === WriteKind.Saved) return true
   toasts.error({
     title: NO_HEADING,
-    body: result.kind === WriteKind.Conflict
-      ? `Could not save the new order: a task changed elsewhere. Check the list and drag again.`
-      : `Could not save the new order: ${result.message}`,
+    body: `Could not save the new order: ${reorderFailure(result)}`,
   })
   return false
 }
@@ -184,7 +204,7 @@ export function isWithin(parent: Task, task: Task, all: readonly Task[]): boolea
  * Moves `task` under `parent` (the top level when `undefined`), at `toIndex` among `siblings`, its
  * new siblings in the order shown. Shows the move at once, then writes the new parent and the
  * position. Refused under one of its own subtasks or in another list. Offers Undo, which puts it
- * back under its old parent.
+ * back under its old parent and in its old place.
  */
 export async function moveUnder(
   listHref: string,
@@ -195,7 +215,9 @@ export async function moveUnder(
   zone: string,
 ): Promise<void> {
   if (task.listHref !== listHref || (parent && parent.listHref !== listHref)) return
-  if (parent && isWithin(parent, task, tasks.value)) {
+  // A completed task the device has not loaded could hide that `parent` sits under `task`.
+  await loadHiddenSubtasks(task)
+  if (parent && isWithin(parent, task, listTasks(listHref))) {
     if (parent.uid !== task.uid) {
       toasts.error({ title: NO_HEADING, body: `A task can't go under one of its own subtasks.` })
     }
@@ -207,41 +229,93 @@ export async function moveUnder(
   const visible = [...siblings.slice(0, toIndex), task, ...siblings.slice(toIndex)]
   const order = reorderWrites(moved(listTasks(listHref)), visible, task.uid, toIndex, zone)
   const ahead = positions(order, new Map([[task.uid, { parentUid: parent?.uid }]]))
+  const written: ReorderWrite[] = []
+  let unordered: string | undefined
   const saved = await showingAhead(ahead, async () => {
     const result = await setTaskParent(task, parent?.uid)
     if (!reportFailure(result) || result.kind !== WriteKind.Saved) return false
     for (const write of order) {
       const base = write.task.uid === task.uid ? result.task : write.task
-      if (!reportReorderFailure(await saveTask(base, write.edit))) break
+      const wrote = await saveTask(base, write.edit)
+      if (wrote.kind !== WriteKind.Saved) {
+        unordered = reorderFailure(wrote)
+        break
+      }
+      written.push(write)
     }
     return true
   })
   if (!saved) return
-  toasts.success({
+  const done = parent
+    ? `Moved "${task.title}" under "${parent.title}"`
+    : `Moved "${task.title}" out to the top level`
+  toasts[unordered ? `warning` : `success`]({
     title: NO_HEADING,
-    body: parent
-      ? `Moved "${task.title}" under "${parent.title}"`
-      : `Moved "${task.title}" out to the top level`,
-    action: {
-      label: `Undo`,
-      onAction: () => {
-        const now = tasks.value.find((each) => each.uid === task.uid) ?? task
-        return undo(() => setTaskParent(now, before), `Moved back`)
-      },
-    },
+    body: unordered ? `${done}, but the new order was not saved: ${unordered}` : done,
+    action: { label: `Undo`, onAction: () => undoMove(task, parent, before, written) },
   })
+}
+
+/**
+ * Puts a moved task back under `before` and restores the positions the move wrote. Refused when
+ * the task has moved again since, or when the old parent now sits under it.
+ */
+async function undoMove(
+  task: Task,
+  parent: Task | undefined,
+  before: string | undefined,
+  written: readonly ReorderWrite[],
+): Promise<void> {
+  const current = (uid: string) => listTasks(task.listHref).find((each) => each.uid === uid)
+  const refuse = (body: string) => void toasts.error({ title: NO_HEADING, body })
+  const now = current(task.uid)
+  if (!now) return refuse(`"${task.title}" is no longer in this list.`)
+  if (now.parentUid !== parent?.uid) return refuse(MOVED_ELSEWHERE)
+  const old = before ? current(before) : undefined
+  if (old && isWithin(old, now, listTasks(task.listHref))) {
+    return refuse(`Could not move back: "${old.title}" is now one of its subtasks.`)
+  }
+  const result = await setTaskParent(now, before)
+  if (!reportFailure(result)) return
+  for (const { task: was, edit } of written) {
+    const each = current(was.uid)
+    // A position changed again since the move stays as it is.
+    if (!each || each.sortOrder !== (edit.sortOrder ?? undefined)) continue
+    if (!reportReorderFailure(await saveTask(each, { sortOrder: was.sortOrder ?? null }))) return
+  }
+  toasts.success({ title: NO_HEADING, body: `Moved back` })
 }
 
 /** Saves a title typed into a row, and says why when it could not be saved. */
 export async function renameTask(task: Task, title: string): Promise<void> {
   const result = await saveTask(task, { title })
   if (result.kind === WriteKind.Failed) toasts.error({ title: ``, body: result.message })
-  else if (result.kind === WriteKind.Conflict) {
-    toasts.warning({
-      title: ``,
-      body: `This task was changed elsewhere. Open it to choose which version to keep.`,
-    })
-  }
+  else if (result.kind === WriteKind.Conflict) offerTypedTitle(result.conflict, title)
+}
+
+/**
+ * A rename that met another device's title: theirs shows, and the toast holds what was typed
+ * until the person saves it over theirs or dismisses the toast.
+ */
+function offerTypedTitle(conflict: TaskConflict, title: string): void {
+  toasts.warning({
+    title: NO_HEADING,
+    body: `This task was renamed "${conflict.theirs.title}" elsewhere. ` +
+      `Your title "${title}" is not saved.`,
+    duration: 0,
+    action: {
+      label: `Keep my title`,
+      onAction: async () => {
+        const result = await keepMineAfterConflict(conflict)
+        if (result.kind === WriteKind.Saved) return
+        toasts.error({
+          title: NO_HEADING,
+          body: `Could not save your title "${title}". Try renaming again.`,
+          duration: 0,
+        })
+      },
+    },
+  })
 }
 
 /** Adds a task beside `task`: in its list, under its parent when it is a subtask. */

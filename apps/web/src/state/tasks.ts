@@ -76,6 +76,7 @@ interface Plan {
 
 const CHANGED_ON_SERVER = `The task changed on the server. Reload it and try again.`
 const CHANGED_AGAIN = `The task changed again while saving. Try again.`
+export const MOVED_ELSEWHERE = `This task was moved elsewhere. Your move was not saved.`
 
 /**
  * Saves an edit. Offline it is queued and sent when the network returns. A 412 reads the fresh copy, re-applies the
@@ -102,7 +103,8 @@ export function saveTask(task: Task, edit: TaskEdit, now = new Date()): Promise<
 /**
  * Puts a task under `parentUid`, or at the top level when it is `undefined`: its parent link
  * (`RELATED-TO`, type `PARENT`) is replaced and any other link stays. After a 412 the same move is
- * made on the fresh copy; there is no field to collide on.
+ * made on the fresh copy, unless the task's parent changed there: then the other device's move
+ * stays and this one is refused.
  */
 export function setTaskParent(
   task: Task,
@@ -128,7 +130,13 @@ export function setTaskParent(
       ? { ok: true, task: parsed.output, ics }
       : { ok: false, message: parsed.error }
   }
-  return commit(task, { first: change, rebase: (_base, theirs) => change(theirs) })
+  return commit(task, {
+    first: change,
+    rebase: (base, theirs) =>
+      theirs.parentUid === base.parentUid || theirs.parentUid === parentUid
+        ? change(theirs)
+        : { ok: false, message: MOVED_ELSEWHERE },
+  })
 }
 
 const isDone = (task: Task) => task.status === TaskStatus.Completed
