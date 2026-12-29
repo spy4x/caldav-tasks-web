@@ -274,6 +274,9 @@ h1 {
 @media (hover: hover) {
   [data-e2e="task-row"]:not(:hover, :has(:focus-visible)) :is(.row-edit, .task-handle:not([aria-pressed="true"])) {
     position: absolute;
+    /* Without a place of its own it would hang past the row's end and scroll the page. */
+    inset-block-start: 0;
+    inset-inline-end: 0;
     opacity: 0;
     pointer-events: none;
   }
