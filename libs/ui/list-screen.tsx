@@ -46,6 +46,16 @@ export interface ListScreenProps {
   onAddSibling?: (task: Task, title: string) => void
   /** Deletes a task from its row; given, a "Delete" shows on hover right of "Edit". */
   onDeleteTask?: (task: Task) => void
+  /**
+   * In manual order, a drag can also put a task under another or take it out of its parent; see
+   * TaskTree's `onMoveUnder`.
+   */
+  onMoveTask?: (
+    task: Task,
+    parent: Task | undefined,
+    siblings: readonly Task[],
+    toIndex: number,
+  ) => void
   /** Creates a task in this list. The phone's way to add; a desktop has the sidebar's form. */
   onQuickAdd: (parsed: QuickAddResult) => void
   quickAddBusy?: boolean
@@ -157,7 +167,7 @@ function MenuSelect<T extends string | number>(
  * One list: a heading with today's date, the open tasks as a tree in a card with a tag filter and
  * an order menu, and below them the finished tasks of a chosen period, newest first. A finished
  * subtask stays under its open parent, so "1 of 3 subtasks" adds up. On a phone a quick add sits
- * at the bottom; on a desktop the sidebar's New task form adds to this list.
+ * under the heading; on a desktop the sidebar's New task form adds to this list.
  */
 export function ListScreen(props: ListScreenProps): JSX.Element {
   const { list, tasks, zone } = props
@@ -188,7 +198,7 @@ export function ListScreen(props: ListScreenProps): JSX.Element {
   })
 
   return (
-    <Page class="gap-4 py-4 md:pt-8 md:pb-16">
+    <Page class="gap-4 py-4 md:pt-8 md:pb-16 md:group-data-[sidebar-hidden]/frame:max-w-none">
       <header class="flex flex-col gap-1" data-e2e="page-header">
         <a
           href={PATHS.lists}
@@ -267,7 +277,7 @@ export function ListScreen(props: ListScreenProps): JSX.Element {
           zone={props.zone}
           busy={props.quickAddBusy}
           label="New task"
-          placeholder="Add a task"
+          placeholder="Add a new task…"
           labels={{ submit: "Add task", noTitle: "Add a title to create the task" }}
           hint={`Added to ${list.name}`}
         />
@@ -307,6 +317,7 @@ export function ListScreen(props: ListScreenProps): JSX.Element {
                         onRename={props.onRenameTask}
                         onAddSibling={props.onAddSibling}
                         onDelete={props.onDeleteTask}
+                        onMoveUnder={props.sort === SortMode.Manual ? props.onMoveTask : undefined}
                         onReorder={props.sort === SortMode.Manual ? props.onReorder : undefined}
                       />
                     </FocusKeeper>
