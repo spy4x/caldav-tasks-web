@@ -147,12 +147,12 @@ function MenuSelect<T extends string | number>(
   },
 ): JSX.Element {
   return (
-    <label class="relative inline-flex h-9 items-center gap-2 rounded-lg border border-subtle bg-surface ps-3 pe-3 text-[13px] text-foreground hover:border-control focus-within:outline-2 focus-within:outline-[var(--color-ring)]">
+    <label class="relative inline-flex items-center gap-2 rounded-lg border border-subtle bg-surface ps-3 pe-3 text-[13px] text-foreground hover:border-control focus-within:outline-2 focus-within:outline-[var(--color-ring)]">
       {props.icon}
       {props.prefix && <span class="text-muted" aria-hidden="true">{props.prefix}</span>}
       <select
         aria-label={props.label}
-        class="cursor-pointer appearance-none bg-transparent pe-4 outline-none"
+        class="h-11 md:h-8 cursor-pointer appearance-none bg-transparent pe-4 outline-none"
         value={String(props.value)}
         onChange={(event) => props.onChange(event.currentTarget.value)}
         data-e2e={props.e2e}
@@ -263,7 +263,7 @@ export function ListScreen(props: ListScreenProps): JSX.Element {
             {hasMenu && (
               <Dropdown
                 trigger={<IconEllipsisVertical class="size-4" aria-hidden="true" />}
-                triggerClasses="inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover"
+                triggerClasses="inline-flex size-11 md:size-8 items-center justify-center rounded-md text-muted hover:bg-hover"
                 triggerLabel="More actions"
                 menuLabel="More actions"
                 horizontal="right"
