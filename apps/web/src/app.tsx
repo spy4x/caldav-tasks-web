@@ -65,7 +65,8 @@ export function App() {
       <Toastr
         toasts={toasts.list.value.map((toast) => ({
           ...toast,
-          duration: toast.duration ?? (toast.action ? 6000 : 3000),
+          // An action keeps the library's ten seconds, so there is time to reach Undo.
+          duration: toast.duration ?? (toast.action ? undefined : 3000),
           ...(leaving.value.has(toast.id) ? { dataE2E: `toast-leaving` } : {}),
         }))}
         onDismiss={dismissSoftly}

@@ -19,6 +19,15 @@ import {
 } from "../state/tasks.ts"
 
 const NO_HEADING = ``
+const DELETE_UNDO = `delete-undo`
+
+/** Puts focus on the newest delete's Undo, once it is drawn. The toast waits while it has focus. */
+export function focusUndo(): void {
+  setTimeout(() => {
+    const buttons = document.querySelectorAll<HTMLElement>(`[data-e2e="${DELETE_UNDO}"]`)
+    buttons[buttons.length - 1]?.focus()
+  }, 50)
+}
 
 /** Shows why a write did not go through. Resolves `true` when it was saved. */
 function reportFailure(result: WriteResult): boolean {
@@ -113,6 +122,7 @@ export async function deleteWithUndo(task: Task): Promise<boolean> {
     action: {
       label: `Undo`,
       onAction: () => restoreAll(deleted),
+      dataE2E: DELETE_UNDO,
     },
   })
   return whole || gone
