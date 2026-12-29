@@ -5,7 +5,8 @@ import { act } from "preact/test-utils"
 import { LIST_HREF } from "@tasks/fixtures/tasksorg.ts"
 import { mount } from "@ui/mount.test.tsx"
 import { refresh } from "../state/sync.ts"
-import { withApp } from "../state/testing.ts"
+import { error, type FakeServer, withApp } from "../state/testing.ts"
+import { toasts } from "../state/toasts.ts"
 import { isoDateInTz } from "@spy4x/time/tz"
 import { browserZone } from "./clock.ts"
 import { parseQuickAdd, type QuickAddResult } from "@spy4x/platform"
@@ -133,5 +134,39 @@ Deno.test(`a quick add with " / Main task" nests under it, making it once when m
       expect(child).toContain(`RELATED-TO`)
       expect(child).toContain(uid(parent))
     }
+  })
+})
+
+/** The server takes the first new task it is sent and refuses the next one, once. */
+function refuseSecondCreate(server: FakeServer) {
+  const handle = server.handle.bind(server)
+  let creates = 0
+  server.handle = (request) =>
+    request.method === `POST` && ++creates === 2
+      ? Promise.resolve(error(500, `failed`, `No room`))
+      : handle(request)
+}
+
+Deno.test(`a quick add whose subtask fails says its new main task was added, and a retry reuses it`, async () => {
+  await withApp(async (server) => {
+    server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
+    await refresh()
+    refuseSecondCreate(server)
+    let add: (parsed: QuickAddResult) => Promise<void> = () => Promise.resolve()
+    function List() {
+      add = useQuickAdd({ listHref: LIST_HREF }).add
+      return null
+    }
+    toasts.clear()
+    await mount(<List />, async () => {
+      await act(() => add(parse(`Milk / Groceries`)))
+      expect(toasts.list.value.map((toast) => toast.body)).toEqual([
+        `The main task “Groceries” was added, but “Milk” was not: The request failed (500).`,
+      ])
+      await act(() => add(parse(`Milk / Groceries`)))
+    })
+    const created = [...server.objects.values()].map((object) => object.ics)
+    expect(created).toHaveLength(2)
+    expect(created.filter((ics) => ics.includes(`SUMMARY:Groceries`))).toHaveLength(1)
   })
 })

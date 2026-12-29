@@ -11,7 +11,7 @@ import { addTask } from "../state/task-writes.ts"
 import { tasks, WriteKind } from "../state/tasks.ts"
 import { toasts } from "../state/toasts.ts"
 import { browserZone } from "./clock.ts"
-import { namedParent, newTaskFromQuickAdd } from "./use-quick-add.ts"
+import { namedParent, newTaskFromQuickAdd, onlyParentAdded } from "./use-quick-add.ts"
 
 /**
  * The sidebar, wired: a new task goes into the list on screen, or the first list anywhere
@@ -74,6 +74,7 @@ export function SidebarView(
     busy.value = true
     try {
       let parent: Task | undefined = parents.find((p) => p.uid === input.parentUid)
+      let made: Task | undefined
       if (!parent && input.parentTitle) {
         const found = await namedParent(target.href, input.parentTitle)
         if (`error` in found) {
@@ -81,10 +82,14 @@ export function SidebarView(
           return false
         }
         parent = found.parent
+        if (found.made) made = found.parent
       }
       const result = await addTask(fields, { listHref: target.href, parent })
       if (result.kind === WriteKind.Failed) {
-        toasts.error({ title: ``, body: result.message })
+        const body = made
+          ? onlyParentAdded(made.title, fields.title, result.message)
+          : result.message
+        toasts.error({ title: ``, body })
         return false
       }
       return true
