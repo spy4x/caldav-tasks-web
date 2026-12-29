@@ -218,6 +218,12 @@ test(`at 768px with a mouse the row's hidden buttons take no space`, async ({ pa
   }
   expect(await gap()).toBe(16)
   expect((await meta.boundingBox())!.width).toBeLessThan(100)
+  // Nor before the details: they stay on the title's line, right after the title's column.
+  const column = (await page.getByTestId(`task-open`).locator(`..`).boundingBox())!
+  const details = (await meta.boundingBox())!
+  expect(Math.abs(details.y + details.height / 2 - column.y - column.height / 2))
+    .toBeLessThanOrEqual(2)
+  expect(details.x - column.x - column.width).toBeLessThanOrEqual(16)
   await row.hover()
   await expect(page.getByRole(`button`, { name: `Edit ${title}` })).toHaveCSS(`opacity`, `1`)
   expect(await gap()).toBe(16)
