@@ -105,6 +105,17 @@ test(`Add subtask in the editor saves the subtask under its parent on the server
   expect(subtask).toContain(list.uid)
 })
 
+test(`Enter in the editor's title field saves the task`, async ({ page }) => {
+  const list = await seed(`Call the bank`)
+  await openList(page, list)
+  await openTask(page, `Call the bank`)
+
+  await page.getByTestId(`task-title`).fill(`Call the bank today`)
+  await page.getByTestId(`task-title`).press(`Enter`)
+
+  await expect.poll(async () => await readList(list)).toContain(`SUMMARY:Call the bank today`)
+})
+
 test(`a row with many details keeps its title readable on a phone`, async ({ page }) => {
   const title = `Pay the electricity bill before they cut it off again`
   const list = await seed(title, [`DUE;VALUE=DATE:20200101`, `PRIORITY:1`])
