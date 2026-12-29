@@ -316,6 +316,23 @@ Deno.test("/ on the search page focuses the field and keeps the query and the ad
   })
 })
 
+Deno.test("Control K goes to Search from a text field and cancels the browser's own key", async () => {
+  const log: string[] = []
+  await mount(<Page log={log} />, async ({ root, window }) => {
+    const field = must<HTMLInputElement>(root, `#field`)
+    field.focus()
+    const event = new window.KeyboardEvent(`keydown`, {
+      key: `k`,
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    await act(() => void field.dispatchEvent(event as never))
+    expect(log).toEqual([`go /search`])
+    expect(event.defaultPrevented).toBe(true)
+  })
+})
+
 /** Lets the mutation observers run. */
 const observed = () => act(() => new Promise<void>((done) => setTimeout(done, 10)))
 
