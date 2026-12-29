@@ -36,6 +36,11 @@ export interface TaskTreeProps {
     siblings: readonly Task[],
     toIndex: number,
   ) => void
+  /**
+   * The finished tasks to keep as rows; the rest are left out, and a parent's "2/4" still counts
+   * them. A finished task with a row under it stays. Left out, every task shows.
+   */
+  showDone?: (task: Task) => boolean
   /** Quiet rows with no lines between them, as in the Completed section. */
   plain?: boolean
   /** Renames a task in place; see TaskRow's `onRename`. */
@@ -49,6 +54,16 @@ export interface TaskTreeProps {
 /** Wraps tasks as a tree with no subtasks, for a view that lists tasks flat. */
 export function flatNodes(tasks: readonly Task[]): TaskNode[] {
   return tasks.map((task) => ({ task, children: [] }))
+}
+
+/** The open tasks and the finished ones `keep` takes, at any depth, with what leads to them. */
+function shownOnly(nodes: readonly TaskNode[], keep: (task: Task) => boolean): TaskNode[] {
+  return nodes.flatMap((node) => {
+    const children = shownOnly(node.children, keep)
+    return isOpen(node.task) || keep(node.task) || children.length > 0
+      ? [{ ...node, children }]
+      : []
+  })
 }
 
 /** How many tasks sit below a node, at any depth. */
@@ -131,11 +146,19 @@ export function TaskTree(props: TaskTreeProps): JSX.Element {
     for (const node of nodes) {
       counts.set(node.task.uid, descendants(node))
       dones.set(node.task.uid, doneDescendants(node))
-      byUid.set(node.task.uid, node)
       index(node.children)
     }
   }
   index(props.nodes)
+  // The counts cover every subtask; rows, and the places a drag knows, only the shown ones.
+  const nodes = props.showDone ? shownOnly(props.nodes, props.showDone) : props.nodes
+  const map = (level: readonly TaskNode[]) => {
+    for (const node of level) {
+      byUid.set(node.task.uid, node)
+      map(node.children)
+    }
+  }
+  map(nodes)
 
   const setExpanded = (task: Task, expanded: boolean) => {
     setCollapsed((current) => {
@@ -176,7 +199,7 @@ export function TaskTree(props: TaskTreeProps): JSX.Element {
   })
 
   if (!props.onReorder) {
-    const rows = flattenTree(props.nodes, collapsed)
+    const rows = flattenTree(nodes, collapsed)
     return (
       <ul aria-label={props.label} class="flex flex-col" data-e2e="task-tree">
         {rows.map(({ task, depth }) => (
@@ -205,12 +228,12 @@ export function TaskTree(props: TaskTreeProps): JSX.Element {
 
   /** The tasks under `parent` (the top level when absent), less the one being dragged. */
   const childrenOf = (parent: string | undefined, without?: string) =>
-    (parent ? byUid.get(parent)?.children ?? [] : props.nodes)
+    (parent ? byUid.get(parent)?.children ?? [] : nodes)
       .map((node) => node.task)
       .filter((task) => task.uid !== without)
 
   const hidden = drag ? new Set([...collapsed, drag.uid]) : collapsed
-  const base = rowsOf(props.nodes, hidden, drag?.uid)
+  const base = rowsOf(nodes, hidden, drag?.uid)
   const rows = drag ? withDragged(base, drag) : base
 
   /** `base` with the dragged task put where its place says. */
@@ -247,7 +270,7 @@ export function TaskTree(props: TaskTreeProps): JSX.Element {
     const current = dragRef.current
     const ul = list.current
     if (!current || !ul) return
-    const shown = rowsOf(props.nodes, new Set([...collapsed, current.uid]), current.uid)
+    const shown = rowsOf(nodes, new Set([...collapsed, current.uid]), current.uid)
     const where = new Map(shown.map((row) => [row.task.uid, row]))
     const items = [...ul.querySelectorAll<HTMLElement>(`:scope > li[data-task-uid]`)]
     const others = items.filter((li) => li.dataset.taskUid !== current.uid)
@@ -320,7 +343,7 @@ export function TaskTree(props: TaskTreeProps): JSX.Element {
       const above = siblings[index - 1].uid
       next = { parent: above, index: childrenOf(above, task.uid).length }
     } else if (event.key === `ArrowLeft` && parent) {
-      const up = rowsOf(props.nodes, new Set(), task.uid).find((row) => row.task.uid === parent)
+      const up = rowsOf(nodes, new Set(), task.uid).find((row) => row.task.uid === parent)
       const outer = childrenOf(up?.parent, task.uid)
       next = { parent: up?.parent, index: outer.findIndex((each) => each.uid === parent) + 1 }
     }

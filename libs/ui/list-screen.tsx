@@ -35,7 +35,7 @@ export interface ListScreenProps {
   /** The tags the list is narrowed to. A task shows when it has at least one of them. */
   activeTags: readonly string[]
   onActiveTagsChange: (tags: string[]) => void
-  /** Which finished tasks show, in their own section below the open ones. */
+  /** Which finished tasks show: subtasks under open tasks, and the Completed section below. */
   completedRange: CompletedRange
   onCompletedRangeChange: (range: CompletedRange) => void
   onComplete: (task: Task, done: boolean) => void
@@ -80,16 +80,18 @@ export enum CompletedRange {
   Week = `week`,
   Month = `month`,
   All = `all`,
+  Hidden = `hidden`,
 }
 
 const COMPLETED_OPTIONS = [
   { value: CompletedRange.Today, label: `Today` },
   { value: CompletedRange.Week, label: `Past 7 days` },
   { value: CompletedRange.Month, label: `Past month` },
-  { value: CompletedRange.All, label: `Forever` },
+  { value: CompletedRange.All, label: `All` },
+  { value: CompletedRange.Hidden, label: `Hidden` },
 ]
 
-const DAYS_BACK: Record<CompletedRange, number> = {
+const DAYS_BACK: Record<Exclude<CompletedRange, CompletedRange.Hidden>, number> = {
   [CompletedRange.Today]: 0,
   [CompletedRange.Week]: 6,
   [CompletedRange.Month]: 29,
@@ -108,10 +110,11 @@ const dayIn = (date: Date, zone: string) => date.toLocaleDateString(`en-CA`, { t
 /**
  * Whether a finished task falls in `range`: completed on today's date, or on one of the last 7 or
  * 30 dates, in `zone`. A finished task with no completion time (a cancelled one) shows only under
- * Forever.
+ * All.
  */
 export function inCompletedRange(task: Task, range: CompletedRange, now: Date, zone: string) {
   if (range === CompletedRange.All) return true
+  if (range === CompletedRange.Hidden) return false
   const at = completedAt(task)
   if (!at) return false
   return dayIn(at, zone) >= dayIn(new Date(now.getTime() - DAYS_BACK[range] * 86_400_000), zone)
@@ -165,8 +168,9 @@ function MenuSelect<T extends string | number>(
 
 /**
  * One list: a heading with today's date, the open tasks as a tree in a card with a tag filter and
- * an order menu, and below them the finished tasks of a chosen period, newest first. A finished
- * subtask stays under its open parent, so "1 of 3 subtasks" adds up. On a phone a quick add sits
+ * a completed-period menu and an order menu, and below them the finished tasks of that period,
+ * newest first. A finished subtask of that period stays under its open parent; the parent's
+ * "1 of 3 subtasks" counts the others too. On a phone a quick add sits
  * under the heading; on a desktop the sidebar's New task form adds to this list.
  */
 export function ListScreen(props: ListScreenProps): JSX.Element {
@@ -189,6 +193,7 @@ export function ListScreen(props: ListScreenProps): JSX.Element {
   const nodes = buildTree(sortTasks(shown, props.sort, zone), zone)
   const done = finished.filter(tagged)
   const openShown = nodes.filter((node) => isOpen(node.task)).length
+  const keepDone = (task: Task) => inCompletedRange(task, props.completedRange, props.now, zone)
   const hasMenu = props.onRename || props.onChangeColor || props.onDelete
   const today = props.now.toLocaleDateString(undefined, {
     weekday: `long`,
@@ -236,6 +241,15 @@ export function ListScreen(props: ListScreenProps): JSX.Element {
                     e2e="tag-filter"
                   />
                 )}
+                <MenuSelect
+                  label="Completed tasks shown"
+                  prefix="Completed:"
+                  value={props.completedRange}
+                  options={COMPLETED_OPTIONS}
+                  onChange={(range) =>
+                    props.onCompletedRangeChange(range as CompletedRange)}
+                  e2e="completed-range"
+                />
                 <MenuSelect
                   label="Sort by"
                   icon={<IconArrowDown class="size-4 text-muted" aria-hidden="true" />}
@@ -312,6 +326,7 @@ export function ListScreen(props: ListScreenProps): JSX.Element {
                         nodes={nodes}
                         zone={zone}
                         now={props.now}
+                        showDone={keepDone}
                         onComplete={props.onComplete}
                         onOpen={props.onOpen}
                         onRename={props.onRenameTask}
@@ -325,42 +340,41 @@ export function ListScreen(props: ListScreenProps): JSX.Element {
                 )}
             </section>
 
-            <section
-              class="flex flex-col gap-2 pt-4"
-              aria-labelledby="completed-heading"
-              data-e2e="completed-section"
-            >
-              <div class="flex flex-wrap items-center justify-between gap-3">
+            {props.completedRange !== CompletedRange.Hidden && (
+              <section
+                class="flex flex-col gap-2 pt-4"
+                aria-labelledby="completed-heading"
+                data-e2e="completed-section"
+              >
                 <h2 id="completed-heading" class="flex items-center gap-2 text-base font-semibold">
                   Completed <Count n={done.length} />
                 </h2>
-                <MenuSelect
-                  label="Completed"
-                  value={props.completedRange}
-                  options={COMPLETED_OPTIONS}
-                  onChange={(range) => props.onCompletedRangeChange(range as CompletedRange)}
-                  e2e="completed-range"
-                />
-              </div>
-              {done.length === 0
-                ? <p class="text-sm text-muted">Nothing completed in this period.</p>
-                : (
-                  <FocusKeeper label="Completed tasks">
-                    <TaskTree
-                      label={`${list.name} completed tasks`}
-                      nodes={flatNodes(done)}
-                      plain
-                      zone={zone}
-                      now={props.now}
-                      onComplete={props.onComplete}
-                      onOpen={props.onOpen}
-                      onRename={props.onRenameTask}
-                      onAddSibling={props.onAddSibling}
-                      onDelete={props.onDeleteTask}
-                    />
-                  </FocusKeeper>
-                )}
-            </section>
+                {done.length === 0
+                  ? (
+                    <p class="text-sm text-muted">
+                      {props.completedRange === CompletedRange.All
+                        ? `Nothing completed yet.`
+                        : `Nothing completed in this period.`}
+                    </p>
+                  )
+                  : (
+                    <FocusKeeper label="Completed tasks">
+                      <TaskTree
+                        label={`${list.name} completed tasks`}
+                        nodes={flatNodes(done)}
+                        plain
+                        zone={zone}
+                        now={props.now}
+                        onComplete={props.onComplete}
+                        onOpen={props.onOpen}
+                        onRename={props.onRenameTask}
+                        onAddSibling={props.onAddSibling}
+                        onDelete={props.onDeleteTask}
+                      />
+                    </FocusKeeper>
+                  )}
+              </section>
+            )}
           </>
         )}
     </Page>

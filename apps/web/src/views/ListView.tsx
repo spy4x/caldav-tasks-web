@@ -42,7 +42,7 @@ export function ListView() {
   })
   const completedRange = Object.values(CompletedRange).includes(doneParam.value as CompletedRange)
     ? doneParam.value as CompletedRange
-    : CompletedRange.Week
+    : CompletedRange.All
   const quickAdd = useQuickAdd({ listHref: list?.href })
   const listHref = list?.href
   const now = useNow({ zone: browserZone() }).value
@@ -64,7 +64,7 @@ export function ListView() {
       onActiveTagsChange={(next) => tags.value = tagsToParam(next)}
       completedRange={completedRange}
       onCompletedRangeChange={(range) =>
-        doneParam.value = range === CompletedRange.Week ? `` : range}
+        doneParam.value = range === CompletedRange.All ? `` : range}
       onComplete={(task, done) => void completeWithUndo(task, done)}
       onOpen={(task) => navigate(taskPath(task))}
       onRenameTask={(task, title) => void renameTask(task, title)}
