@@ -372,9 +372,8 @@ function slowDeletes(server: FakeServer, answer?: () => Response) {
   }
 }
 
-/** Deletes the open task through the editor's menu and its question, both tasks still stored. */
+/** Deletes the open task through the editor's Delete button and its question, both tasks still stored. */
 async function deleteFromEditor(server: FakeServer, root: HTMLElement) {
-  await press(root, `task-menu`)
   await press(root, `task-delete`)
   const dialog = must(root.ownerDocument, `[data-e2e="task-delete-dialog"]`)
   const confirm = [...dialog.querySelectorAll(`button`)].find((b) => b.textContent === `Delete`)
@@ -462,7 +461,6 @@ Deno.test(`the editor lists and counts only the subtasks in the task's own list`
     await onPage(editor(), async ({ root }) => {
       const listed = [...root.querySelectorAll(`[data-e2e="task-subtask"]`)]
       expect(listed.map((item) => item.textContent)).toEqual([`Near`])
-      await press(root, `task-menu`)
       await press(root, `task-delete`)
       const dialog = must(root.ownerDocument, `[data-e2e="task-delete-dialog"]`)
       expect(dialog.querySelector(`h2`)?.textContent).toBe(`Delete this task and its 1 subtask?`)

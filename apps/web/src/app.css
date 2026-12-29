@@ -24,6 +24,8 @@
   --color-graphite: #5a5348; /* secondary text */
   --color-accent: #f97316; /* the one filled action; ink text on it */
   --color-accent-text: #a7470a; /* the accent as text on the page */
+  --color-amber: #855600; /* due today, medium priority */
+  --color-chip: #efe8d9; /* counts and tags */
   --color-sage: #1e7a3c; /* done */
   --color-mist: #1c6aa0; /* info */
   --color-brick: #b3261e; /* overdue and errors */
@@ -44,6 +46,8 @@
   --color-parchment: #efebe2;
   --color-graphite: #bcb7af;
   --color-accent-text: #f97316;
+  --color-amber: #f5b454;
+  --color-chip: #342e29;
   --color-sage: #83d494;
   --color-mist: #8ec5ec;
   --color-brick: #f87e77;
@@ -63,7 +67,7 @@
   --color-placeholder: var(--color-graphite);
 
   --color-success: var(--color-sage);
-  --color-warning: var(--color-accent-text);
+  --color-warning: var(--color-amber);
   --color-danger: var(--color-brick);
   --color-info: var(--color-mist);
 
@@ -104,10 +108,176 @@ input[type="checkbox"] {
   accent-color: var(--color-sage);
 }
 
-/* Page titles are the one place the serif is used. */
-header[data-e2e="page-header"] h1 {
+/* Page titles are the one place the serif is used. Every screen's `h1` is its page title, whether
+   or not it sits in a `page-header`. Literata ships 600 only. */
+h1 {
   font-family: var(--font-heading);
   font-weight: 600;
+}
+
+/*
+ * A list in manual order draws through the library's SortableList, which boxes every row and
+ * shows its handle. Here the rows sit in the list's card like any other, and the handle shows on
+ * the right when the pointer is over the row (always, on a touch screen).
+ */
+.task-sortable ul {
+  gap: 0;
+}
+.task-sortable li[data-sortable-item] {
+  align-items: flex-start;
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+.task-sortable-top > ul > li[data-sortable-item] + li[data-sortable-item] {
+  border-top: 1px solid var(--color-border-subtle);
+}
+.task-sortable [data-sortable-handle] {
+  order: 2;
+  width: 2rem;
+  height: 2.25rem;
+  margin-top: 0.25rem;
+  margin-inline-end: 0.25rem;
+}
+.task-sortable-top > ul > li > [data-sortable-handle] {
+  margin-top: 0.25rem;
+}
+.task-sortable:not(.task-sortable-top) [data-sortable-handle] {
+  height: 2rem;
+  margin-top: 0;
+}
+
+/*
+ * Notifications: a quiet card in the corner instead of the library's solid fill. The kind shows
+ * only in the icon's colour, and the action (Undo) is an accent text button on the same line.
+ */
+.app-toasts > :not(:last-child) {
+  margin-block-end: 0.5rem;
+}
+.app-toasts > [role="status"],
+.app-toasts > [role="alert"] {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  padding: 0.625rem 0.75rem 0.625rem 1rem;
+  box-shadow: 0 8px 24px rgb(29 25 20 / 0.1), 0 1px 3px rgb(29 25 20 / 0.08);
+}
+.app-toasts .min-w-0 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+}
+.app-toasts .min-w-0 > button {
+  margin: 0;
+  padding-block: 0;
+  color: var(--color-accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.app-toasts .min-w-0 > button:hover {
+  text-decoration: underline;
+}
+@media (min-width: 640px) {
+  .app-toasts .min-w-0 > button {
+    min-height: 0;
+    min-width: 0;
+  }
+}
+.app-toasts [aria-label="Dismiss"] {
+  color: var(--color-muted-foreground);
+}
+.app-toasts [aria-label="Dismiss"]:hover {
+  color: var(--color-foreground);
+}
+.app-toasts svg.size-5 {
+  width: 1rem;
+  height: 1rem;
+  align-self: center;
+}
+.app-toasts .bg-success svg.size-5 {
+  color: var(--color-sage);
+}
+.app-toasts .bg-danger-fill svg.size-5 {
+  color: var(--color-brick);
+}
+.app-toasts .bg-warning svg.size-5 {
+  color: var(--color-amber);
+}
+.app-toasts .bg-blue-700 svg.size-5 {
+  color: var(--color-mist);
+}
+/* On a phone the stack sits above the tab bar. */
+@media (max-width: 767px) {
+  .app-toasts {
+    bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/*
+ * The edit page's library fields (start date, tags, repeat, reminders, new subtask) at the main
+ * screen's size: 36 px controls, 14 px text, 13 px labels.
+ */
+.task-editor :is(.pc-input, .pc-select) {
+  height: 2.25rem;
+  min-height: 2.25rem;
+  padding-block: 0;
+  border-radius: 0.5rem;
+  border-color: var(--color-border-subtle);
+  font-size: 0.875rem;
+}
+.task-editor .pc-textarea {
+  border-radius: 0.5rem;
+  border-color: var(--color-border-subtle);
+  font-size: 0.875rem;
+}
+.task-editor :is(.pc-label, legend) {
+  font-size: 13px;
+  font-weight: 500;
+}
+.task-editor div:has(> #task-tags) {
+  min-height: 2.25rem;
+  padding-block: 0.125rem;
+  border-radius: 0.5rem;
+  border-color: var(--color-border-subtle);
+  font-size: 0.875rem;
+}
+.task-editor [data-e2e="task-subtask"] {
+  font-size: 0.875rem;
+  line-height: 1.75rem;
+}
+
+/* A row's Edit button shows on hover or keyboard focus (always, on a touch screen). */
+@media (hover: hover) {
+  .row-edit {
+    opacity: 0;
+  }
+  [data-e2e="task-row"]:hover .row-edit,
+  .row-edit:focus-visible {
+    opacity: 1;
+  }
+}
+
+/* A done task's check: a pale green circle with a green tick. */
+[data-e2e="task-check"]:checked {
+  border-color: transparent;
+  background-color: color-mix(in oklab, var(--color-sage) 16%, var(--color-surface));
+}
+[data-e2e="task-check"]:checked::after {
+  border-color: var(--color-sage);
+}
+@media (hover: hover) {
+  .task-sortable [data-sortable-handle] {
+    opacity: 0;
+  }
+  .task-sortable li[data-sortable-item]:hover > [data-sortable-handle],
+  .task-sortable [data-sortable-handle]:focus-visible,
+  .task-sortable [data-sortable-handle][aria-pressed="true"] {
+    opacity: 1;
+  }
 }
 
 /*
