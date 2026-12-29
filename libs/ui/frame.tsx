@@ -182,7 +182,8 @@ export function AppFrame(
           </aside>
         )}
         {sidebar && hidden && (
-          <div
+          <aside
+            aria-label="Sidebar"
             class="hidden w-20 shrink-0 flex-col items-center border-r border-subtle bg-surface md:flex"
             data-e2e="sidebar-rail"
           >
@@ -201,11 +202,11 @@ export function AppFrame(
             >
               <IconChevronRight class="size-4" aria-hidden="true" />
             </button>
-          </div>
+          </aside>
         )}
         <main id="main" tabindex={-1} class="min-w-0 flex-1 pb-16 outline-none md:pb-0">
           {sidebar && hidden && (
-            <div class="hidden flex-col gap-1 px-12 pt-2 md:flex">
+            <div class="hidden flex-col gap-1 px-8 pt-2 md:flex">
               <div class="flex justify-end">{search(true)}</div>
               {newTask}
             </div>

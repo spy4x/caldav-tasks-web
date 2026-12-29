@@ -11,6 +11,7 @@ import {
   seedTaskList,
 } from "./fixtures/radicale.ts"
 import { signIn } from "./sign-in.ts"
+import { openTask, sidebarLink } from "./task-ui.ts"
 
 let list: SeededList | undefined
 
@@ -60,14 +61,12 @@ test(`a task due in three days shows on Upcoming`, async ({ page }) => {
   await seed(`Send the parcel`, [`DUE;VALUE=DATE:${dateIn(3)}`])
   await signIn(page)
 
-  await page.getByRole(`navigation`, { name: `Main navigation` }).getByRole(`link`, {
-    name: `Upcoming`,
-  }).click()
+  await sidebarLink(page, `Upcoming`).click()
 
   await expect(page.getByRole(`button`, { name: `Send the parcel`, exact: true })).toBeVisible()
 })
 
-test(`Show completed brings back a task completed here and one completed elsewhere`, async ({ page }) => {
+test(`the Completed menu hides finished tasks, and All brings back ones completed here and elsewhere`, async ({ page }) => {
   const list = await seed(`Open errand`)
   const done = await addSeededTask(list, `Finished earlier`)
   await editOnServer(
@@ -77,11 +76,14 @@ test(`Show completed brings back a task completed here and one completed elsewhe
   await openList(page, list)
   const open = page.getByRole(`button`, { name: `Open errand`, exact: true })
   const finished = page.getByRole(`button`, { name: `Finished earlier`, exact: true })
+  // All is the default, so the task finished elsewhere shows at once.
+  await expect(finished).toBeVisible()
+  await page.getByTestId(`completed-range`).selectOption({ label: `Hidden` })
   await expect(finished).toHaveCount(0)
 
   await page.getByRole(`checkbox`, { name: /Open errand/ }).click()
   await expect(open).toHaveCount(0)
-  await page.getByRole(`checkbox`, { name: `Show completed`, exact: true }).check()
+  await page.getByTestId(`completed-range`).selectOption({ label: `All` })
 
   await expect(open).toBeVisible()
   await expect(finished).toBeVisible()
@@ -90,7 +92,7 @@ test(`Show completed brings back a task completed here and one completed elsewhe
 test(`Add subtask in the editor saves the subtask under its parent on the server`, async ({ page }) => {
   const list = await seed(`Plan the trip`)
   await openList(page, list)
-  await page.getByRole(`button`, { name: `Plan the trip`, exact: true }).click()
+  await openTask(page, `Plan the trip`)
   await expect(page).toHaveURL(/\/tasks\//)
 
   await page.getByLabel(`New subtask`).fill(`Book the train`)
@@ -101,4 +103,16 @@ test(`Add subtask in the editor saves the subtask under its parent on the server
   const subtask = ics.split(`BEGIN:VTODO`).find((part) => part.includes(`SUMMARY:Book the train`))!
   expect(subtask).toContain(`RELATED-TO`)
   expect(subtask).toContain(list.uid)
+})
+
+test(`a row with many details keeps its title readable on a phone`, async ({ page }) => {
+  const title = `Pay the electricity bill before they cut it off again`
+  const list = await seed(title, [`DUE;VALUE=DATE:20200101`, `PRIORITY:1`])
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openList(page, list)
+
+  const box = await page.getByRole(`button`, { name: title, exact: true }).boundingBox()
+  expect(box!.width).toBeGreaterThanOrEqual(150)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - globalThis.innerWidth))
+    .toBe(0)
 })

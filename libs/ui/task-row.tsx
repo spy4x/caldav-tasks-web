@@ -167,7 +167,8 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
         onChange={(event) =>
           props.onComplete(task, (event.currentTarget as HTMLInputElement).checked)}
       />
-      <div class={`min-w-0 flex-1 ${quiet ? `py-1` : `py-2`}`}>
+      {/* Too narrow for title and details side by side: the details take the next line. */}
+      <div class={`min-w-28 flex-1 sm:min-w-40 ${quiet ? `py-1` : `py-2`}`}>
         {renaming
           ? (
             <input
@@ -205,7 +206,7 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
             </button>
           )}
       </div>
-      <div class="flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-1 text-[13px] text-muted">
+      <div class="ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-x-2 sm:gap-x-4 gap-y-1 text-[13px] text-muted">
         {expandable && (
           <button
             type="button"
@@ -289,7 +290,7 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
         )}
         {(due || !quiet) && (
           <span
-            class={`min-w-20 text-right ${due ? TONE_CLASS[due.tone] : `text-muted`}`}
+            class={`text-right sm:min-w-20 ${due ? TONE_CLASS[due.tone] : `text-muted`}`}
             data-e2e={due ? `task-due` : undefined}
           >
             {due ? due.text : `No date`}

@@ -420,7 +420,7 @@ export function TaskEditorScreen(props: TaskEditorScreenProps): JSX.Element {
             <IconChevronLeft class="size-5" aria-hidden="true" />
           </button>
           {/* The list's name sits beside the heading, so the heading reads "Edit task" alone. */}
-          <div class="flex min-w-0 items-baseline gap-3">
+          <div class="flex min-w-0 flex-wrap items-baseline gap-x-3">
             <h1 class="shrink-0 text-2xl font-bold tracking-tight">Edit task</h1>
             {listName && <span class="truncate text-[15px] text-muted">{listName}</span>}
           </div>

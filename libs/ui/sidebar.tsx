@@ -274,9 +274,7 @@ export function Sidebar(props: SidebarProps): JSX.Element {
           placeholder={props.compact ? `Add a new task…` : `What do you need to do?`}
           aria-label={props.compact ? `New task` : undefined}
           value={title}
-          role="combobox"
-          aria-expanded={menuOpen}
-          aria-controls="new-task-parents"
+          aria-controls={menuOpen ? `new-task-parents` : undefined}
           aria-autocomplete="list"
           aria-activedescendant={menuOpen ? `new-task-parent-${current}` : undefined}
           aria-invalid={error ? true : undefined}
