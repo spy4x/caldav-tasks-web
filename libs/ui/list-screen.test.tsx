@@ -268,3 +268,40 @@ Deno.test("quick add on a list is held while a send is in flight", async () => {
     expect(must<HTMLButtonElement>(root, `[data-e2e="quick-add-submit"]`).disabled).toBe(true)
   })
 })
+
+const doneSubtask = (uid: string, title: string, stamp: string, parentUid = `p`) =>
+  makeTask(uid, title, {
+    parentUid,
+    sortOrder: 2,
+    status: TaskStatus.Completed,
+    ics: `BEGIN:VTODO\r\nUID:${uid}\r\nCOMPLETED:${stamp}\r\nEND:VTODO\r\n`,
+  })
+
+Deno.test("finished subtasks follow the Completed period, and Hidden also leaves out the section", () => {
+  const tasks = [
+    ...TASKS,
+    doneSubtask(`t`, `Sand today`, `20261008T070000Z`),
+    doneSubtask(`w`, `Tape on Monday`, `20261005T070000Z`),
+  ]
+  const shown = (completedRange: CompletedRange) =>
+    mount_titles(props({ tasks, completedRange })).filter((title) => /Sand|Tape/.test(title))
+  expect(shown(CompletedRange.Today)).toEqual([`Sand today`])
+  expect(shown(CompletedRange.Week)).toEqual([`Sand today`, `Tape on Monday`])
+  expect(shown(CompletedRange.Hidden)).toEqual([])
+  const hidden = renderToString(
+    <ListScreen {...props({ tasks, completedRange: CompletedRange.Hidden })} />,
+  )
+  expect(hidden).not.toContain(`data-e2e="completed-section"`)
+  expect(hidden).toContain(`data-e2e="completed-range"`)
+})
+
+Deno.test("an open task under a finished subtask stays listed when the finished one is out of period", () => {
+  const tasks = [
+    ...TASKS,
+    doneSubtask(`w`, `Tape on Monday`, `20261005T070000Z`),
+    makeTask(`g`, `Buy tape`, { parentUid: `w`, sortOrder: 1 }),
+  ]
+  expect(mount_titles(props({ tasks, completedRange: CompletedRange.Hidden }))).toContain(
+    `Buy tape`,
+  )
+})
