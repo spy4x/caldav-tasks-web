@@ -69,7 +69,8 @@ test("dragging a handle with the mouse moves the task below the next one", async
   const to = (await target.boundingBox())!
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
   await page.mouse.down()
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2 + 4, { steps: 10 })
+  // The lower edge of the row: its middle would make First a subtask of Second.
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height, { steps: 10 })
   await page.mouse.up()
 
   await expect.poll(async () => (await shown(page)).slice(0, 3)).toEqual([
@@ -78,6 +79,21 @@ test("dragging a handle with the mouse moves the task below the next one", async
     `Third`,
   ])
   await expect.poll(() => sortOrderOf(`First`)).toBeGreaterThan(200)
+})
+
+test("dropping a task on the middle of another makes it a subtask on the server", async ({ page }) => {
+  await openList(page)
+  const from = (await page.getByRole(`button`, { name: `Reorder Third` }).boundingBox())!
+  const to = (await page.getByRole(`button`, { name: `Reorder First` }).boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 })
+  await page.mouse.up()
+
+  const parent = (await readTask(urls.First)).match(/^UID:(.*)$/m)![1].trim()
+  await expect.poll(async () => await readTask(urls.Third)).toContain(`:${parent}`)
+  await page.getByRole(`button`, { name: `Undo` }).click()
+  await expect.poll(async () => await readTask(urls.Third)).not.toContain(`RELATED-TO`)
 })
 
 test("a list in another sort order has no drag handles", async ({ page }) => {

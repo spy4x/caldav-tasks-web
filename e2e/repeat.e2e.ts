@@ -29,7 +29,7 @@ test("a repeat on Monday and Thursday, ten times, survives a reload and is writt
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= globalThis.innerWidth))
     .toBe(true)
   await page.getByTestId(`task-save`).click()
-  await expect(page).toHaveURL(/\/lists\//)
+  await expect(page).toHaveURL(/\/$/)
 
   await expect.poll(async () => await readTask(list.taskUrl)).toContain(
     `RRULE:FREQ=WEEKLY;COUNT=10;INTERVAL=1;BYDAY=MO,TH`,
@@ -53,7 +53,7 @@ test("a repeat on Monday and Thursday, ten times, survives a reload and is writt
     .focus()
   await page.keyboard.press(`Space`)
   await page.getByTestId(`task-save`).click()
-  await expect(page).toHaveURL(/\/lists\//)
+  await expect(page).toHaveURL(/\/$/)
   await expect.poll(async () => await readTask(list.taskUrl)).toContain(
     `RRULE:FREQ=WEEKLY;UNTIL=20301201;INTERVAL=1;BYDAY=MO,TH,FR`,
   )
@@ -68,13 +68,13 @@ test("an end that is chosen but left empty stops the save with the browser's mes
   await page.getByLabel(`Ends`).selectOption({ label: `On a date` })
   await page.getByTestId(`task-save`).click()
   await expect(page.getByLabel(`End date`)).toHaveJSProperty(`validity.valueMissing`, true)
-  await expect(page).not.toHaveURL(/\/lists\//)
+  await expect(page).not.toHaveURL(/\/$/)
   expect(await readTask(list.taskUrl)).not.toContain(`RRULE`)
 
   await page.getByLabel(`Ends`).selectOption({ label: `After a number of times` })
   await page.getByTestId(`task-save`).click()
   await expect(page.getByLabel(`Times`)).toHaveJSProperty(`validity.valueMissing`, true)
-  await expect(page).not.toHaveURL(/\/lists\//)
+  await expect(page).not.toHaveURL(/\/$/)
 })
 
 test.describe("a person far ahead of UTC", () => {

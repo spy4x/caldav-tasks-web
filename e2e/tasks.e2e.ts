@@ -92,7 +92,7 @@ test("an edit keeps the reminder and the property this app does not know on the 
   await openTask(page, `Seeded errand`)
   await page.getByTestId(`task-title`).fill(`Seeded errand edited`)
   await page.getByTestId(`task-save`).click()
-  await expect(page).toHaveURL(/\/lists\//)
+  await expect(page).toHaveURL(/\/$/)
 
   await expect.poll(async () => await readTask(list.taskUrl)).toContain(
     `SUMMARY:Seeded errand edited`,
@@ -116,7 +116,7 @@ test("a weekly repeat and a reminder survive a reload, and removing them removes
   await page.getByRole(`button`, { name: `Add reminder` }).click()
   await expect(page.getByTestId(`task-reminder`)).toHaveCount(2)
   await page.getByTestId(`task-save`).click()
-  await expect(page).toHaveURL(/\/lists\//)
+  await expect(page).toHaveURL(/\/$/)
   await expect.poll(async () => await readTask(list.taskUrl)).toContain(
     `RRULE:FREQ=WEEKLY;INTERVAL=1`,
   )
@@ -133,7 +133,7 @@ test("a weekly repeat and a reminder survive a reload, and removing them removes
   await page.getByRole(`button`, { name: /^Remove reminder/ }).first().click()
   await expect(page.getByTestId(`task-reminder`)).toHaveCount(0)
   await page.getByTestId(`task-save`).click()
-  await expect(page).toHaveURL(/\/lists\//)
+  await expect(page).toHaveURL(/\/$/)
   await expect.poll(async () => await readTask(list.taskUrl)).not.toContain(`RRULE`)
   const cleared = await readTask(list.taskUrl)
   expect(cleared).not.toContain(`VALARM`)
@@ -191,7 +191,7 @@ test("undoing a delete puts the task back on the server", async ({ page }) => {
   await openTask(page, `Seeded errand`)
   await page.getByTestId(`task-delete`).click()
   await page.getByTestId(`task-delete-dialog`).getByRole(`button`, { name: `Delete` }).click()
-  await expect(page).toHaveURL(/\/lists\//)
+  await expect(page).toHaveURL(/\/$/)
   await expect.poll(async () => await readList(list)).not.toContain(`SUMMARY:Seeded errand`)
 
   await page.getByRole(`button`, { name: `Undo` }).click()
@@ -269,4 +269,21 @@ test("Back from the editor returns to the list with the filters it had", async (
   await page.getByTestId(`task-back`).click()
 
   await expect(page).toHaveURL(/sort=title/)
+})
+
+test("a row deleted from the keyboard leaves the focus on Undo, and Enter brings it back", async ({ page }) => {
+  await signIn(page)
+  const slug = new URL(list.calendarUrl).pathname.split(`/`).filter(Boolean).at(-1)!
+  await page.goto(`/lists/${encodeURIComponent(slug)}`)
+  const row = page.getByRole(`button`, { name: `Seeded errand`, exact: true })
+  await row.focus()
+  const remove = page.getByRole(`button`, { name: `Delete Seeded errand`, exact: true })
+  await remove.focus()
+  await page.keyboard.press(`Enter`)
+
+  await expect(page.getByRole(`button`, { name: `Undo` })).toBeFocused()
+  await page.keyboard.press(`Enter`)
+
+  await expect(row).toBeVisible()
+  await expect.poll(async () => await readList(list)).toContain(`SUMMARY:Seeded errand`)
 })
