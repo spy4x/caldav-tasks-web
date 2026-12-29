@@ -1,5 +1,5 @@
 import type { JSX } from "preact"
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks"
+import { useLayoutEffect, useRef, useState } from "preact/hooks"
 import { flattenTree } from "@spy4x/platform/universal/ical-tasks-view"
 import { isOpen, type Task, type TaskNode } from "@spy4x/time/ical-tasks-model"
 import { type RowList, TaskRow } from "./task-row.tsx"
@@ -358,7 +358,9 @@ export function TaskTree(props: TaskTreeProps): JSX.Element {
 
   // A pointer drag follows the pointer anywhere on the page, scrolling near the window's edges.
   const pointerDrag = drag !== null && !drag.keyboard
-  useEffect(() => {
+  // Attached before the browser can deliver the release: a tap may end within one frame, and a
+  // release nobody hears leaves the task lifted for the next click to drop.
+  useLayoutEffect(() => {
     if (!pointerDrag) return
     let y = 0
     let frame = 0

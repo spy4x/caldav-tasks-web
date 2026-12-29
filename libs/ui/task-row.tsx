@@ -235,7 +235,11 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
               </button>
             )}
         </div>
-        <div class="flex items-center">
+        <div
+          class={`row-controls flex items-center ${
+            quiet ? `[--first-line:1.75rem]` : `[--first-line:2.5rem]`
+          }`}
+        >
           {(props.onRename || props.onDelete) && (
             <Dropdown
               trigger={<IconEllipsisVertical class="size-4" aria-hidden="true" />}
@@ -297,7 +301,7 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
             {expandable && (
               <button
                 type="button"
-                class="relative z-10 inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md px-1 text-[13px] text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
+                class="relative z-10 inline-flex min-h-11 md:min-h-8 cursor-pointer items-center gap-1 rounded-md px-1 text-[13px] text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
                 aria-expanded={expanded}
                 aria-label={`${expanded ? `Hide` : `Show`} ${subtaskCount} ${
                   subtaskCount === 1 ? `subtask` : `subtasks`

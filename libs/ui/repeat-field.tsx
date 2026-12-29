@@ -331,6 +331,7 @@ export function RepeatField(
             disabled={disabled}
             onClick={() =>
               setDays(WEEKDAYS)}
+            class="min-h-11 md:min-h-0"
             data-e2e={`${id}-weekdays`}
           >
             Weekdays

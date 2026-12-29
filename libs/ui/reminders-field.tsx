@@ -188,6 +188,7 @@ export function RemindersField(
                       at !== index
                     ))
                   }}
+                  class="min-h-11 min-w-11 md:min-h-0 md:min-w-0"
                   data-e2e="task-reminder-remove"
                 >
                   <IconTrashBin class="size-4" aria-hidden="true" />
@@ -281,6 +282,7 @@ export function RemindersField(
           variant="outline"
           disabled={disabled}
           onClick={add}
+          class="min-h-11 md:min-h-0"
           data-e2e="task-reminder-add"
         >
           <IconPlus class="size-4" aria-hidden="true" /> Add reminder
