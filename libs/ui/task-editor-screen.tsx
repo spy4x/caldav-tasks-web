@@ -685,15 +685,9 @@ export function TaskEditorScreen(props: TaskEditorScreenProps): JSX.Element {
         onAdd={props.onAddSubtask}
       />
       {asking && (
-        <ConfirmDialog
-          title={deleteQuestion(props.subtaskCount ?? 0)}
-          message={(props.subtaskCount ?? 0) > 0
-            ? `"${task.title}" will be deleted with every subtask under it, completed ones too.`
-            : `"${task.title}" will be deleted.`}
-          confirmLabel="Delete"
-          cancelLabel="Keep it"
-          tone="danger"
-          dataE2E="task-delete-dialog"
+        <DeleteTaskDialog
+          title={task.title}
+          subtasks={props.subtaskCount ?? 0}
           onConfirm={() => {
             setAsking(false)
             props.onDelete?.()
@@ -755,10 +749,31 @@ function DateRow(
   )
 }
 
-/** The delete question for a task that takes `subtasks` tasks with it. */
-function deleteQuestion(subtasks: number): string {
-  if (subtasks <= 0) return `Delete this task?`
-  return `Delete this task and its ${subtasks} ${subtasks === 1 ? `subtask` : `subtasks`}?`
+/** The question asked before a task is deleted, naming how many subtasks go with it. */
+export function DeleteTaskDialog(
+  { title, subtasks, onConfirm, onCancel }: {
+    title: string
+    subtasks: number
+    onConfirm: () => void
+    onCancel: () => void
+  },
+): JSX.Element {
+  return (
+    <ConfirmDialog
+      title={subtasks > 0
+        ? `Delete this task and its ${subtasks} ${subtasks === 1 ? `subtask` : `subtasks`}?`
+        : `Delete this task?`}
+      message={subtasks > 0
+        ? `"${title}" will be deleted with every subtask under it, completed ones too.`
+        : `"${title}" will be deleted.`}
+      confirmLabel="Delete"
+      cancelLabel="Keep it"
+      tone="danger"
+      dataE2E="task-delete-dialog"
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
+  )
 }
 
 /** The task's subtasks, and a small form of its own (outside the editor's) to add one. */
