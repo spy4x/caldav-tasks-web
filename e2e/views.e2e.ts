@@ -1,6 +1,6 @@
 // Each test presses one control a screen test proves only up to its callback, so the wiring
 // between the screen and the app state is tested here, in the browser, against Radicale.
-import { expect, type Page, test } from "@playwright/test"
+import { expect, type Locator, type Page, test } from "@playwright/test"
 import { uuidV7 } from "@jsr/spy4x__platform/universal/uuid"
 import {
   addSeededTask,
@@ -140,7 +140,7 @@ async function seedChain(depth: number): Promise<SeededList> {
   return list
 }
 
-for (const [width, step] of [[320, 12], [390, 12], [1440, 32]]) {
+for (const [width, step] of [[320, 12], [390, 12], [768, 32], [1440, 32]]) {
   test(`at ${width}px each level of subtasks sits ${step}px further in`, async ({ page }) => {
     const list = await seedChain(5)
     await page.setViewportSize({ width, height: 900 })
@@ -156,6 +156,26 @@ for (const [width, step] of [[320, 12], [390, 12], [1440, 32]]) {
       .toBe(0)
   })
 }
+
+test(`on a phone a deep row's level number and its menu items are easy to see and tap`, async ({ page }) => {
+  const list = await seedChain(7)
+  await page.setViewportSize({ width: 320, height: 900 })
+  await openList(page, list)
+
+  const middle = async (target: Locator) => {
+    const box = (await target.boundingBox())!
+    return box.y + box.height / 2
+  }
+  const marker = page.getByTestId(`task-indent`).filter({ hasText: `5` })
+  const check = page.getByRole(`checkbox`, { name: `Complete Level 5` })
+  expect(Math.abs(await middle(marker) - await middle(check))).toBeLessThanOrEqual(2)
+
+  await page.getByRole(`button`, { name: `Actions for Level 0` }).click()
+  for (const name of [`Edit`, `Delete`]) {
+    const item = page.getByRole(`menuitem`, { name }).filter({ visible: true })
+    expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  }
+})
 
 for (const width of [320, 390]) {
   test(`at ${width}px the handle and the menu sit on the title line, details under the title`, async ({ page }) => {

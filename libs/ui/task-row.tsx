@@ -182,7 +182,7 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
       data-task-uid={task.uid}
       onKeyDown={onKeyDown}
     >
-      <span class="-me-2 flex self-center">{indent}</span>
+      <span class="-me-2 flex h-11 items-center md:h-auto md:self-center">{indent}</span>
       <Checkbox
         checked={!open}
         aria-label={`Complete ${task.title}`}
@@ -240,7 +240,7 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
             <Dropdown
               trigger={<IconEllipsisVertical class="size-4" aria-hidden="true" />}
               triggerClasses="inline-flex size-11 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
-              containerClasses="z-10 md:hidden"
+              containerClasses="z-10 md:hidden [&_[role=menuitem]]:min-h-11"
               triggerLabel={`Actions for ${task.title}`}
               menuLabel={`Actions for ${task.title}`}
             >
