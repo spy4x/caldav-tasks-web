@@ -52,6 +52,12 @@ export interface TaskRowProps {
   onAddSibling?: (task: Task, title: string) => void
   /** Given, a "Delete" button shows on hover, right of "Edit". */
   onDelete?: (task: Task) => void
+  /** A drag handle, drawn at the right end of the row. */
+  handle?: JSX.Element
+  /** This row is the one being dragged. */
+  lifted?: boolean
+  /** A dragged task would go under this row. */
+  dropInto?: boolean
 }
 
 const INDENT = [`ps-2`, `ps-12`, `ps-16`, `ps-16`] as const
@@ -144,7 +150,7 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
           : props.plain
           ? `min-h-9`
           : `min-h-11 border-t border-subtle first:border-t-0`
-      }`}
+      } ${props.lifted ? `task-lifted` : ``} ${props.dropInto ? `task-drop-target` : ``}`}
       data-e2e="task-row"
       data-task-uid={task.uid}
       onKeyDown={onKeyDown}
@@ -289,6 +295,7 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
             {due ? due.text : `No date`}
           </span>
         )}
+        {props.handle}
       </div>
       {adding && (
         <div class="relative z-10 basis-full ps-12 pb-3">

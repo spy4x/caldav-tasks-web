@@ -1,7 +1,10 @@
 import type { ComponentChildren, ComponentType, JSX } from "preact"
+import { useEffect, useRef, useState } from "preact/hooks"
 import {
   IconCalendarDays,
   IconCheck,
+  IconChevronLeft,
+  IconChevronRight,
   IconEllipsisVertical,
   IconLens,
   IconList,
@@ -75,20 +78,75 @@ export function AppLink(
 
 /**
  * The app's frame: the caller's `sidebar` on the left from `md` up, headed by the name and
- * Search, the page in `<main>`, and a tab bar of the five destinations on a phone.
+ * Search, the page in `<main>`, and a tab bar of the five destinations on a phone. The sidebar
+ can be hidden (the caller may remember it through `sidebarHidden`); the frame then carries
+ `data-sidebar-hidden`, which a screen reads (`group-data-[sidebar-hidden]/frame:`) to show its
+ own quick add.
  */
 export function AppFrame(
-  { currentPath, navigate, sidebar, children }: {
+  { currentPath, navigate, sidebar, newTask, sidebarHidden, onSidebarHiddenChange, children }: {
     currentPath?: string
     navigate?: (path: string) => void
     /** The desktop column: the new task form and the lists. Hidden on a phone. */
     sidebar?: ComponentChildren
+    /** The New task field drawn atop the page while the sidebar is hidden. */
+    newTask?: ComponentChildren
+    /** Whether the sidebar is hidden, when the caller keeps it; left out, the frame does. */
+    sidebarHidden?: boolean
+    onSidebarHiddenChange?: (hidden: boolean) => void
     children: ComponentChildren
   },
 ): JSX.Element {
   const current = navKey(currentPath)
+  const [ownHidden, setOwnHidden] = useState(false)
+  const hidden = sidebarHidden ?? ownHidden
+  const toggle = (next: boolean) => {
+    setOwnHidden(next)
+    onSidebarHiddenChange?.(next)
+    toggled.current = true
+  }
+  // The button pressed goes away; keep the keyboard on the one that replaces it.
+  const toggled = useRef(false)
+  const hideButton = useRef<HTMLButtonElement>(null)
+  const showButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (toggled.current) (hidden ? showButton : hideButton).current?.focus()
+  }, [hidden])
+  const logo = (withName: boolean) => (
+    <AppLink
+      href={PATHS.today}
+      navigate={navigate}
+      class="flex items-center gap-3 font-heading text-lg font-semibold"
+    >
+      <span class="flex size-7 items-center justify-center rounded-md bg-accent text-accent-foreground">
+        <IconCheck class="size-4" aria-hidden="true" />
+      </span>
+      {withName ? `To do` : <span class="sr-only">To do</span>}
+    </AppLink>
+  )
+  const search = (wide: boolean) => (
+    <AppLink
+      href={PATHS.search}
+      navigate={navigate}
+      aria-label="Search tasks"
+      class="flex h-8 items-center gap-2 rounded-md px-2 text-sm text-muted hover:bg-hover hover:text-foreground"
+      data-e2e="header-search"
+    >
+      <IconLens class="size-4" aria-hidden="true" />
+      {wide && <span>Search tasks</span>}
+      <kbd
+        class="rounded border border-subtle px-1 font-sans text-xs"
+        aria-hidden="true"
+      >
+        /
+      </kbd>
+    </AppLink>
+  )
   return (
-    <div class="flex min-h-dvh flex-col bg-canvas text-foreground">
+    <div
+      data-sidebar-hidden={sidebar && hidden ? `` : undefined}
+      class="group/frame flex min-h-dvh flex-col bg-canvas text-foreground"
+    >
       <a
         href="#main"
         class="sr-only focus:not-sr-only focus:absolute focus:z-30 focus:m-2 focus:rounded-md focus:bg-surface focus:p-2"
@@ -96,44 +154,62 @@ export function AppFrame(
         Skip to content
       </a>
       <div class="flex flex-1">
-        {sidebar && (
+        {sidebar && !hidden && (
           <aside
             class="hidden w-90 shrink-0 border-r border-subtle bg-surface md:block"
             data-e2e="sidebar"
           >
             <div class="px-6 pt-6 pb-8">
-              <div class="mb-8 flex items-center justify-between gap-2">
-                <AppLink
-                  href={PATHS.today}
-                  navigate={navigate}
-                  class="flex items-center gap-3 font-heading text-lg font-semibold"
+              <div class="mb-8 flex items-center gap-1">
+                {logo(true)}
+                <span class="ms-auto" />
+                {search(false)}
+                <button
+                  type="button"
+                  aria-label="Hide sidebar"
+                  title="Hide sidebar"
+                  aria-expanded="true"
+                  class="flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-foreground"
+                  ref={hideButton}
+                  onClick={() => toggle(true)}
+                  data-e2e="sidebar-hide"
                 >
-                  <span class="flex size-7 items-center justify-center rounded-md bg-accent text-accent-foreground">
-                    <IconCheck class="size-4" aria-hidden="true" />
-                  </span>
-                  To do
-                </AppLink>
-                <AppLink
-                  href={PATHS.search}
-                  navigate={navigate}
-                  aria-label="Search tasks"
-                  class="flex h-8 items-center gap-2 rounded-md px-2 text-sm text-muted hover:bg-hover hover:text-foreground"
-                  data-e2e="header-search"
-                >
-                  <IconLens class="size-4" aria-hidden="true" />
-                  <kbd
-                    class="rounded border border-subtle px-1 font-sans text-xs"
-                    aria-hidden="true"
-                  >
-                    /
-                  </kbd>
-                </AppLink>
+                  <IconChevronLeft class="size-4" aria-hidden="true" />
+                </button>
               </div>
               {sidebar}
             </div>
           </aside>
         )}
+        {sidebar && hidden && (
+          <div
+            class="hidden w-20 shrink-0 flex-col items-center border-r border-subtle bg-surface md:flex"
+            data-e2e="sidebar-rail"
+          >
+            <div class="flex h-18 w-full items-center justify-center border-b border-subtle">
+              {logo(false)}
+            </div>
+            <button
+              type="button"
+              aria-label="Show sidebar"
+              title="Show sidebar"
+              aria-expanded="false"
+              class="mt-4 flex size-11 items-center justify-center rounded-lg border border-subtle bg-surface text-foreground shadow-sm hover:bg-hover"
+              ref={showButton}
+              onClick={() => toggle(false)}
+              data-e2e="sidebar-show"
+            >
+              <IconChevronRight class="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
         <main id="main" tabindex={-1} class="min-w-0 flex-1 pb-16 outline-none md:pb-0">
+          {sidebar && hidden && (
+            <div class="hidden flex-col gap-1 px-12 pt-2 md:flex">
+              <div class="flex justify-end">{search(true)}</div>
+              {newTask}
+            </div>
+          )}
           {children}
         </main>
       </div>
