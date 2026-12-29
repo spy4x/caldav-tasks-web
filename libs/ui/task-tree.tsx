@@ -275,16 +275,18 @@ export function TaskTree(props: TaskTreeProps): JSX.Element {
     const items = [...ul.querySelectorAll<HTMLElement>(`:scope > li[data-task-uid]`)]
     const others = items.filter((li) => li.dataset.taskUid !== current.uid)
     if (others.length === 0) return
+    // Where rows are laid out, not where they are drawn: a sliding row leaves a gap or an overlap.
+    const listTop = ul.getBoundingClientRect().top
     for (const li of items) {
-      const box = li.getBoundingClientRect()
-      if (y < box.top || y >= box.bottom) continue
+      const top = listTop + li.offsetTop
+      if (y < top || y >= top + li.offsetHeight) continue
       const uid = li.dataset.taskUid!
       if (uid === current.uid) return
       const row = where.get(uid)
       if (!row) return
       const siblings = childrenOf(row.parent, current.uid)
       const at = siblings.findIndex((task) => task.uid === uid)
-      const share = (y - box.top) / box.height
+      const share = (y - top) / li.offsetHeight
       const nests = props.onMoveUnder !== undefined
       if (nests && share >= 0.3 && share <= 0.7) {
         return moveTo({ parent: uid, index: childrenOf(uid, current.uid).length }, uid)
@@ -294,8 +296,7 @@ export function TaskTree(props: TaskTreeProps): JSX.Element {
       if (nests && kids.length > 0 && !collapsed.has(uid)) return moveTo({ parent: uid, index: 0 })
       return moveTo({ parent: row.parent, index: at + 1 })
     }
-    const first = others[0].getBoundingClientRect()
-    if (y < first.top) return moveTo({ parent: undefined, index: 0 })
+    if (y < listTop + others[0].offsetTop) return moveTo({ parent: undefined, index: 0 })
     moveTo({ parent: undefined, index: childrenOf(undefined, current.uid).length })
   }
 
@@ -397,7 +398,8 @@ export function TaskTree(props: TaskTreeProps): JSX.Element {
       <ul
         ref={list}
         aria-label={props.label}
-        class={`flex flex-col ${drag ? `task-dragging` : ``}`}
+        // `relative` makes the list the origin of its rows' `offsetTop`, which the drag reads.
+        class={`relative flex flex-col ${drag ? `task-dragging` : ``}`}
         data-e2e="task-tree"
       >
         {rows.map(({ task, depth }) => (
