@@ -1,5 +1,6 @@
 /// <reference lib="deno.ns" />
 import { expect } from "@std/expect"
+import { act as actAsync } from "preact/test-utils"
 import { mount, must, texts } from "./mount.test.tsx"
 import { type NewTaskInput, Sidebar, type SidebarProps, splitParent } from "./sidebar.tsx"
 
@@ -120,4 +121,89 @@ Deno.test("Tab fills the picked main task in without adding; Enter then adds und
       expect(added).toEqual([{ text: `Milk`, priority: 0, parentUid: `g` }])
     },
   )
+})
+
+/** The task field with `value` typed in it, and a way to press a key there. */
+function taskField(
+  { root, window, act }: Parameters<Parameters<typeof mount>[1]>[0],
+) {
+  const field = must<HTMLTextAreaElement>(root, `[data-e2e="new-task-title"]`)
+  return {
+    field,
+    write: async (value: string) => {
+      await act(() => {
+        field.focus()
+        field.value = value
+        field.dispatchEvent(new window.Event(`input`, { bubbles: true }) as never)
+      })
+    },
+    /** Whether the page left the key to the browser. */
+    key: async (name: string, shiftKey = false) => {
+      const event = new window.KeyboardEvent(`keydown`, {
+        key: name,
+        shiftKey,
+        bubbles: true,
+        cancelable: true,
+      })
+      await actAsync(async () => {
+        field.dispatchEvent(event as never)
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+      return !event.defaultPrevented
+    },
+  }
+}
+
+Deno.test("Tab and Shift+Tab never add a task: only Enter and the button do", async () => {
+  const added: NewTaskInput[] = []
+  await mount(
+    <Sidebar {...props({ onAdd: (input) => (added.push(input), Promise.resolve(true)) })} />,
+    async (page) => {
+      const { field, write, key } = taskField(page)
+      await write(`Milk / Holiday`)
+      expect(await key(`Tab`)).toBe(true)
+      expect(await key(`Tab`, true)).toBe(true)
+      await write(`Milk / gro`)
+      expect(await key(`Tab`, true)).toBe(true)
+      expect(added).toEqual([])
+      expect(field.value).toBe(`Milk / gro`)
+    },
+  )
+})
+
+Deno.test("text typed while the last task is still saving is kept", async () => {
+  let saved = (_: boolean) => {}
+  await mount(
+    <Sidebar {...props({ onAdd: () => new Promise<boolean>((resolve) => saved = resolve) })} />,
+    async (page) => {
+      const { field, write, key } = taskField(page)
+      await write(`Milk`)
+      await key(`Enter`)
+      await write(`Eggs`)
+      await actAsync(async () => {
+        saved(true)
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+      expect(field.value).toBe(`Eggs`)
+    },
+  )
+})
+
+Deno.test("the task field alone says which main task Tab picked, since no list shows it", async () => {
+  await mount(<Sidebar {...props()} compact />, async (page) => {
+    const { write, key } = taskField(page)
+    await write(`Milk / gro`)
+    await key(`Tab`)
+    expect(texts(page.root, `[data-e2e="new-task-hint"]`)).toEqual([`Under Buy groceries`])
+  })
+})
+
+Deno.test("every control of the New task form is named by its own label alone", async () => {
+  await mount(<Sidebar {...props()} />, async ({ root }) => {
+    const named = [`title`, `due`, `priority`, `parent`].map((name) => {
+      const control = must(root, `[data-e2e="new-task-${name}"]`)
+      return root.querySelector(`label[for="${control.id}"]`)?.textContent
+    })
+    expect(named).toEqual([`Task`, `Due date`, `Priority`, `Nest under`])
+  })
 })

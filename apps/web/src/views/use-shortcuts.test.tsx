@@ -387,3 +387,18 @@ Deno.test("g t asks before leaving while the page holds unsaved changes, and Lea
     expect(log).toEqual([`go /`])
   })
 })
+
+Deno.test("n passes over a field that is hidden at this size and goes to Today instead", async () => {
+  const log: string[] = []
+  await mount(<Page log={log} />, async ({ window }) => {
+    // The desktop sidebar's field on a phone: in the page, but not shown.
+    const field = window.document.createElement(`textarea`)
+    field.setAttribute(`data-e2e`, `new-task-title`)
+    Object.defineProperty(field, `offsetParent`, { value: null })
+    window.document.body.append(field)
+    await key(window as never, window.document.body as never, `n`)
+    expect(log).toEqual([`go /`])
+    expect(window.document.activeElement).not.toBe(field)
+    field.remove()
+  })
+})

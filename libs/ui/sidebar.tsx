@@ -1,5 +1,5 @@
 import type { ComponentChildren, JSX } from "preact"
-import { useRef, useState } from "preact/hooks"
+import { useId, useRef, useState } from "preact/hooks"
 import { parseQuickAdd } from "@spy4x/platform"
 import {
   IconCalendar,
@@ -74,16 +74,21 @@ export function splitParent(text: string): { child: string; parent?: string } {
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
-/** A field's label above its control. */
+/** A field's label above its control, whose id is `id`, and a hint that describes it. */
 function Field(
-  { label, children, hint }: { label: string; children: ComponentChildren; hint?: string },
+  { id, label, children, hint }: {
+    id: string
+    label: string
+    children: ComponentChildren
+    hint?: string
+  },
 ) {
   return (
-    <label class="flex flex-col gap-2">
-      <span class="text-[13px] font-medium">{label}</span>
+    <div class="flex flex-col gap-2">
+      <label for={id} class="text-[13px] font-medium">{label}</label>
       {children}
-      {hint && <span class="text-xs text-muted">{hint}</span>}
-    </label>
+      {hint && <span id={`${id}-hint`} class="text-xs text-muted">{hint}</span>}
+    </div>
   )
 }
 
@@ -96,6 +101,8 @@ function IconSelect(
     options: readonly { value: string; label: string }[]
     active?: boolean
     e2e: string
+    id: string
+    describedBy?: string
   },
 ) {
   return (
@@ -108,6 +115,8 @@ function IconSelect(
         {props.icon}
       </span>
       <select
+        id={props.id}
+        aria-describedby={props.describedBy}
         class={`${CONTROL} cursor-pointer appearance-none ps-8 pe-8 ${
           props.active ? `border-accent bg-selected-soft text-accent-text` : ``
         }`}
@@ -155,6 +164,7 @@ export function Sidebar(props: SidebarProps): JSX.Element {
   const [menuOff, setMenuOff] = useState(false)
   const [active, setActive] = useState(0)
   const titleRef = useRef<HTMLTextAreaElement>(null)
+  const id = useId()
   const parentStillThere = props.parents.some((p) => p.uid === parentUid)
 
   const split = splitParent(title)
@@ -174,7 +184,9 @@ export function Sidebar(props: SidebarProps): JSX.Element {
     ? parseQuickAdd(split.child, { now: new Date(), timeZone: props.zone })
     : undefined
   const hintDue = !due && parsed?.due ? shortDate(parsed.due.date, parsed.due.time) : ``
-  const hintParent = split.parent ? (named?.title ?? split.parent) : ``
+  // The task field alone has no "Nest under" list to show what Tab picked.
+  const picked = props.compact ? props.parents.find((p) => p.uid === parentUid)?.title : undefined
+  const hintParent = split.parent ? (named?.title ?? split.parent) : picked ?? ``
 
   const submit = async (event?: Event, pickedUid?: string) => {
     event?.preventDefault()
@@ -191,14 +203,18 @@ export function Sidebar(props: SidebarProps): JSX.Element {
     else if (split.parent) input.parentTitle = split.parent
     else if (parentStillThere && parentUid) input.parentUid = parentUid
     if (await props.onAdd(input)) {
-      setTitle(``)
-      setDue(``)
-      setPriority(0)
+      // Only what was sent is cleared: what was typed meanwhile is the next task's draft.
+      setTitle((now) => now === title ? `` : now)
+      setDue((now) => now === due ? `` : now)
+      setPriority((now) => now === priority ? 0 : now)
       titleRef.current?.focus()
     }
   }
 
-  /** Enter or a click adds the task under the pick at once; Tab only fills the pick in. */
+  /**
+   * Enter or a click adds the task under the pick at once; Tab only fills the pick in. Tab never
+   * creates, and Shift+Tab only leaves the field.
+   */
   const choose = (item: MenuItem, add = true) => {
     if (item.kind === `create`) {
       void submit()
@@ -220,7 +236,8 @@ export function Sidebar(props: SidebarProps): JSX.Element {
         setActive((current + step + items.length) % items.length)
         return
       }
-      if (event.key === `Enter` || event.key === `Tab`) {
+      const fill = event.key === `Tab` && !event.shiftKey && items[current].kind === `pick`
+      if (event.key === `Enter` || fill) {
         event.preventDefault()
         choose(items[current], event.key === `Enter`)
         return
@@ -250,6 +267,7 @@ export function Sidebar(props: SidebarProps): JSX.Element {
         />
         <textarea
           ref={titleRef}
+          id={`${id}-title`}
           class={`${CONTROL} block resize-none pe-3 text-[15px] leading-6 placeholder:text-placeholder ${
             props.compact ? `h-12 overflow-hidden ps-12 py-3` : `h-26 ps-12 py-2`
           }`}
@@ -305,7 +323,7 @@ export function Sidebar(props: SidebarProps): JSX.Element {
       {(hintDue || hintParent) && !error && (
         <span class="flex flex-wrap gap-x-3 text-xs text-muted" data-e2e="new-task-hint">
           {hintDue && <span>Due {hintDue}</span>}
-          {hintParent && <span>Under {hintParent}{named ? `` : ` (new)`}</span>}
+          {hintParent && <span>Under {hintParent}{!split.parent || named ? `` : ` (new)`}</span>}
         </span>
       )}
       {error && <span class="text-xs text-danger">{error}</span>}
@@ -327,16 +345,17 @@ export function Sidebar(props: SidebarProps): JSX.Element {
           <h2 class="text-[22px] font-semibold leading-tight">New task</h2>
           <p class="text-[13px] text-muted">Capture a task, then add the details.</p>
         </div>
-        <Field label="Task">
+        <Field id={`${id}-title`} label="Task">
           {field}
         </Field>
-        <Field label="Due date">
+        <Field id={`${id}-due`} label="Due date">
           <span class="relative block">
             <IconCalendar
               class="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-muted"
               aria-hidden="true"
             />
             <input
+              id={`${id}-due`}
               type="date"
               class={`${CONTROL} ps-8 pe-3 ${due ? `` : `text-muted`}`}
               value={due}
@@ -345,8 +364,9 @@ export function Sidebar(props: SidebarProps): JSX.Element {
             />
           </span>
         </Field>
-        <Field label="Priority">
+        <Field id={`${id}-priority`} label="Priority">
           <IconSelect
+            id={`${id}-priority`}
             icon={<IconFlag class="size-4" aria-hidden="true" />}
             value={String(priority)}
             onChange={(value) => setPriority(Number(value))}
@@ -355,8 +375,14 @@ export function Sidebar(props: SidebarProps): JSX.Element {
           />
         </Field>
         {props.parents.length > 0 && (
-          <Field label="Nest under" hint="Or type “ / ” after the task to pick or name one.">
+          <Field
+            id={`${id}-parent`}
+            label="Nest under"
+            hint="Or type “ / ” after the task to pick or name one."
+          >
             <IconSelect
+              id={`${id}-parent`}
+              describedBy={`${id}-parent-hint`}
               icon={<span aria-hidden="true">↳</span>}
               value={parentStillThere ? parentUid : ``}
               onChange={setParentUid}
