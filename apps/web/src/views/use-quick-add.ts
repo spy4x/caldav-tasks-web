@@ -64,7 +64,7 @@ export function newTaskFromQuickAdd(
  * The open top-level task of `listHref` called `title` (case and spaces aside), created first when
  * there is none; `made` says it was created by this call.
  */
-export async function namedParent(
+async function namedParent(
   listHref: string,
   title: string,
 ): Promise<{ parent?: Task; made?: boolean } | { error: string }> {
@@ -80,8 +80,36 @@ export async function namedParent(
 }
 
 /** What to say when the subtask failed after `parent` was made for it, so nobody adds it twice. */
-export const onlyParentAdded = (parent: string, title: string, reason: string): string =>
+const onlyParentAdded = (parent: string, title: string, reason: string): string =>
   `The main task “${parent}” was added, but “${title}” was not: ${reason}`
+
+/**
+ * Adds `fields` to `listHref`, under `under.parent`, or else under the main task called
+ * `under.title` (made when missing), and shows why when it could not. Answers with the saved task.
+ */
+export async function createQuickTask(
+  listHref: string,
+  fields: NewTaskFields,
+  under: { parent?: Task; title?: string } = {},
+): Promise<Task | undefined> {
+  let parent = under.parent
+  let made: Task | undefined
+  if (!parent && under.title) {
+    const found = await namedParent(listHref, under.title)
+    if (`error` in found) {
+      toasts.error({ title: ``, body: found.error })
+      return
+    }
+    parent = found.parent
+    if (found.made) made = found.parent
+  }
+  const result = await addTask(fields, { listHref, parent })
+  if (result.kind === WriteKind.Saved) return result.task
+  if (result.kind === WriteKind.Failed) {
+    const body = made ? onlyParentAdded(made.title, fields.title, result.message) : result.message
+    toasts.error({ title: ``, body })
+  }
+}
 
 /**
  * The quick add form's wiring: `add(parsed)` creates a task in `listHref` (the first list when none
@@ -106,24 +134,7 @@ export function useQuickAdd(options: { listHref?: string; dueToday?: boolean } =
     })
     busy.value = true
     try {
-      let parent: Task | undefined
-      let made: Task | undefined
-      if (split.parent) {
-        const found = await namedParent(listHref, split.parent)
-        if (`error` in found) {
-          toasts.error({ title: ``, body: found.error })
-          return
-        }
-        parent = found.parent
-        if (found.made) made = found.parent
-      }
-      const result = await addTask(fields, { listHref, parent })
-      if (result.kind === WriteKind.Failed) {
-        const body = made
-          ? onlyParentAdded(made.title, fields.title, result.message)
-          : result.message
-        toasts.error({ title: ``, body })
-      }
+      await createQuickTask(listHref, fields, { title: split.parent })
     } finally {
       busy.value = false
     }

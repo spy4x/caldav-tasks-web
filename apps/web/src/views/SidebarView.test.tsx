@@ -2,11 +2,13 @@
 import "fake-indexeddb/auto"
 import { expect } from "@std/expect"
 import { act } from "preact/test-utils"
+import { isoDateInTz } from "@spy4x/time/tz"
 import { LIST_HREF } from "@tasks/fixtures/tasksorg.ts"
 import { mount, must } from "@ui/mount.test.tsx"
 import { refresh } from "../state/sync.ts"
 import { error, withApp } from "../state/testing.ts"
 import { toasts } from "../state/toasts.ts"
+import { browserZone } from "./clock.ts"
 import { SidebarView } from "./SidebarView.tsx"
 
 const PARENT = [
@@ -96,4 +98,67 @@ Deno.test(`a sidebar add whose subtask fails says its new main task was added an
       },
     )
   })
+})
+
+/**
+ * Types `line` into the sidebar's field on the screen at `path` and presses Enter. Answers with the
+ * destination shown under the form, the stored task's text and the toasts raised.
+ */
+async function addFromSidebar(path: string, line: string) {
+  let result = { hint: ``, ics: ``, toasts: [] as string[] }
+  await withApp(async (server) => {
+    server.calendarList = [{ href: LIST_HREF, displayName: `Daily`, changeMarker: `c1` }]
+    await refresh()
+    toasts.clear()
+    await mount(
+      <SidebarView compact currentPath={path} navigate={() => {}} />,
+      async ({ root, window }) => {
+        const field = must<HTMLTextAreaElement>(root, `[data-e2e="new-task-title"]`)
+        const hint = must(root, `[data-e2e="new-task-destination"]`).textContent ?? ``
+        await act(() => {
+          field.value = line
+          field.dispatchEvent(new window.Event(`input`, { bubbles: true }) as never)
+        })
+        await act(async () => {
+          field.dispatchEvent(
+            new window.KeyboardEvent(`keydown`, { key: `Enter`, bubbles: true }) as never,
+          )
+          await new Promise((resolve) => setTimeout(resolve, 200))
+        })
+        result = {
+          hint,
+          ics: [...server.objects.values()].map((o) => o.ics).join(``),
+          toasts: toasts.list.value.map((toast) => String(toast.body)),
+        }
+      },
+    )
+  })
+  return result
+}
+
+const todayStamp = () => isoDateInTz(new Date(), browserZone()).replaceAll(`-`, ``)
+
+Deno.test(`a task with no date added from the sidebar on Today is due today`, async () => {
+  const added = await addFromSidebar(`/`, `Milk`)
+  expect(added.hint).toBe(`Added to your default list, due today`)
+  expect(added.ics).toContain(`DUE;VALUE=DATE:${todayStamp()}`)
+  expect(added.toasts).toEqual([])
+})
+
+Deno.test(`a task added from the sidebar that Today does not show is announced`, async () => {
+  const added = await addFromSidebar(`/`, `Milk in 3 days`)
+  expect(added.ics).toContain(`SUMMARY:Milk`)
+  expect(added.toasts).toEqual([`Added to Daily`])
+})
+
+Deno.test(`outside Today the sidebar names the list, and says where an unseen task went`, async () => {
+  const added = await addFromSidebar(`/upcoming`, `Milk`)
+  expect(added.hint).toBe(`Added to Daily`)
+  expect(added.ics).not.toContain(`DUE`)
+  expect(added.toasts).toEqual([`Added to Daily`])
+})
+
+Deno.test(`a task the screen on show will list raises no toast`, async () => {
+  expect((await addFromSidebar(`/upcoming`, `Milk tomorrow`)).toasts).toEqual([])
+  expect((await addFromSidebar(`/lists/errands`, `Milk`)).toasts).toEqual([])
 })
