@@ -4,7 +4,9 @@ import { expect } from "@std/expect"
 import { memoryLocation } from "wouter-preact/memory-location"
 import { Route, Router } from "wouter-preact"
 import { onPage } from "./on-page.test.tsx"
-import { withApp } from "../state/testing.ts"
+import { type FakeServer, withApp } from "../state/testing.ts"
+import { toasts } from "../state/toasts.ts"
+import { CALDAV_PATHS } from "@api/caldav.ts"
 import { refresh } from "../state/sync.ts"
 import { LIST_HREF, task as fixture } from "@tasks/fixtures/tasksorg.ts"
 import { ROUTES } from "../routes.ts"
@@ -101,5 +103,56 @@ Deno.test(`a row's Delete asks first only when subtasks go with the task, and sa
         expect(server.objects.has(`${LIST_HREF}l.ics`)).toBe(false)
       },
     )
+  })
+})
+
+/** Renames "Milk" in its row, while a sync delivers another device's title to the open field. */
+async function renameDuringSync(
+  typed: string | null,
+  check: (server: FakeServer) => void,
+): Promise<void> {
+  await withApp(async (server) => {
+    toasts.clear()
+    const href = `${LIST_HREF}m.ics`
+    server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
+    server.seed(href, LIST_HREF, fixture(`m`, `Milk`))
+    await refresh()
+    const { hook } = memoryLocation({ path: `/lists/errands` })
+    await onPage(
+      <Router hook={hook}>
+        <Route path={ROUTES.list}>
+          <ListView />
+        </Route>
+      </Router>,
+      async ({ root, window }) => {
+        const settle = () => new Promise((resolve) => setTimeout(resolve, 100))
+        await settle()
+        root.querySelector<HTMLButtonElement>(`[data-e2e="task-open"]`)!.click()
+        await settle()
+        const field = root.querySelector<HTMLInputElement>(`[data-e2e="task-rename"]`)!
+        server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c2` }]
+        server.seed(href, LIST_HREF, fixture(`m`, `Oat milk`))
+        await refresh()
+        await settle()
+        if (typed !== null) field.value = typed
+        field.dispatchEvent(new window.FocusEvent(`blur`) as unknown as Event)
+        await settle()
+        check(server)
+      },
+    )
+  })
+}
+
+Deno.test(`a title another device changed while the field was open is not overwritten silently`, async () => {
+  await renameDuringSync(`Mine`, (server) => {
+    expect(server.objects.get(`${LIST_HREF}m.ics`)!.ics).toContain(`SUMMARY:Oat milk`)
+    expect(toasts.list.value.at(-1)?.action?.label).toBe(`Keep my title`)
+  })
+})
+
+Deno.test(`a title field left untouched writes nothing, even when the title changed elsewhere`, async () => {
+  await renameDuringSync(null, (server) => {
+    expect(server.count(`PUT`, CALDAV_PATHS.object)).toBe(0)
+    expect(toasts.list.value).toEqual([])
   })
 })

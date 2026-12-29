@@ -81,9 +81,10 @@ const FLAG: Record<PriorityBand, { label: string; class: string } | undefined> =
  * shows and hides them), list, priority flag, tags as chips, repeat and reminder marks and the due
  * date. Subtasks are indented under their parent with no line between them.
  *
- * The check is a real checkbox named "Complete <title>". The title is a button that opens the
- * task; its hit area stretches over the whole row, under the check and the expander. Right Arrow
- * on the row opens its subtasks and Left Arrow closes them, as in a tree.
+ * The check is a real checkbox named "Complete <title>". The title is a button that renames the
+ * task in place when `onRename` is given; otherwise it opens the task, and its hit area stretches
+ * over the whole row. Right Arrow on the row opens its subtasks and Left Arrow closes them, as in
+ * a tree.
  */
 export function TaskRow(props: TaskRowProps): JSX.Element {
   const { task, zone, now, depth = 0, list, subtaskCount = 0, expanded = false } = props
@@ -97,7 +98,8 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
   const expandable = subtaskCount > 0
   const sub = depth > 0
   const quiet = sub || props.plain
-  const [renaming, setRenaming] = useState(false)
+  // The task as it was when the rename field opened: a sync may change `task` while it is open.
+  const [renaming, setRenaming] = useState<Task | null>(null)
   const [adding, setAdding] = useState(false)
   const newLine = useRef<HTMLInputElement>(null)
   useEffect(() => {
@@ -114,9 +116,9 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
   const finishRename = (value: string | null, next = false) => {
     if (finished.current) return
     finished.current = true
-    setRenaming(false)
+    setRenaming(null)
     const title = value?.trim()
-    if (title && title !== task.title) props.onRename?.(task, title)
+    if (renaming && title && title !== renaming.title) props.onRename?.(renaming, title)
     if (next && props.onAddSibling) setAdding(true)
   }
   /** Creates the task typed on the new line; `keepOpen` leaves an empty line for the next one. */
@@ -176,7 +178,7 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
               class={`-ms-2 w-full rounded-md border border-accent bg-surface px-2 outline-none ${
                 quiet ? `text-sm` : `text-[15px]`
               }`}
-              defaultValue={task.title}
+              defaultValue={renaming.title}
               aria-label={`Rename ${task.title}`}
               onKeyDown={(event) => {
                 if (event.key === `Enter`) {
@@ -197,7 +199,7 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
               class={`block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ring)] ${
                 props.onRename ? `cursor-text` : `after:absolute after:inset-0 after:content-['']`
               } ${quiet ? `text-sm` : `text-[15px]`}`}
-              onClick={() => props.onRename ? setRenaming(true) : props.onOpen(task)}
+              onClick={() => props.onRename ? setRenaming(task) : props.onOpen(task)}
               data-e2e="task-open"
             >
               <span class={`break-words ${open ? `` : `text-muted line-through`}`}>
