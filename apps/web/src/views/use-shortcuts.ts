@@ -9,14 +9,14 @@ const NEW_TASK = `[data-e2e="quick-add-input"], [data-e2e="new-task-title"]`
 const SEARCH = `[data-e2e="search-input"]`
 
 /**
- * The first field on screen, trying the selectors in the order written, or the first that exists:
- * a field can be in the page but hidden at this size.
+ * The first field on screen, trying the selectors in the order written. A field can be in the page
+ * but hidden at this size, and that one does not count.
  */
 function shown(selector: string): HTMLElement | undefined {
   const all = selector.split(`, `).flatMap((one) => [
     ...document.querySelectorAll<HTMLElement>(one),
   ])
-  return all.find((el) => el.offsetParent !== null) ?? all[0]
+  return all.find((el) => el.offsetParent !== null)
 }
 
 /** Stops the watcher `focusWhenThere` left waiting, if there is one. */
@@ -86,7 +86,7 @@ export function useShortcuts(navigate: (to: string) => void): void {
       if (event.repeat && id !== ShortcutId.NextTask && id !== ShortcutId.PreviousTask) return
       switch (id) {
         case ShortcutId.NewTask:
-          if (document.querySelector(NEW_TASK)) focusWhenThere(NEW_TASK)
+          if (shown(NEW_TASK)) focusWhenThere(NEW_TASK)
           else {
             const pressedOn = document.activeElement
             leaveGuard.navigate(() => {
