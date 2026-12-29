@@ -197,7 +197,7 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
       />
       {/* A phone: title and controls on one line, details under them. */}
       <div class="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 md:flex md:flex-wrap md:gap-x-2">
-        <div class={`min-w-0 md:min-w-40 md:flex-1 ${quiet ? `py-1` : `py-2`}`}>
+        <div class={`min-w-0 md:min-w-[min(10rem,100%)] md:flex-1 ${quiet ? `py-1` : `py-2`}`}>
           {renaming
             ? (
               <input
