@@ -7,10 +7,16 @@ import { TaskStatus } from "@spy4x/time/ical-tasks-model"
 import { getOutbox } from "../state/outbox.ts"
 import { refresh } from "../state/sync.ts"
 import { tasks } from "../state/tasks.ts"
-import { setBrowserOnline, withApp } from "../state/testing.ts"
+import { error, setBrowserOnline, withApp } from "../state/testing.ts"
 import type { FakeServer } from "../state/testing.ts"
 import { toasts } from "../state/toasts.ts"
-import { completeWithUndo, deleteWithUndo, moveUnder, reorderInList } from "./task-actions.ts"
+import {
+  completeWithUndo,
+  deleteWithUndo,
+  moveUnder,
+  renameTask,
+  reorderInList,
+} from "./task-actions.ts"
 
 const HREF = `${LIST_HREF}one.ics`
 
@@ -364,5 +370,218 @@ Deno.test(`taking a subtask out to the top level writes both its parent and its 
     expect(server.objects.get(`${LIST_HREF}c.ics`)!.ics).not.toContain(`RELATED-TO`)
     expect(serverOrder(server)).toEqual([`Alpha`, `Charlie`, `Bravo`])
     expect(lastToast().body).toBe(`Moved "Charlie" out to the top level`)
+  })
+})
+
+/** Seeds tasks `[uid, title, extra lines]` in the one list and returns a finder by title. */
+async function seedList(server: FakeServer, rows: [string, string, string[]?][]) {
+  toasts.clear()
+  server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
+  for (const [uid, title, lines] of rows) {
+    server.seed(`${LIST_HREF}${uid}.ics`, LIST_HREF, fixture(uid, title, lines))
+  }
+  await refresh()
+  return (title: string) => tasks.value.find((task) => task.title === title)!
+}
+
+const at = (uid: string) => `${LIST_HREF}${uid}.ics`
+
+/** Changes a task "from the phone": the server's text gains `lines`, under a new etag. */
+function phone(server: FakeServer, uid: string, title: string, lines: string[]) {
+  server.seed(at(uid), LIST_HREF, fixture(uid, title, lines))
+  // A new marker, so a refresh reads the list again.
+  server.calendarList[0].changeMarker += `+`
+}
+
+const serverText = (server: FakeServer) =>
+  new Map([...server.objects].map(([href, object]) => [href, object.ics]))
+
+Deno.test(`a move does not overwrite the parent another device gave the task meanwhile`, async () => {
+  await withApp(async (server) => {
+    const find = await seedList(server, [[`1`, `Milk`], [`2`, `Groceries`], [`3`, `Errand`]])
+    const milk = find(`Milk`)
+    phone(server, `1`, `Milk`, [`RELATED-TO:3`])
+    const theirs = server.objects.get(at(`1`))!.ics
+
+    await moveUnder(LIST_HREF, milk, find(`Groceries`), [], 0, `UTC`)
+
+    expect(server.objects.get(at(`1`))!.ics).toBe(theirs)
+    expect(tasks.value.find((task) => task.uid === `1`)!.parentUid).toBe(`3`)
+    expect(toasts.list.value.map((toast) => toast.body)).toEqual([
+      `This task was moved elsewhere. Your move was not saved.`,
+    ])
+  })
+})
+
+Deno.test(`Undo of a move leaves a later move from another device alone`, async () => {
+  await withApp(async (server) => {
+    const find = await seedList(server, [[`1`, `Milk`], [`2`, `Groceries`], [`3`, `Errand`]])
+    await moveUnder(LIST_HREF, find(`Milk`), find(`Groceries`), [], 0, `UTC`)
+    const toast = lastToast()
+    phone(server, `1`, `Milk`, [`RELATED-TO:3`])
+    await refresh()
+    const theirs = serverText(server)
+
+    await toast.action!.onAction()
+
+    expect(serverText(server)).toEqual(theirs)
+    expect(lastToast().body).toContain(`moved elsewhere`)
+  })
+})
+
+Deno.test(`Undo of a move never makes two tasks each other's subtask`, async () => {
+  await withApp(async (server) => {
+    const find = await seedList(server, [[`p`, `Parent`], [`a`, `Alpha`, [`RELATED-TO:p`]]])
+    await moveUnder(LIST_HREF, find(`Alpha`), undefined, [find(`Parent`)], 1, `UTC`)
+    const toast = lastToast()
+    phone(server, `p`, `Parent`, [`RELATED-TO:a`])
+    await refresh()
+
+    await toast.action!.onAction()
+
+    expect(server.objects.get(at(`a`))!.ics).not.toContain(`RELATED-TO`)
+    expect(lastToast().body).toBe(`Could not move back: "Parent" is now one of its subtasks.`)
+  })
+})
+
+Deno.test(`Undo of a move acts on the list it was made in, not on a task with the same UID`, async () => {
+  await withApp(async (server) => {
+    toasts.clear()
+    const other = `/cal/other/`
+    server.calendarList = [
+      { href: other, displayName: `Copy`, changeMarker: `c1` },
+      { href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` },
+    ]
+    server.seed(`${other}1.ics`, other, fixture(`1`, `Milk`))
+    server.seed(at(`1`), LIST_HREF, fixture(`1`, `Milk`))
+    server.seed(at(`2`), LIST_HREF, fixture(`2`, `Groceries`))
+    await refresh()
+    const here = (uid: string) =>
+      tasks.value.find((task) => task.uid === uid && task.listHref === LIST_HREF)!
+
+    await moveUnder(LIST_HREF, here(`1`), here(`2`), [], 0, `UTC`)
+    await lastToast().action!.onAction()
+
+    expect(server.objects.get(at(`1`))!.ics).not.toContain(`RELATED-TO`)
+    expect(lastToast().body).toBe(`Moved back`)
+  })
+})
+
+/** Alpha (10) with Charlie (12) under it, and Bravo (11). */
+const nested: [string, string, string[]][] = [
+  [`a`, `Alpha`, [`X-APPLE-SORT-ORDER:10`]],
+  [`b`, `Bravo`, [`X-APPLE-SORT-ORDER:11`]],
+  [`c`, `Charlie`, [`X-APPLE-SORT-ORDER:12`, `RELATED-TO:a`]],
+]
+
+Deno.test(`Undo of a move puts the task back in its old place in the order`, async () => {
+  await withApp(async (server) => {
+    const find = await seedList(server, nested)
+    const orders = () =>
+      [`a`, `b`, `c`].map((uid) =>
+        /X-APPLE-SORT-ORDER:(-?\d+)/.exec(server.objects.get(at(uid))!.ics)![1]
+      )
+
+    await moveUnder(LIST_HREF, find(`Charlie`), undefined, [find(`Alpha`), find(`Bravo`)], 1, `UTC`)
+    expect(orders()).not.toEqual([`10`, `11`, `12`])
+    await lastToast().action!.onAction()
+
+    expect(orders()).toEqual([`10`, `11`, `12`])
+    expect(server.objects.get(at(`c`))!.ics).toContain(`RELATED-TO`)
+  })
+})
+
+Deno.test(`a move whose new place cannot be saved says so instead of plain success`, async () => {
+  await withApp(async (server) => {
+    const find = await seedList(server, nested)
+    let puts = 0
+    // The first write is the new parent; the list turns read-only before the position is written.
+    server.beforePut = () => {
+      if (++puts === 2) server.readOnly.add(LIST_HREF)
+    }
+
+    await moveUnder(LIST_HREF, find(`Charlie`), undefined, [find(`Alpha`), find(`Bravo`)], 1, `UTC`)
+
+    expect(toasts.list.value.map((toast) => toast.body)).toEqual([
+      `Moved "Charlie" out to the top level, but the new order was not saved: ` +
+      `Message for caldav_forbidden`,
+    ])
+    expect(lastToast().action?.label).toBe(`Undo`)
+  })
+})
+
+Deno.test(`a task cannot go under its own subtask hidden behind a completed one`, async () => {
+  await withApp(async (server) => {
+    toasts.clear()
+    server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
+    server.seed(at(`p`), LIST_HREF, fixture(`p`, `Parent`))
+    server.seed(
+      at(`d`),
+      LIST_HREF,
+      fixture(`d`, `Done`, [`RELATED-TO:p`, `STATUS:COMPLETED`, `COMPLETED:20261001T100000Z`]),
+      true,
+    )
+    server.seed(at(`g`), LIST_HREF, fixture(`g`, `Grandchild`, [`RELATED-TO:d`]))
+    await refresh()
+    const find = (title: string) => tasks.value.find((task) => task.title === title)!
+
+    await moveUnder(LIST_HREF, find(`Parent`), find(`Grandchild`), [], 0, `UTC`)
+
+    expect(server.objects.get(at(`p`))!.ics).not.toContain(`RELATED-TO`)
+    expect(lastToast().body).toContain(`own subtasks`)
+  })
+})
+
+Deno.test(`a move made offline is queued and reaches the server once back online`, async () => {
+  await withApp(async (server) => {
+    const find = await seedList(server, [[`1`, `Milk`], [`2`, `Groceries`]])
+    setBrowserOnline(false)
+
+    await moveUnder(LIST_HREF, find(`Milk`), find(`Groceries`), [], 0, `UTC`)
+    expect(tasks.value.find((task) => task.uid === `1`)!.parentUid).toBe(`2`)
+    expect(server.count(`PUT`, CALDAV_PATHS.object)).toBe(0)
+
+    setBrowserOnline(true)
+    await getOutbox().flush()
+    expect(server.objects.get(at(`1`))!.ics).toContain(`RELATED-TO`)
+  })
+})
+
+Deno.test(`a rename that meets another device's title keeps what was typed and can save it`, async () => {
+  await withApp(async (server) => {
+    const task = await start(server)
+    server.seed(HREF, LIST_HREF, task.ics.replace(`SUMMARY:Buy milk`, `SUMMARY:Their title`))
+
+    await renameTask(task, `My title`)
+
+    const toast = lastToast()
+    expect(toast.body).toBe(
+      `This task was renamed "Their title" elsewhere. Your title "My title" is not saved.`,
+    )
+    expect(toast.duration).toBe(0)
+    expect(toast.action?.label).toBe(`Keep my title`)
+
+    await toast.action!.onAction()
+
+    expect(server.objects.get(HREF)!.ics).toContain(`SUMMARY:My title`)
+    expect(server.objects.get(HREF)!.ics).toContain(`X-VENDOR:keep me`)
+  })
+})
+
+Deno.test(`Undo of a delete restores every task it can and names the one it could not`, async () => {
+  await withApp(async (server) => {
+    const parent = await startFamily(server)
+    await deleteWithUndo(parent)
+    const undoToast = lastToast()
+    // The parent is created first: its create is the one refused.
+    server.next = error(400, `bad_request`)
+
+    await undoToast.action!.onAction()
+
+    expect([...server.objects.keys()].toSorted()).toEqual([href(`a`), href(`d`)])
+    expect(lastToast().body).toBe(
+      `Restored 2 of 3 tasks. Could not restore "Parent": Message for bad_request`,
+    )
+    expect(lastToast().duration).toBe(0)
   })
 })
