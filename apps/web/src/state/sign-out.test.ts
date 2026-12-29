@@ -15,6 +15,8 @@ import {
   useOutboxStore,
 } from "./outbox.ts"
 import { pendingEntries } from "./pending.ts"
+import { pageBeforeSearch, pageBeforeTask, rememberPage } from "./return-page.ts"
+import { PATHS } from "@ui/frame.tsx"
 import { loadSession, SessionStatus, sessionStatus, SIGNED_IN_HINT_KEY } from "./session.ts"
 import { clearCache, type DeviceWorker } from "./device.ts"
 import { CLEAR_FAILED, signOutOfDevice, unsentChanges, watchSignOutElsewhere } from "./sign-out.ts"
@@ -621,5 +623,16 @@ Deno.test(`signing in again in this tab before its refresh ends keeps what the n
     } finally {
       stop()
     }
+  })
+})
+
+Deno.test(`signing out forgets the pages to return to`, async () => {
+  await withDevice(async () => {
+    rememberPage(`/lists/private?tags=health`)
+
+    await signOutOfDevice()
+
+    expect(pageBeforeTask()).toBeNull()
+    expect(pageBeforeSearch()).toBe(PATHS.today)
   })
 })

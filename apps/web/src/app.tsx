@@ -17,6 +17,7 @@ import { calendarsLoaded } from "./state/calendars.ts"
 import { notice } from "./state/connection.ts"
 import { startSync } from "./state/sync.ts"
 import { startPush } from "./state/push.ts"
+import { rememberPage } from "./state/return-page.ts"
 import { watchSignOutElsewhere } from "./state/sign-out.ts"
 import { taskLists } from "./state/task-lists.ts"
 import { tasks } from "./state/tasks.ts"
@@ -27,11 +28,11 @@ import { ListsView } from "./views/ListsView.tsx"
 import { ListView } from "./views/ListView.tsx"
 import { ListSettingsView } from "./views/ListSettingsView.tsx"
 import { NotFoundView } from "./views/NotFoundView.tsx"
-import { rememberPage, SearchView } from "./views/SearchView.tsx"
+import { SearchView } from "./views/SearchView.tsx"
 import { SettingsView } from "./views/SettingsView.tsx"
 import { SignInAgainView } from "./views/SignInAgainView.tsx"
 import { SignInView } from "./views/SignInView.tsx"
-import { rememberPageBeforeTask, TaskEditorView } from "./views/TaskEditorView.tsx"
+import { TaskEditorView } from "./views/TaskEditorView.tsx"
 import { TodayView } from "./views/TodayView.tsx"
 import { SidebarView } from "./views/SidebarView.tsx"
 import { UpcomingView } from "./views/UpcomingView.tsx"
@@ -110,11 +111,9 @@ function SignedInApp() {
   useEffect(() => () => void (document.title = APP_TITLE), [])
   const guarded = useCallback((to: string) => leaveGuard.navigate(() => navigate(to)), [navigate])
   useShortcuts(navigate)
-  useEffect(() => {
-    const page = `${location}${globalThis.location.search}`
-    rememberPage(page)
-    rememberPageBeforeTask(page)
-  }, [location])
+  // A filter changes only the query, so the page is noted again when that does.
+  const search = useSearch()
+  useEffect(() => rememberPage(`${location}${globalThis.location.search}`), [location, search])
   useRouteAnnouncer({
     path: location,
     // `/` opens Search with the cursor in its field and `n` opens Today with it in the quick add:

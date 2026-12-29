@@ -16,7 +16,8 @@ import { error, setBrowserOnline, withApp } from "../state/testing.ts"
 import { toasts } from "../state/toasts.ts"
 import type { FakeServer } from "../state/testing.ts"
 import { listPath, ROUTES, taskPath } from "../routes.ts"
-import { rememberPageBeforeTask, TaskEditorView } from "./TaskEditorView.tsx"
+import { TaskEditorView } from "./TaskEditorView.tsx"
+import { rememberPage } from "../state/return-page.ts"
 
 const HREF = `${LIST_HREF}one.ics`
 
@@ -472,8 +473,8 @@ Deno.test(`Save returns to the page the editor was opened from, not to the task'
   await withApp(async (server) => {
     await start(server)
     const before = `/lists/daily?sort=manual`
-    rememberPageBeforeTask(before)
-    rememberPageBeforeTask(taskPath({ uid: `1` }))
+    rememberPage(before)
+    rememberPage(taskPath({ uid: `1` }))
     const memory = memoryLocation({ path: taskPath({ uid: `1` }), record: true })
     await onPage(
       <Router hook={memory.hook}>

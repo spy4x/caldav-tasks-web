@@ -4,6 +4,7 @@ import { clearCache, type DeviceWorker, dropBrowserPush, pageWorker } from "./de
 import { clearOutbox, getOutbox, loadOutbox } from "./outbox.ts"
 import { pendingEntries } from "./pending.ts"
 import { push, removePushSubscription, savePushSubscription } from "./push.ts"
+import { forgetPages } from "./return-page.ts"
 import {
   SessionStatus,
   sessionStatus,
@@ -47,6 +48,7 @@ function emptyScreens(): void {
   calendarsLoaded.value = false
   serverTasks.value = []
   lastSyncedAt.value = null
+  forgetPages()
 }
 
 /**
