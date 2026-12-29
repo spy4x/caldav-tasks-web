@@ -2,20 +2,22 @@ import { useSignal } from "@preact/signals"
 import { parseQuickAdd } from "@spy4x/platform"
 import { IcalDateKind } from "@spy4x/time/ical"
 import { isOpen, type Task } from "@spy4x/time/ical-tasks-model"
-import { todayView } from "@spy4x/platform/universal/ical-tasks-view"
+import { todayView, upcomingView } from "@spy4x/platform/universal/ical-tasks-view"
 import { PATHS } from "@ui/frame.tsx"
+import { todayAddHint } from "@ui/today-screen.tsx"
 import { type NewTaskInput, Sidebar, type SidebarLink } from "@ui/sidebar.tsx"
 import { findListBySlug, listPath, ROUTES } from "../routes.ts"
 import { taskLists } from "../state/task-lists.ts"
-import { addTask } from "../state/task-writes.ts"
-import { tasks, WriteKind } from "../state/tasks.ts"
+import { calendarsLoaded } from "../state/calendars.ts"
+import { tasks } from "../state/tasks.ts"
 import { toasts } from "../state/toasts.ts"
 import { browserZone } from "./clock.ts"
-import { namedParent, newTaskFromQuickAdd, onlyParentAdded } from "./use-quick-add.ts"
+import { createQuickTask, newTaskFromQuickAdd, quickAddTarget } from "./use-quick-add.ts"
 
 /**
  * The sidebar, wired: a new task goes into the list on screen, or the first list anywhere
- * else. Its text is read like the quick add's (a date, `!high`, `#tag`), and it can be nested
+ * else; on Today it is due today unless dated, and a toast says where it went when the screen
+ * does not list it. Its text is read like the quick add's (a date, `!high`, `#tag`), and it can be nested
  * under one of that list's open top-level tasks, which is created first when named but missing.
  */
 export function SidebarView(
@@ -54,13 +56,25 @@ export function SidebarView(
     })),
   ]
 
+  const onToday = currentPath === PATHS.today
+
+  /** Whether the screen lists `task`, which is in the sidebar's target list. */
+  const onShow = (task: Task, now: Date) => {
+    if (onScreen) return true
+    if (currentPath === PATHS.upcoming) return upcomingView([task], now, zone).length > 0
+    const view = todayView([task], now, zone)
+    return onToday && view.overdue.length + view.today.length > 0
+  }
+
   async function add(input: NewTaskInput): Promise<boolean> {
-    if (!target) {
-      toasts.error({ title: ``, body: `There is no list to add the task to yet.` })
+    const to = quickAddTarget(lists, calendarsLoaded.value, target?.href)
+    if (`error` in to) {
+      toasts.error({ title: ``, body: to.error })
       return false
     }
     const now = new Date()
     const read = newTaskFromQuickAdd(parseQuickAdd(input.text, { now, timeZone: zone }), {
+      dueToday: onToday,
       now,
       zone,
     })
@@ -73,26 +87,14 @@ export function SidebarView(
     }
     busy.value = true
     try {
-      let parent: Task | undefined = parents.find((p) => p.uid === input.parentUid)
-      let made: Task | undefined
-      if (!parent && input.parentTitle) {
-        const found = await namedParent(target.href, input.parentTitle)
-        if (`error` in found) {
-          toasts.error({ title: ``, body: found.error })
-          return false
-        }
-        parent = found.parent
-        if (found.made) made = found.parent
+      const made = await createQuickTask(to.listHref, fields, {
+        parent: parents.find((p) => p.uid === input.parentUid),
+        title: input.parentTitle,
+      })
+      if (made && !onShow(made, now)) {
+        toasts.success({ title: ``, body: `Added to ${target!.name}` })
       }
-      const result = await addTask(fields, { listHref: target.href, parent })
-      if (result.kind === WriteKind.Failed) {
-        const body = made
-          ? onlyParentAdded(made.title, fields.title, result.message)
-          : result.message
-        toasts.error({ title: ``, body })
-        return false
-      }
-      return true
+      return made !== undefined
     } finally {
       busy.value = false
     }
@@ -107,6 +109,8 @@ export function SidebarView(
       parents={parents}
       zone={zone}
       busy={busy.value}
+      destination={target &&
+        ((hasDue) => onToday ? todayAddHint(hasDue) : `Added to ${target.name}`)}
       onAdd={add}
       navigate={navigate}
       compact={compact}

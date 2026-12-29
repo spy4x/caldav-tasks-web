@@ -29,6 +29,10 @@ export interface TodayScreenProps {
   quickAddBusy?: boolean
 }
 
+/** Where Today's new task goes, with the day it gets when it names none. */
+export const todayAddHint = (hasDue: boolean): string =>
+  hasDue ? `Added to your default list` : `Added to your default list, due today`
+
 /**
  * The home screen: overdue tasks above today's, across all lists, each row naming its list. The
  * overdue group can be folded away. Quick add creates a task due today.
@@ -62,8 +66,7 @@ export function TodayScreen(props: TodayScreenProps): JSX.Element {
           label="New task"
           placeholder="Add a task"
           labels={{ submit: "Add task", noTitle: "Add a title to create the task" }}
-          hint={(parsed) =>
-            parsed.due ? `Added to your default list` : `Added to your default list, due today`}
+          hint={(parsed) => todayAddHint(parsed.due !== undefined)}
         />
       }
     >

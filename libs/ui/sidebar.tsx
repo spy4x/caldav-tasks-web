@@ -46,6 +46,8 @@ export interface SidebarProps {
   /** The viewer's IANA zone, for reading dates written in the task ("Plan Friday"). */
   zone: string
   busy?: boolean
+  /** Says where the new task goes, given whether it has a date. Shown under the form. */
+  destination?: (hasDue: boolean) => string
   /** Creates the task. Resolves `true` when it was created, so the form clears. */
   onAdd: (input: NewTaskInput) => Promise<boolean>
   navigate?: (path: string) => void
@@ -325,6 +327,11 @@ export function Sidebar(props: SidebarProps): JSX.Element {
         </span>
       )}
       {error && <span class="text-xs text-danger">{error}</span>}
+      {props.destination && (
+        <span class="text-xs text-muted" data-e2e="new-task-destination">
+          {props.destination(Boolean(due || parsed?.due))}
+        </span>
+      )}
     </>
   )
 
