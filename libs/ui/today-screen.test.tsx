@@ -2,6 +2,7 @@
 import { expect } from "@std/expect"
 import { renderToString } from "preact-render-to-string"
 import { focused, mount, must, texts } from "./mount.test.tsx"
+import { NEW_TASK_EXAMPLE } from "./sidebar.tsx"
 import { dateOnly, dateTime, makeTask } from "./task-fixtures.ts"
 import { TodayScreen, type TodayScreenProps } from "./today-screen.tsx"
 import type { TaskList } from "@spy4x/time/ical-tasks-model"
@@ -127,7 +128,7 @@ Deno.test("quick add on Today carries the app's wording, not the library's", asy
   await mount(<TodayScreen {...props()} />, async ({ root, window, act }) => {
     const input = must<HTMLInputElement>(root, `[data-e2e="quick-add-input"]`)
     expect(input.getAttribute(`aria-label`)).toBe(`New task`)
-    expect(input.placeholder).toBe(`Add a task`)
+    expect(input.placeholder).toBe(NEW_TASK_EXAMPLE)
     expect(must(root, `[data-e2e="quick-add-submit"]`).textContent).toBe(`Add task`)
     input.value = `#work !high`
     await act(() => must<HTMLFormElement>(root, `[data-e2e="quick-add"]`).requestSubmit())

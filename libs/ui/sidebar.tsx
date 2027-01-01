@@ -66,6 +66,12 @@ const CONTROL =
   `h-9 w-full rounded-lg border border-subtle bg-surface text-sm text-foreground hover:border-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ring)]`
 
 /**
+ * Every New task field's placeholder: title, date, time, priority, tag and main task, as the quick
+ * add reads them. It knows full day names only (`Friday`, not `Fri`).
+ */
+export const NEW_TASK_EXAMPLE = `Milk Friday 6pm !high #shop / Groceries`
+
+/**
  * Splits `Milk / Buy groceries` at its last ` /` into the task and the main task it goes under.
  * A slash with no space before it (`A/B testing`) is part of the title.
  */
@@ -273,7 +279,7 @@ export function Sidebar(props: SidebarProps): JSX.Element {
           class={`${CONTROL} block resize-none pe-3 text-[15px] leading-6 placeholder:text-placeholder ${
             props.compact ? `h-12 overflow-hidden ps-12 py-3` : `h-26 ps-12 py-2`
           }`}
-          placeholder={props.compact ? `Add a new task…` : `What do you need to do?`}
+          placeholder={NEW_TASK_EXAMPLE}
           aria-label={props.compact ? `New task` : undefined}
           value={title}
           aria-controls={menuOpen ? `new-task-parents` : undefined}

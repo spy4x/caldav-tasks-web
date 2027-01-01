@@ -12,6 +12,7 @@ import { browserZone } from "./clock.ts"
 import { parseQuickAdd, type QuickAddResult } from "@spy4x/platform"
 import { IcalDateKind } from "@spy4x/time/ical"
 import { floatingDue } from "@ui/due-label.ts"
+import { NEW_TASK_EXAMPLE, splitParent } from "@ui/sidebar.tsx"
 import { newTaskFromQuickAdd, quickAddTarget, useQuickAdd } from "./use-quick-add.ts"
 
 const ZONE = `Asia/Ho_Chi_Minh`
@@ -73,6 +74,17 @@ Deno.test(`a line with tag, time and priority becomes those fields, the time flo
     priority: 1,
   })
   expect(fields(`Call Anna tomorrow 3pm`).due).toEqual(floatingDue(`2026-10-11`, `15:00`))
+})
+
+Deno.test(`the New task placeholder is a line the quick add reads in full`, () => {
+  const { child, parent } = splitParent(NEW_TASK_EXAMPLE)
+  expect(parent).toBe(`Groceries`)
+  expect(fields(child)).toEqual({
+    title: `Milk`,
+    tags: [`shop`],
+    due: floatingDue(`2026-10-16`, `18:00`),
+    priority: 1,
+  })
 })
 
 Deno.test(`the three priority words map to 1, 5 and 9`, () => {

@@ -6,6 +6,7 @@ import { formatDateLong, isoDateInTz } from "@spy4x/time/tz"
 import type { Task, TaskList } from "@spy4x/time/ical-tasks-model"
 import type { QuickAddResult } from "@spy4x/platform"
 import { QuickAdd } from "@spy4x/preact-ui/quick-add"
+import { NEW_TASK_EXAMPLE } from "./sidebar.tsx"
 import { FocusKeeper } from "./task-focus.tsx"
 import { EmptyBody, GroupHeading, LoadingBody, ScreenLayout } from "./task-screen.tsx"
 import { flatNodes, TaskTree } from "./task-tree.tsx"
@@ -64,7 +65,7 @@ export function TodayScreen(props: TodayScreenProps): JSX.Element {
           zone={props.zone}
           busy={props.quickAddBusy}
           label="New task"
-          placeholder="Add a task"
+          placeholder={NEW_TASK_EXAMPLE}
           labels={{ submit: "Add task", noTitle: "Add a title to create the task" }}
           hint={(parsed) => todayAddHint(parsed.due !== undefined)}
         />

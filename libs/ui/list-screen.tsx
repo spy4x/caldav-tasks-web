@@ -13,6 +13,7 @@ import { buildTree, SortMode, sortTasks } from "@spy4x/platform/universal/ical-t
 import { PATHS } from "./frame.tsx"
 import type { QuickAddResult } from "@spy4x/platform"
 import { QuickAdd } from "@spy4x/preact-ui/quick-add"
+import { NEW_TASK_EXAMPLE } from "./sidebar.tsx"
 import { FocusKeeper } from "./task-focus.tsx"
 import { EmptyBody, LoadingBody } from "./task-screen.tsx"
 import { flatNodes, TaskTree } from "./task-tree.tsx"
@@ -289,7 +290,7 @@ export function ListScreen(props: ListScreenProps): JSX.Element {
           zone={props.zone}
           busy={props.quickAddBusy}
           label="New task"
-          placeholder="Add a new task…"
+          placeholder={NEW_TASK_EXAMPLE}
           labels={{ submit: "Add task", noTitle: "Add a title to create the task" }}
           hint={`Added to ${list.name}`}
         />
