@@ -3,6 +3,7 @@ import { expect } from "@std/expect"
 import { renderToString } from "preact-render-to-string"
 import { focused, mount, must, texts } from "./mount.test.tsx"
 import { CompletedRange, ListScreen, type ListScreenProps } from "./list-screen.tsx"
+import { NEW_TASK_EXAMPLE } from "./sidebar.tsx"
 import { dateOnly, FIXTURE_LIST_HREF, makeTask } from "./task-fixtures.ts"
 import { SortMode } from "@spy4x/platform/universal/ical-tasks-view"
 import { TaskStatus } from "@spy4x/time/ical-tasks-model"
@@ -234,7 +235,7 @@ Deno.test("quick add on a list carries the app's wording, not the library's", as
   await mount(<ListScreen {...props()} />, async ({ root, window, act }) => {
     const input = must<HTMLInputElement>(root, `[data-e2e="quick-add-input"]`)
     expect(input.getAttribute(`aria-label`)).toBe(`New task`)
-    expect(input.placeholder).toBe(`Add a new task…`)
+    expect(input.placeholder).toBe(NEW_TASK_EXAMPLE)
     expect(must(root, `[data-e2e="quick-add-submit"]`).textContent).toBe(`Add task`)
     input.value = `#work !high`
     await act(() => must<HTMLFormElement>(root, `[data-e2e="quick-add"]`).requestSubmit())
