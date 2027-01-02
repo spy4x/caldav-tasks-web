@@ -3,6 +3,7 @@ import "fake-indexeddb/auto"
 import { act } from "preact/test-utils"
 import { memoryLocation } from "wouter-preact/memory-location"
 import { Route, Router } from "wouter-preact"
+import { Toastr } from "@spy4x/preact-ui/toastr"
 import { onPage, until } from "./on-page.test.tsx"
 import { type FakeServer, withApp } from "../state/testing.ts"
 import { toasts } from "../state/toasts.ts"
@@ -71,8 +72,14 @@ test(`a list shows every finished task until a shorter period is chosen`, async 
   })
 })
 
+/** The toasts, which the app draws outside its pages. */
+function Toasts() {
+  return <Toastr toasts={toasts.list.value} onDismiss={toasts.remove} />
+}
+
 test(`a row's Delete asks first only when subtasks go with the task, and says how many`, async () => {
   await withApp(async (server) => {
+    toasts.clear()
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     server.seed(`${LIST_HREF}p.ics`, LIST_HREF, fixture(`p`, `Parent`))
     server.seed(`${LIST_HREF}c.ics`, LIST_HREF, fixture(`c`, `Child`, [`RELATED-TO:p`]))
@@ -84,6 +91,7 @@ test(`a row's Delete asks first only when subtasks go with the task, and says ho
         <Route path={ROUTES.list}>
           <ListView />
         </Route>
+        <Toasts />
       </Router>,
       async ({ root }) => {
         const press = (label: string) =>
@@ -101,6 +109,8 @@ test(`a row's Delete asks first only when subtasks go with the task, and says ho
         await until(() => !server.objects.has(`${LIST_HREF}l.ics`))
         // Only the leaf went: asking about the parent deleted nothing in the meantime.
         expect(server.objects.size).toBe(2)
+        // The focus moves to Undo a moment later, and the page must still be there when it does.
+        await until(() => document.activeElement?.matches(`[data-e2e="delete-undo"]`) === true)
       },
     )
   })
