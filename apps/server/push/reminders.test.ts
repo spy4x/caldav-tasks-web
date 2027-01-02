@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { CalDavErrorCode } from "@spy4x/caldav"
 import { COMPLETED, DUE_KINDS, task } from "@tasks/fixtures/tasksorg.ts"
 import { DAV, EVENTS, FakeCalDav, TASKS } from "../caldav/fake-caldav.test.ts"
@@ -47,7 +46,7 @@ async function reminders(tasks: Record<string, string>, startAt: string) {
   }
 }
 
-Deno.test("pushes a due reminder once, titled with the task and opening its editor", async () => {
+test("pushes a due reminder once, titled with the task and opening its editor", async () => {
   const { sender, tickAt, lines } = await reminders(
     { [`${TASKS}utc.ics`]: DUE_KINDS.utc },
     "2026-10-08T23:29:30Z",
@@ -68,7 +67,7 @@ Deno.test("pushes a due reminder once, titled with the task and opening its edit
   expect(lines).toEqual([])
 })
 
-Deno.test("reminds for a task due on a date at nine in the morning of the configured zone", async () => {
+test("reminds for a task due on a date at nine in the morning of the configured zone", async () => {
   const { sender, tickAt } = await reminders(
     { [`${TASKS}date.ics`]: DUE_KINDS.date },
     "2026-10-07T21:59:30Z",
@@ -82,7 +81,7 @@ Deno.test("reminds for a task due on a date at nine in the morning of the config
   expect(sender.sent.map((push) => push.message.title)).toEqual(["Due as a date"])
 })
 
-Deno.test("reads only open tasks in lists that can hold tasks, and never writes", async () => {
+test("reads only open tasks in lists that can hold tasks, and never writes", async () => {
   const { dav, sender, tickAt } = await reminders(
     {
       [`${TASKS}done.ics`]: COMPLETED,
@@ -100,7 +99,7 @@ Deno.test("reads only open tasks in lists that can hold tasks, and never writes"
   ])
 })
 
-Deno.test("opens the app, not the task, when the task's UID is too long for a push", async () => {
+test("opens the app, not the task, when the task's UID is too long for a push", async () => {
   const uid = "u".repeat(3500)
   const { sender, tickAt } = await reminders(
     { [`${TASKS}long.ics`]: task(uid, "Long UID", ["DUE:20261007T100000Z"]) },
@@ -112,7 +111,7 @@ Deno.test("opens the app, not the task, when the task's UID is too long for a pu
   ])
 })
 
-Deno.test("logs a CalDAV failure as one line with no task text, and sends when it recovers", async () => {
+test("logs a CalDAV failure as one line with no task text, and sends when it recovers", async () => {
   const { dav, sender, lines, tickAt } = await reminders(
     { [`${TASKS}utc.ics`]: DUE_KINDS.utc },
     "2026-10-08T23:29:30Z",
@@ -126,7 +125,7 @@ Deno.test("logs a CalDAV failure as one line with no task text, and sends when i
   expect(sender.sent.map((push) => push.message.title)).toEqual(["Due at a UTC time"])
 })
 
-Deno.test("a list that cannot be read is left out and logged as a count, and the other lists still remind", async () => {
+test("a list that cannot be read is left out and logged as a count, and the other lists still remind", async () => {
   const broken = `${DAV}/test-user/secret-list/`
   const { dav, sender, lines, tickAt } = await reminders(
     { [`${TASKS}utc.ics`]: DUE_KINDS.utc },
@@ -139,7 +138,7 @@ Deno.test("a list that cannot be read is left out and logged as a count, and the
   expect(lines).toEqual(["reminders: 1 of 2 task lists could not be read: Forbidden"])
 })
 
-Deno.test("a list that times out once delays the other lists' reminders by a tick and loses none", async () => {
+test("a list that times out once delays the other lists' reminders by a tick and loses none", async () => {
   const slow = `${DAV}/test-user/slow-list/`
   const { dav, sender, lines, tickAt } = await reminders(
     { [`${TASKS}utc.ics`]: DUE_KINDS.utc },
@@ -155,7 +154,7 @@ Deno.test("a list that times out once delays the other lists' reminders by a tic
   expect(sender.sent.map((push) => push.message.title)).toEqual(["Due at a UTC time"])
 })
 
-Deno.test("logs a push that every device refused as a count and a status only", async () => {
+test("logs a push that every device refused as a count and a status only", async () => {
   const { sender, lines, tickAt } = await reminders(
     { [`${TASKS}utc.ics`]: DUE_KINDS.utc },
     "2026-10-08T23:29:30Z",

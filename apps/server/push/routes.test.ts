@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { DEFAULT_MAX_PUSH_SUBSCRIPTIONS_PER_USER } from "@spy4x/integrations/push-file-store"
 import { AUTH_PATHS } from "@api/auth.ts"
 import { PUSH_MAX_REQUEST_BYTES, PUSH_PATHS, pushDeviceId } from "@api/push.ts"
@@ -44,7 +43,7 @@ const WRITES: [string, string][] = [
   ["POST", PUSH_PATHS.test],
 ]
 
-Deno.test("refuses every push route without a session, and saves and sends nothing", async () => {
+test("refuses every push route without a session, and saves and sends nothing", async () => {
   const { app, sender, endpoints } = await pushSetup()
   for (const [method, path] of [["GET", PUSH_PATHS.key], ...WRITES]) {
     const response = await app.request(path, {
@@ -63,7 +62,7 @@ Deno.test("refuses every push route without a session, and saves and sends nothi
   expect(sender.sent).toEqual([])
 })
 
-Deno.test("refuses a cross-site push write even with a session", async () => {
+test("refuses a cross-site push write even with a session", async () => {
   const { send, sender, endpoints } = await pushSetup()
   for (const [method, path] of WRITES) {
     const response = await send(path, {
@@ -78,14 +77,14 @@ Deno.test("refuses a cross-site push write even with a session", async () => {
   expect(sender.sent).toEqual([])
 })
 
-Deno.test("answers the public key when push is on", async () => {
+test("answers the public key when push is on", async () => {
   const { send } = await pushSetup()
   const response = await send(PUSH_PATHS.key)
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({ publicKey: PUBLIC_KEY })
 })
 
-Deno.test("answers a null key and has no other push route on a server with no push keys", async () => {
+test("answers a null key and has no other push route on a server with no push keys", async () => {
   const { send } = await setup()
   const key = await send(PUSH_PATHS.key)
   expect(key.status).toBe(200)
@@ -97,7 +96,7 @@ Deno.test("answers a null key and has no other push route on a server with no pu
   }
 })
 
-Deno.test("saves a subscription, and saving the same endpoint again keeps one entry", async () => {
+test("saves a subscription, and saving the same endpoint again keeps one entry", async () => {
   const { save, store, endpoints } = await pushSetup()
   expect((await save(ENDPOINT)).status).toBe(204)
   expect((await save(ENDPOINT)).status).toBe(204)
@@ -110,7 +109,7 @@ Deno.test("saves a subscription, and saving the same endpoint again keeps one en
   expect(await endpoints()).toEqual([ENDPOINT, "https://push.example.com/device-2"])
 })
 
-Deno.test("logs a save the data folder refused as the error's class name, with no path or endpoint", async () => {
+test("logs a save the data folder refused as the error's class name, with no path or endpoint", async () => {
   const { save, store } = await pushSetup()
   store.save = () => {
     const error = new Error(`open '/data/push.json' for ${ENDPOINT}`)
@@ -128,7 +127,7 @@ Deno.test("logs a save the data folder refused as the error's class name, with n
   expect(lines).toEqual(["push: PUT failed: PermissionDenied"])
 })
 
-Deno.test("refuses a subscription body that is not the library's subscribe request", async () => {
+test("refuses a subscription body that is not the library's subscribe request", async () => {
   const { send, endpoints } = await pushSetup()
   const good = await subscribeBody(ENDPOINT)
   const bodies: unknown[] = [
@@ -157,7 +156,7 @@ Deno.test("refuses a subscription body that is not the library's subscribe reque
   expect(await endpoints()).toEqual([])
 })
 
-Deno.test("refuses a device name that is not the hash of the endpoint", async () => {
+test("refuses a device name that is not the hash of the endpoint", async () => {
   const { send, endpoints } = await pushSetup()
   const body = { ...await subscribeBody(ENDPOINT), deviceId: await pushDeviceId(`${ENDPOINT}x`) }
   const response = await send(PUSH_PATHS.subscription, { method: "PUT", body })
@@ -166,7 +165,7 @@ Deno.test("refuses a device name that is not the hash of the endpoint", async ()
   expect(await endpoints()).toEqual([])
 })
 
-Deno.test("refuses a push request larger than the cap with 413", async () => {
+test("refuses a push request larger than the cap with 413", async () => {
   const { send, endpoints } = await pushSetup()
   const body = await subscribeBody(ENDPOINT)
   const raw = JSON.stringify(body) + " ".repeat(PUSH_MAX_REQUEST_BYTES)
@@ -176,7 +175,7 @@ Deno.test("refuses a push request larger than the cap with 413", async () => {
   expect(await endpoints()).toEqual([])
 })
 
-Deno.test("refuses an endpoint that is not https", async () => {
+test("refuses an endpoint that is not https", async () => {
   const { save, endpoints } = await pushSetup()
   for (const endpoint of ["http://8.8.8.8/push/1", "ftp://8.8.8.8/push/1", "8.8.8.8/push/1"]) {
     const response = await save(endpoint)
@@ -186,7 +185,7 @@ Deno.test("refuses an endpoint that is not https", async () => {
   expect(await endpoints()).toEqual([])
 })
 
-Deno.test("refuses an endpoint on a loopback, private or link-local address, or a name that resolves to one", async () => {
+test("refuses an endpoint on a loopback, private or link-local address, or a name that resolves to one", async () => {
   const { save, endpoints } = await pushSetup()
   const inside = [
     "https://127.0.0.1/push",
@@ -212,7 +211,7 @@ Deno.test("refuses an endpoint on a loopback, private or link-local address, or 
   expect(await endpoints()).toEqual([])
 })
 
-Deno.test("keeps the library's cap of 20 subscriptions, dropping the oldest", async () => {
+test("keeps the library's cap of 20 subscriptions, dropping the oldest", async () => {
   const { save, endpoints } = await pushSetup()
   for (let index = 0; index <= DEFAULT_MAX_PUSH_SUBSCRIPTIONS_PER_USER; index++) {
     expect((await save(`https://8.8.8.8/push/${index}`)).status).toBe(204)
@@ -223,7 +222,7 @@ Deno.test("keeps the library's cap of 20 subscriptions, dropping the oldest", as
   expect(kept).toContain("https://8.8.8.8/push/20")
 })
 
-Deno.test("removes the subscription of the named device and leaves the others", async () => {
+test("removes the subscription of the named device and leaves the others", async () => {
   const { save, send, endpoints } = await pushSetup()
   await save(ENDPOINT)
   await save("https://8.8.8.8/push/device-2")
@@ -235,7 +234,7 @@ Deno.test("removes the subscription of the named device and leaves the others", 
   expect(await endpoints()).toEqual(["https://8.8.8.8/push/device-2"])
 })
 
-Deno.test("removing a device that is not subscribed succeeds and removes nothing", async () => {
+test("removing a device that is not subscribed succeeds and removes nothing", async () => {
   const { save, send, endpoints } = await pushSetup()
   await save(ENDPOINT)
   const response = await send(PUSH_PATHS.subscription, {
@@ -252,14 +251,14 @@ Deno.test("removing a device that is not subscribed succeeds and removes nothing
   await bad.body?.cancel()
 })
 
-Deno.test("sends the test notification to the owner's devices", async () => {
+test("sends the test notification to the owner's devices", async () => {
   const { send, sender } = await pushSetup()
   const response = await send(PUSH_PATHS.test, { method: "POST" })
   expect(response.status).toBe(204)
   expect(sender.sent).toEqual([{ userId: OWNER, message: TEST_NOTIFICATION }])
 })
 
-Deno.test("refuses a second test notification within ten seconds with 429 and Retry-After, and sends nothing", async () => {
+test("refuses a second test notification within ten seconds with 429 and Retry-After, and sends nothing", async () => {
   let at = 1_000_000
   const { send, sender } = await pushSetup(() => at)
   expect((await send(PUSH_PATHS.test, { method: "POST" })).status).toBe(204)
@@ -274,7 +273,7 @@ Deno.test("refuses a second test notification within ten seconds with 429 and Re
   expect(sender.sent.length).toBe(1)
 })
 
-Deno.test("sends the test notification again once ten seconds have passed", async () => {
+test("sends the test notification again once ten seconds have passed", async () => {
   let at = 1_000_000
   const { send, sender } = await pushSetup(() => at)
   expect((await send(PUSH_PATHS.test, { method: "POST" })).status).toBe(204)
@@ -283,7 +282,7 @@ Deno.test("sends the test notification again once ten seconds have passed", asyn
   expect(sender.sent.length).toBe(2)
 })
 
-Deno.test("limits the test notification per session, so another session may still send one", async () => {
+test("limits the test notification per session, so another session may still send one", async () => {
   const at = 1_000_000
   const { app, send, sender } = await pushSetup(() => at)
   expect((await send(PUSH_PATHS.test, { method: "POST" })).status).toBe(204)
@@ -303,7 +302,7 @@ Deno.test("limits the test notification per session, so another session may stil
   expect(sender.sent.length).toBe(2)
 })
 
-Deno.test("says so when no device is subscribed for the test notification", async () => {
+test("says so when no device is subscribed for the test notification", async () => {
   const { send, sender } = await pushSetup()
   sender.result = { success: true, output: "", error: "", deliveries: [] }
   const response = await send(PUSH_PATHS.test, { method: "POST" })
@@ -311,7 +310,7 @@ Deno.test("says so when no device is subscribed for the test notification", asyn
   expect((await response.json()).code).toBe("push_failed")
 })
 
-Deno.test("answers 502 without the endpoint when no device got the test notification", async () => {
+test("answers 502 without the endpoint when no device got the test notification", async () => {
   const { send, sender } = await pushSetup()
   sender.result = {
     success: false,

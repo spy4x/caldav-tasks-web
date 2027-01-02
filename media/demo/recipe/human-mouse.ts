@@ -1,5 +1,5 @@
 // Drives the real Playwright mouse the way a person would, for a recorded demo. `playwright` is a
-// bare specifier: map it in the project (`deno add npm:playwright@<version>`, then `deno install`)
+// bare specifier: map it in the project (`bun add --dev playwright@<version>`)
 // so this file and the recipe share one copy of it.
 import type { Locator, Page } from "playwright"
 

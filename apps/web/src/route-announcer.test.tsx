@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { useEffect, useRef } from "preact/hooks"
 import { focused } from "@ui/mount.test.tsx"
 import { useRouteAnnouncer } from "@spy4x/preact-system/route-announcer"
@@ -30,7 +29,7 @@ function Site({ path }: { path: string }) {
   )
 }
 
-Deno.test(`a page change names the new page in the tab title and moves focus from the link to its heading`, async () => {
+test(`a page change names the new page in the tab title and moves focus from the link to its heading`, async () => {
   await onPage(<Site path="/" />, async ({ root, window, rerender }) => {
     expect(window.document.title).toBe(`/ · Tasks`)
     root.querySelector<HTMLElement>(`[data-e2e="nav"]`)?.focus()
@@ -40,7 +39,7 @@ Deno.test(`a page change names the new page in the tab title and moves focus fro
   })
 })
 
-Deno.test(`a page that opens with the focus in its own field keeps it there`, async () => {
+test(`a page that opens with the focus in its own field keeps it there`, async () => {
   await onPage(<Site path="/" />, async ({ root, window, rerender }) => {
     root.querySelector<HTMLElement>(`[data-e2e="nav"]`)?.focus()
     await rerender(<Site path="/search" />)

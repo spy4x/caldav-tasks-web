@@ -1,9 +1,8 @@
-/// <reference lib="deno.ns" />
 // A helper for the relay's tests, not a test file: an in-memory CalDAV account and a signed-in app.
 // It carries the `.test.ts` suffix so it stays out of the server's build like the tests it serves.
-import { expect } from "@std/expect"
+import { expect } from "vitest"
 import { fromFileUrl } from "@std/path"
-import type { Hono } from "hono"
+import type { Hono } from "@jsr/hono__hono"
 import {
   type CalDavCalendar,
   type CalDavClient,

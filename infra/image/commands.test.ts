@@ -1,9 +1,13 @@
-/// <reference lib="deno.ns" />
 /**
  * Runs the image's two setup commands the way `docker run` does: as executables, from a folder
  * that is not the repository, so a command that leans on the working directory fails here too.
  */
-import { expect } from "@std/expect"
+import { spawn } from "node:child_process"
+import { mkdtemp, readdir, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { expect, test } from "vitest"
 import { createPasswordHasher } from "@spy4x/server/sign-in"
 import { vapidPublicKey } from "@spy4x/integrations/push"
 import { vapidKeysFromText } from "../../apps/server/push/keys.ts"
@@ -12,7 +16,7 @@ const PEPPER = "test-pepper-test-pepper-test-pepper"
 const PASSWORD = "correct horse battery"
 
 interface Run {
-  code: number
+  code: number | null
   stdout: string
   stderr: string
   /** What the command left in its working folder. */
@@ -29,31 +33,26 @@ async function run(
   input?: string,
   env: Record<string, string> = { AUTH_PEPPER: PEPPER },
 ): Promise<Run> {
-  const cwd = await Deno.makeTempDir()
+  const cwd = await mkdtemp(join(tmpdir(), "caldav-tasks-"))
   try {
-    const child = new Deno.Command(new URL(command, import.meta.url).pathname, {
-      args,
+    const child = spawn(fileURLToPath(new URL(command, import.meta.url)), args, {
       cwd,
-      env,
-      stdin: input === undefined ? `null` : `piped`,
-      stdout: `piped`,
-      stderr: `piped`,
-    }).spawn()
-    if (input !== undefined) {
-      const writer = child.stdin.getWriter()
-      await writer.write(new TextEncoder().encode(input))
-      await writer.close()
-    }
-    const { code, stdout, stderr } = await child.output()
-    const files = await Array.fromAsync(Deno.readDir(cwd), (entry) => entry.name)
-    const text = new TextDecoder()
-    return { code, stdout: text.decode(stdout), stderr: text.decode(stderr), files }
+      env: { ...process.env, ...env },
+      stdio: [input === undefined ? `ignore` : `pipe`, `pipe`, `pipe`],
+    })
+    child.stdin?.end(input)
+    let stdout = ``
+    let stderr = ``
+    child.stdout!.setEncoding(`utf8`).on(`data`, (chunk) => stdout += chunk)
+    child.stderr!.setEncoding(`utf8`).on(`data`, (chunk) => stderr += chunk)
+    const code = await new Promise<number | null>((resolve) => child.on(`close`, resolve))
+    return { code, stdout, stderr, files: await readdir(cwd) }
   } finally {
-    await Deno.remove(cwd, { recursive: true })
+    await rm(cwd, { recursive: true })
   }
 }
 
-Deno.test(`hash-password prints a hash of the piped password and never the password`, async () => {
+test(`hash-password prints a hash of the piped password and never the password`, async () => {
   const result = await run(`./hash-password`, [], `${PASSWORD}\n`)
   expect(result.code).toBe(0)
   expect(result.files).toEqual([])
@@ -65,7 +64,7 @@ Deno.test(`hash-password prints a hash of the piped password and never the passw
   expect(`${result.stdout}${result.stderr}`).not.toContain(`horse`)
 })
 
-Deno.test(`hash-password refuses a password given as an argument without repeating it`, async () => {
+test(`hash-password refuses a password given as an argument without repeating it`, async () => {
   const result = await run(`./hash-password`, [PASSWORD])
   expect(result.code).toBe(2)
   expect(result.stdout).toBe(``)
@@ -73,7 +72,7 @@ Deno.test(`hash-password refuses a password given as an argument without repeati
   expect(result.stderr).not.toContain(`horse`)
 })
 
-Deno.test(`hash-password without AUTH_PEPPER says to set it in the environment`, async () => {
+test(`hash-password without AUTH_PEPPER says to set it in the environment`, async () => {
   // A Docker user has no .env file the command reads: the environment comes first.
   const result = await run(`./hash-password`, [], `${PASSWORD}\n`, { AUTH_PEPPER: `` })
   expect(result.code).toBe(1)
@@ -83,7 +82,7 @@ Deno.test(`hash-password without AUTH_PEPPER says to set it in the environment`,
   )
 })
 
-Deno.test(`vapid-keys prints the three lines the server reads back and writes nothing`, async () => {
+test(`vapid-keys prints the three lines the server reads back and writes nothing`, async () => {
   const result = await run(`./vapid-keys`, [`mailto:me@example.com`])
   expect(result.code).toBe(0)
   expect(result.files).toEqual([])
@@ -99,7 +98,7 @@ Deno.test(`vapid-keys prints the three lines the server reads back and writes no
   expect(await vapidPublicKey(keys)).toBe(value(0))
 })
 
-Deno.test(`vapid-keys refuses a missing contact`, async () => {
+test(`vapid-keys refuses a missing contact`, async () => {
   const result = await run(`./vapid-keys`, [])
   expect(result.code).toBe(1)
   expect(result.stdout).toBe(``)

@@ -1,4 +1,4 @@
-import { Hono } from "hono"
+import { Hono } from "@jsr/hono__hono"
 import { PushFileStoreError } from "@spy4x/integrations/push-file-store"
 import { type DnsResolver, UrlValidationError, validatePublicUrl } from "@spy4x/net/url-policy"
 import {
@@ -85,8 +85,8 @@ export function createPushRoutes(
       return refuse(c, 400, "The device name does not belong to the subscription")
     }
     // The check has two limits. A host name is resolved here and again when the push is sent, so
-    // a name that answers with a public address now and a private one then gets past it; Deno's
-    // `--deny-net` cannot close that, because the CalDAV server is usually on a private address.
+    // a name that answers with a public address now and a private one then gets past it; no
+    // network rule closes that, because the CalDAV server is usually on a private address.
     // And any port of a public host is accepted, as Web Push allows. Either way a signed-in
     // owner gets one encrypted POST and learns only whether it was taken.
     try {

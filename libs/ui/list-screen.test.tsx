@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { renderToString } from "preact-render-to-string"
 import { focused, mount, must, texts } from "./mount.test.tsx"
 import { CompletedRange, ListScreen, type ListScreenProps } from "./list-screen.tsx"
@@ -42,7 +41,7 @@ const mount_titles = (p: ListScreenProps) => {
 }
 const titles = (root: ParentNode) => texts(root, `[data-e2e="task-open"]`)
 
-Deno.test("the list shows its name, a way back to Lists and quick add that says where tasks go", () => {
+test("the list shows its name, a way back to Lists and quick add that says where tasks go", () => {
   const html = renderToString(<ListScreen {...props()} />)
   expect(html).toMatch(/<h1[^>]*>.*Home/)
   expect(html).toContain(`href="/lists"`)
@@ -50,7 +49,7 @@ Deno.test("the list shows its name, a way back to Lists and quick add that says 
   expect(html).toContain(`Added to Home`)
 })
 
-Deno.test("subtasks sit under their parent and completed tasks show below, in their own section", async () => {
+test("subtasks sit under their parent and completed tasks show below, in their own section", async () => {
   await mount(<ListScreen {...props()} />, async ({ root, rerender }) => {
     expect(titles(root)).toEqual([`Paint the room`, `Buy paint`, `Zebra`, `Apple`])
     expect(root.querySelector(`[data-e2e="completed-section"] [data-e2e="task-open"]`)).toBeNull()
@@ -62,7 +61,7 @@ Deno.test("subtasks sit under their parent and completed tasks show below, in th
   })
 })
 
-Deno.test("the sort choice orders the tasks: due, priority and title", async () => {
+test("the sort choice orders the tasks: due, priority and title", async () => {
   await mount(<ListScreen {...props({ sort: SortMode.Due })} />, async ({ root, rerender }) => {
     // Due ascending; tasks without a due value come last.
     expect(titles(root)).toEqual([`Zebra`, `Apple`, `Paint the room`, `Buy paint`])
@@ -73,7 +72,7 @@ Deno.test("the sort choice orders the tasks: due, priority and title", async () 
   })
 })
 
-Deno.test("choosing a sort in the menu reports the mode", async () => {
+test("choosing a sort in the menu reports the mode", async () => {
   const chosen: SortMode[] = []
   await mount(
     <ListScreen {...props({ onSortChange: (mode) => chosen.push(mode) })} />,
@@ -91,7 +90,7 @@ Deno.test("choosing a sort in the menu reports the mode", async () => {
 
 const TAG_OPTIONS = `[data-e2e="tag-filter"] option`
 
-Deno.test("the tag filter lists each tag once in alphabetical order, and picking one narrows the list to it", async () => {
+test("the tag filter lists each tag once in alphabetical order, and picking one narrows the list to it", async () => {
   const picked: string[][] = []
   await mount(
     <ListScreen
@@ -114,12 +113,12 @@ Deno.test("the tag filter lists each tag once in alphabetical order, and picking
   )
 })
 
-Deno.test("with two tag chips pressed, a task carrying only one of them still shows", () => {
+test("with two tag chips pressed, a task carrying only one of them still shows", () => {
   const out = mount_titles(props({ activeTags: [`diy`, `food`] }))
   expect(out).toEqual([`Paint the room`, `Buy paint`, `Apple`])
 })
 
-Deno.test("the tag filter offers only the tags of tasks shown, so showing completed adds a finished task's tag", async () => {
+test("the tag filter offers only the tags of tasks shown, so showing completed adds a finished task's tag", async () => {
   await mount(<ListScreen {...props()} />, async ({ root, rerender }) => {
     expect(texts(root, TAG_OPTIONS)).toEqual([`Filter`, `#diy`, `#food`])
     await rerender(<ListScreen {...props({ completedRange: CompletedRange.All })} />)
@@ -127,13 +126,13 @@ Deno.test("the tag filter offers only the tags of tasks shown, so showing comple
   })
 })
 
-Deno.test("a chosen tag stays chosen when no shown task carries it, so it can be cleared", async () => {
+test("a chosen tag stays chosen when no shown task carries it, so it can be cleared", async () => {
   await mount(<ListScreen {...props({ activeTags: [`chores`] })} />, async ({ root }) => {
     expect(must<HTMLSelectElement>(root, `[data-e2e="tag-filter"]`).value).toBe(`chores`)
   })
 })
 
-Deno.test("the Completed menu reports the range picked", async () => {
+test("the Completed menu reports the range picked", async () => {
   const ranges: CompletedRange[] = []
   await mount(
     <ListScreen {...props({ onCompletedRangeChange: (range) => ranges.push(range) })} />,
@@ -148,7 +147,7 @@ Deno.test("the Completed menu reports the range picked", async () => {
   )
 })
 
-Deno.test("Completed shows today's, the last 7 or 30 days' or every finished task, newest first", () => {
+test("Completed shows today's, the last 7 or 30 days' or every finished task, newest first", () => {
   const done = (uid: string, title: string, stamp: string) =>
     makeTask(uid, title, {
       status: TaskStatus.Completed,
@@ -172,7 +171,7 @@ Deno.test("Completed shows today's, the last 7 or 30 days' or every finished tas
   ])
 })
 
-Deno.test("More actions offers only the actions the caller can do, and Delete is marked as dangerous", async () => {
+test("More actions offers only the actions the caller can do, and Delete is marked as dangerous", async () => {
   const none = renderToString(<ListScreen {...props()} />)
   expect(none).not.toContain(`More actions`)
   const calls: string[] = []
@@ -196,7 +195,7 @@ Deno.test("More actions offers only the actions the caller can do, and Delete is
   )
 })
 
-Deno.test("an empty list says No tasks yet, and a filter nothing passes says why", () => {
+test("an empty list says No tasks yet, and a filter nothing passes says why", () => {
   const empty = renderToString(<ListScreen {...props({ tasks: [] })} />)
   expect(empty).toContain(`No tasks yet`)
   expect(empty).not.toContain(`list-controls`)
@@ -208,7 +207,7 @@ Deno.test("an empty list says No tasks yet, and a filter nothing passes says why
   expect(done).toContain(`All done`)
 })
 
-Deno.test("while loading the list shows a skeleton and no controls", () => {
+test("while loading the list shows a skeleton and no controls", () => {
   const html = renderToString(<ListScreen {...props({ loading: true })} />)
   expect(html).toContain(`data-e2e="loading"`)
   expect(html).not.toContain(`aria-busy`)
@@ -216,7 +215,7 @@ Deno.test("while loading the list shows a skeleton and no controls", () => {
   expect(html).not.toContain(`No tasks yet`)
 })
 
-Deno.test("rows can be dragged in manual order only", async () => {
+test("rows can be dragged in manual order only", async () => {
   const handles = (root: ParentNode) => root.querySelectorAll(`[data-sortable-handle]`).length
   await mount(
     <ListScreen {...props({ onReorder: () => {} })} />,
@@ -230,7 +229,7 @@ Deno.test("rows can be dragged in manual order only", async () => {
   )
 })
 
-Deno.test("quick add on a list carries the app's wording, not the library's", async () => {
+test("quick add on a list carries the app's wording, not the library's", async () => {
   await mount(<ListScreen {...props()} />, async ({ root, window, act }) => {
     const input = must<HTMLInputElement>(root, `[data-e2e="quick-add-input"]`)
     expect(input.getAttribute(`aria-label`)).toBe(`New task`)
@@ -245,7 +244,7 @@ Deno.test("quick add on a list carries the app's wording, not the library's", as
   })
 })
 
-Deno.test("quick add on a list reads the line in the viewer's zone", async () => {
+test("quick add on a list reads the line in the viewer's zone", async () => {
   const dues: string[] = []
   for (const zone of [`Pacific/Kiritimati`, `Pacific/Pago_Pago`]) {
     await mount(
@@ -262,7 +261,7 @@ Deno.test("quick add on a list reads the line in the viewer's zone", async () =>
   expect(dues[0]).not.toBe(dues[1])
 })
 
-Deno.test("quick add on a list is held while a send is in flight", async () => {
+test("quick add on a list is held while a send is in flight", async () => {
   await mount(<ListScreen {...props({ quickAddBusy: true })} />, async ({ root }) => {
     expect(must<HTMLInputElement>(root, `[data-e2e="quick-add-input"]`).readOnly).toBe(true)
     expect(must<HTMLButtonElement>(root, `[data-e2e="quick-add-submit"]`).disabled).toBe(true)
@@ -277,7 +276,7 @@ const doneSubtask = (uid: string, title: string, stamp: string, parentUid = `p`)
     ics: `BEGIN:VTODO\r\nUID:${uid}\r\nCOMPLETED:${stamp}\r\nEND:VTODO\r\n`,
   })
 
-Deno.test("finished subtasks follow the Completed period, and Hidden also leaves out the section", () => {
+test("finished subtasks follow the Completed period, and Hidden also leaves out the section", () => {
   const tasks = [
     ...TASKS,
     doneSubtask(`t`, `Sand today`, `20261008T070000Z`),
@@ -295,7 +294,7 @@ Deno.test("finished subtasks follow the Completed period, and Hidden also leaves
   expect(hidden).toContain(`data-e2e="completed-range"`)
 })
 
-Deno.test("an open task under a finished subtask stays listed when the finished one is out of period", () => {
+test("an open task under a finished subtask stays listed when the finished one is out of period", () => {
   const tasks = [
     ...TASKS,
     doneSubtask(`w`, `Tape on Monday`, `20261005T070000Z`),

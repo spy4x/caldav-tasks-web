@@ -1,5 +1,6 @@
-import { Hono } from "hono"
+import { Hono } from "@jsr/hono__hono"
 import { serveStatic } from "@spy4x/server/static"
+import { runtimeFileSystem } from "@spy4x/platform/server/runtime-fs"
 import { fromFileUrl } from "@std/path"
 import { ApiErrorCode } from "@api/errors.ts"
 import { type AuthOptions, createAuth } from "./auth/routes.ts"
@@ -37,13 +38,8 @@ export async function createApp(config: Config, options: AppOptions = {}): Promi
   const staticRoot = options.staticRoot ?? DEFAULT_STATIC_ROOT
   const app = new Hono()
 
-  let shellHtml = ``
-  try {
-    shellHtml = await Deno.readTextFile(`${staticRoot}/index.html`)
-  } catch (error) {
-    // No build yet (development runs Vite instead): the policy then allows no inline code.
-    if (!(error instanceof Deno.errors.NotFound)) throw error
-  }
+  // No build yet (development runs Vite instead): the policy then allows no inline code.
+  const shellHtml = await runtimeFileSystem.readText(`${staticRoot}/index.html`) ?? ``
   app.use(await securityHeaders({ shellHtml }))
 
   app.get("/health", (c) => c.json({ status: "ok" }))

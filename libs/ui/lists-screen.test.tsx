@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { renderToString } from "preact-render-to-string"
 import { mount, must } from "./mount.test.tsx"
 import { ListsScreen, type ListsScreenProps } from "./lists-screen.tsx"
@@ -14,14 +13,14 @@ const props = (over: Partial<ListsScreenProps> = {}): ListsScreenProps => ({
   ...over,
 })
 
-Deno.test("every list shows its colour, name and open count, with the count named for screen readers", () => {
+test("every list shows its colour, name and open count, with the count named for screen readers", () => {
   const html = renderToString(<ListsScreen {...props()} />)
   expect(html).toContain(`#e07a5f`)
   expect(html).toMatch(/Home<\/span><span class="shrink-0[^>]*>5<span class="sr-only"> open tasks</)
   expect(html).toMatch(/Work<\/span><span class="shrink-0[^>]*>1<span class="sr-only"> open task</)
 })
 
-Deno.test("pressing a list opens it and New list is the one primary action", async () => {
+test("pressing a list opens it and New list is the one primary action", async () => {
   const calls: string[] = []
   await mount(
     <ListsScreen
@@ -39,12 +38,12 @@ Deno.test("pressing a list opens it and New list is the one primary action", asy
   )
 })
 
-Deno.test("with no lists it says No lists yet", () => {
+test("with no lists it says No lists yet", () => {
   const html = renderToString(<ListsScreen {...props({ lists: [] })} />)
   expect(html).toContain(`No lists yet`)
 })
 
-Deno.test("while loading it shows a skeleton and no empty state", () => {
+test("while loading it shows a skeleton and no empty state", () => {
   const html = renderToString(<ListsScreen {...props({ lists: [], loading: true })} />)
   expect(html).toContain(`data-e2e="loading"`)
   expect(html).not.toContain(`aria-busy`)

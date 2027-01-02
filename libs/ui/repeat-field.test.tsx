@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { useState } from "preact/hooks"
 import { renderToString } from "preact-render-to-string"
 import { IcalDateKind, type IcalDateValue } from "@spy4x/time/ical"
@@ -68,7 +67,7 @@ const pressedDays = (root: ParentNode) =>
     b,
   ) => b.textContent)
 
-Deno.test("choosing weekly and then Monday and Thursday writes them as BYDAY", async () => {
+test("choosing weekly and then Monday and Thursday writes them as BYDAY", async () => {
   const host: Host = { emitted: [] }
   await mount(<Controlled initial={null} host={host} />, async ({ root, act }) => {
     await choose(act, root, `r-freq`, `2`)
@@ -81,7 +80,7 @@ Deno.test("choosing weekly and then Monday and Thursday writes them as BYDAY", a
   })
 })
 
-Deno.test("the Weekdays button chooses Monday to Friday, and unpressing every day leaves a plain weekly rule", async () => {
+test("the Weekdays button chooses Monday to Friday, and unpressing every day leaves a plain weekly rule", async () => {
   const host: Host = { emitted: [] }
   await mount(
     <Controlled initial="FREQ=WEEKLY;INTERVAL=1" host={host} />,
@@ -94,7 +93,7 @@ Deno.test("the Weekdays button chooses Monday to Friday, and unpressing every da
   )
 })
 
-Deno.test("the day toggles exist only for a weekly rule, are buttons that say whether they are pressed", async () => {
+test("the day toggles exist only for a weekly rule, are buttons that say whether they are pressed", async () => {
   const host: Host = { emitted: [] }
   await mount(
     <Controlled initial="FREQ=WEEKLY;INTERVAL=1;BYDAY=TU" host={host} />,
@@ -142,7 +141,7 @@ const floating = (date: string, time: string): IcalDateValue => ({
   time,
 })
 
-Deno.test("ending on a date writes UNTIL as a date for a date, and the day is the chosen one when the task is completed", async () => {
+test("ending on a date writes UNTIL as a date for a date, and the day is the chosen one when the task is completed", async () => {
   const host: Host = { emitted: [] }
   await mount(<Controlled initial="FREQ=DAILY;INTERVAL=1" host={host} />, async ({ root, act }) => {
     await choose(act, root, `r-end`, `date`)
@@ -156,7 +155,7 @@ Deno.test("ending on a date writes UNTIL as a date for a date, and the day is th
   })
 })
 
-Deno.test("a floating time is ended with a floating UNTIL, so the last day is the chosen one in any zone", async () => {
+test("a floating time is ended with a floating UNTIL, so the last day is the chosen one in any zone", async () => {
   // In Los Angeles the evening of 1 January is already 2 January in UTC; in Tokyo the morning is
   // still 31 December in UTC. A floating end must not care.
   for (
@@ -188,7 +187,7 @@ Deno.test("a floating time is ended with a floating UNTIL, so the last day is th
   }
 })
 
-Deno.test("a UTC or zoned time is ended at the end of the chosen day in its zone, as UTC", async () => {
+test("a UTC or zoned time is ended at the end of the chosen day in its zone, as UTC", async () => {
   for (
     const [kind, zone, expected] of [
       [IcalDateKind.Utc, `America/Los_Angeles`, `20200102T075959Z`],
@@ -214,7 +213,7 @@ Deno.test("a UTC or zoned time is ended at the end of the chosen day in its zone
   }
 })
 
-Deno.test("the summary and the end date field name the same day for a UTC end in a zone west of UTC", async () => {
+test("the summary and the end date field name the same day for a UTC end in a zone west of UTC", async () => {
   const host: Host = { emitted: [] }
   await mount(
     <Controlled
@@ -232,7 +231,7 @@ Deno.test("the summary and the end date field name the same day for a UTC end in
   )
 })
 
-Deno.test("the anchor follows the time the editor shows: a date without one, a floating time when one is new, the old kind and zone otherwise", () => {
+test("the anchor follows the time the editor shows: a date without one, a floating time when one is new, the old kind and zone otherwise", () => {
   const zoned = {
     kind: IcalDateKind.Zoned,
     date: `2026-10-12`,
@@ -255,7 +254,7 @@ Deno.test("the anchor follows the time the editor shows: a date without one, a f
   })
 })
 
-Deno.test("an end that is chosen but not filled in stops the save, and the Ends choice follows a rule that changes from outside", async () => {
+test("an end that is chosen but not filled in stops the save, and the Ends choice follows a rule that changes from outside", async () => {
   const host: Host = { emitted: [] }
   await mount(
     <Controlled initial="FREQ=DAILY;INTERVAL=1" host={host} />,
@@ -275,7 +274,7 @@ Deno.test("an end that is chosen but not filled in stops the save, and the Ends 
   )
 })
 
-Deno.test("ending after a number of times writes COUNT, and switching between the ends never writes both", async () => {
+test("ending after a number of times writes COUNT, and switching between the ends never writes both", async () => {
   const host: Host = { emitted: [] }
   await mount(<Controlled initial="FREQ=DAILY;INTERVAL=1" host={host} />, async ({ root, act }) => {
     await choose(act, root, `r-end`, `count`)
@@ -299,7 +298,7 @@ Deno.test("ending after a number of times writes COUNT, and switching between th
   })
 })
 
-Deno.test("a count that is not a whole number from 1 to 999 does not change the rule", async () => {
+test("a count that is not a whole number from 1 to 999 does not change the rule", async () => {
   const host: Host = { emitted: [] }
   await mount(
     <Controlled initial="FREQ=DAILY;COUNT=5;INTERVAL=1" host={host} />,
@@ -312,7 +311,7 @@ Deno.test("a count that is not a whole number from 1 to 999 does not change the 
   )
 })
 
-Deno.test("changing the interval or the days of a rule that ends keeps its end", async () => {
+test("changing the interval or the days of a rule that ends keeps its end", async () => {
   for (
     const [initial, end] of [
       [`FREQ=WEEKLY;COUNT=10;INTERVAL=1;BYDAY=MO`, `COUNT=10`],
@@ -335,7 +334,7 @@ Deno.test("changing the interval or the days of a rule that ends keeps its end",
   }
 })
 
-Deno.test("a rule that ends, written by Tasks.org, opens in the controls and is written back unchanged by an edit that leaves its end alone", async () => {
+test("a rule that ends, written by Tasks.org, opens in the controls and is written back unchanged by an edit that leaves its end alone", async () => {
   const written = `FREQ=WEEKLY;UNTIL=20261231T000000Z;INTERVAL=1;BYDAY=MO,TH`
   const host: Host = { emitted: [] }
   await mount(<Controlled initial={written} host={host} />, async ({ root, act }) => {
@@ -355,7 +354,7 @@ Deno.test("a rule that ends, written by Tasks.org, opens in the controls and is 
   expect(counted).toMatch(/name="r-count"[^>]*value="5"/)
 })
 
-Deno.test("a rule with a month day, an ordinal, a daily weekday list or another week start stays Custom and is not offered the controls", async () => {
+test("a rule with a month day, an ordinal, a daily weekday list or another week start stays Custom and is not offered the controls", async () => {
   for (
     const rule of [
       `FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=15`,
@@ -377,7 +376,7 @@ Deno.test("a rule with a month day, an ordinal, a daily weekday list or another 
   }
 })
 
-Deno.test("Does not repeat clears the rule with its days and end", async () => {
+test("Does not repeat clears the rule with its days and end", async () => {
   const host: Host = { emitted: [] }
   await mount(
     <Controlled initial="FREQ=WEEKLY;COUNT=10;INTERVAL=1;BYDAY=MO,TH" host={host} />,
@@ -393,7 +392,7 @@ Deno.test("Does not repeat clears the rule with its days and end", async () => {
   )
 })
 
-Deno.test("every control has a name and a disabled field disables them all", () => {
+test("every control has a name and a disabled field disables them all", () => {
   const html = renderToString(
     <RepeatField
       id="r"

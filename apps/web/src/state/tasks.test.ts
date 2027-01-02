@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { CALDAV_PATHS } from "@api/caldav.ts"
 import { completeTask, EditField } from "@spy4x/time/ical-tasks-edit"
 import { LIST_HREF, task as fixture } from "@tasks/fixtures/tasksorg.ts"
@@ -48,7 +47,7 @@ async function refreshChanged(server: FakeServer) {
 
 const puts = (server: FakeServer) => server.count(`PUT`, CALDAV_PATHS.object)
 
-Deno.test(`a saved edit sends the etag it was read with and caches the new text and etag`, async () => {
+test(`a saved edit sends the etag it was read with and caches the new text and etag`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     const result = await saveTask(before, { title: `Buy oat milk` }, NOW)
@@ -65,7 +64,7 @@ Deno.test(`a saved edit sends the etag it was read with and caches the new text 
   })
 })
 
-Deno.test(`a write while offline is queued, shown at once and not sent`, async () => {
+test(`a write while offline is queued, shown at once and not sent`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -78,7 +77,7 @@ Deno.test(`a write while offline is queued, shown at once and not sent`, async (
   })
 })
 
-Deno.test(`a write that gets no answer is queued and the cached copy is the server's`, async () => {
+test(`a write that gets no answer is queued and the cached copy is the server's`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     server.down = true
@@ -91,7 +90,7 @@ Deno.test(`a write that gets no answer is queued and the cached copy is the serv
   })
 })
 
-Deno.test(`an edit queued from an older copy than the cached one keeps the change made elsewhere`, async () => {
+test(`an edit queued from an older copy than the cached one keeps the change made elsewhere`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     editElsewhere(server, `SUMMARY:Buy milk`, `SUMMARY:Buy cheese`)
@@ -114,7 +113,7 @@ Deno.test(`an edit queued from an older copy than the cached one keeps the chang
   })
 })
 
-Deno.test(`an edit of a field the cached copy changed too is a conflict when it has to be queued`, async () => {
+test(`an edit of a field the cached copy changed too is a conflict when it has to be queued`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     editElsewhere(server, `SUMMARY:Buy milk`, `SUMMARY:Buy cheese`)
@@ -129,7 +128,7 @@ Deno.test(`an edit of a field the cached copy changed too is a conflict when it 
   })
 })
 
-Deno.test(`a 412 on save rebases the edit onto the fresh copy and retries once`, async () => {
+test(`a 412 on save rebases the edit onto the fresh copy and retries once`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     editElsewhere(server, `DESCRIPTION:Two litres`, `DESCRIPTION:Three litres`)
@@ -146,7 +145,7 @@ Deno.test(`a 412 on save rebases the edit onto the fresh copy and retries once`,
   })
 })
 
-Deno.test(`a 412 where both sides changed the same field reaches the caller as a conflict`, async () => {
+test(`a 412 where both sides changed the same field reaches the caller as a conflict`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     editElsewhere(server, `SUMMARY:Buy milk`, `SUMMARY:Buy cheese`)
@@ -162,7 +161,7 @@ Deno.test(`a 412 where both sides changed the same field reaches the caller as a
   })
 })
 
-Deno.test(`keeping mine after a conflict writes the edit over the server's copy`, async () => {
+test(`keeping mine after a conflict writes the edit over the server's copy`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     editElsewhere(server, `SUMMARY:Buy milk`, `SUMMARY:Buy cheese`)
@@ -179,7 +178,7 @@ Deno.test(`keeping mine after a conflict writes the edit over the server's copy`
   })
 })
 
-Deno.test(`a second 412 after the retry stops and says the task changed again`, async () => {
+test(`a second 412 after the retry stops and says the task changed again`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     editElsewhere(server, `DESCRIPTION:Two litres`, `DESCRIPTION:Three litres`)
@@ -199,7 +198,7 @@ Deno.test(`a second 412 after the retry stops and says the task changed again`, 
   })
 })
 
-Deno.test(`completing a task whose copy is stale completes the fresh copy`, async () => {
+test(`completing a task whose copy is stale completes the fresh copy`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     editElsewhere(server, `DESCRIPTION:Two litres`, `DESCRIPTION:Three litres`)
@@ -213,7 +212,7 @@ Deno.test(`completing a task whose copy is stale completes the fresh copy`, asyn
   })
 })
 
-Deno.test(`completing a repeating task the library cannot reproduce says to complete it in Tasks.org`, async () => {
+test(`completing a repeating task the library cannot reproduce says to complete it in Tasks.org`, async () => {
   await withApp(async (server) => {
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     server.seed(HREF, LIST_HREF, fixture(`1`, `Water plants`, [`RRULE:FREQ=DAILY`]))
@@ -241,7 +240,7 @@ async function completeWeekly(server: FakeServer, lines: string[], zone: string)
   return result.task
 }
 
-Deno.test(`a task that counts from completion, completed late, is due a week after the day it is in the person's zone`, async () => {
+test(`a task that counts from completion, completed late, is due a week after the day it is in the person's zone`, async () => {
   await withApp(async (server) => {
     const saved = await completeWeekly(
       server,
@@ -259,7 +258,7 @@ Deno.test(`a task that counts from completion, completed late, is due a week aft
   })
 })
 
-Deno.test(`the same completion in a zone behind UTC counts from the 14th`, async () => {
+test(`the same completion in a zone behind UTC counts from the 14th`, async () => {
   await withApp(async (server) => {
     const saved = await completeWeekly(
       server,
@@ -270,7 +269,7 @@ Deno.test(`the same completion in a zone behind UTC counts from the 14th`, async
   })
 })
 
-Deno.test(`a refused CalDAV account fails the write with the server's message and the status in the notice`, async () => {
+test(`a refused CalDAV account fails the write with the server's message and the status in the notice`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     server.next = error(502, `caldav_refused`, `The CalDAV server refused the account.`)
@@ -285,7 +284,7 @@ Deno.test(`a refused CalDAV account fails the write with the server's message an
   })
 })
 
-Deno.test(`moving a task to another list is refused until it is supported`, async () => {
+test(`moving a task to another list is refused until it is supported`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     const result = await saveTask(before, { listHref: `/dav/tasks/other/` }, NOW)
@@ -294,7 +293,7 @@ Deno.test(`moving a task to another list is refused until it is supported`, asyn
   })
 })
 
-Deno.test(`completing a repeating task that the phone completed first advances it once`, async () => {
+test(`completing a repeating task that the phone completed first advances it once`, async () => {
   await withApp(async (server) => {
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     server.seed(
@@ -321,7 +320,7 @@ Deno.test(`completing a repeating task that the phone completed first advances i
   })
 })
 
-Deno.test(`completing a repeating task that the phone rescheduled is not taken as already done`, async () => {
+test(`completing a repeating task that the phone rescheduled is not taken as already done`, async () => {
   await withApp(async (server) => {
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     server.seed(
@@ -342,7 +341,7 @@ Deno.test(`completing a repeating task that the phone rescheduled is not taken a
   })
 })
 
-Deno.test(`a save the server accepted is reported saved even when the cache cannot store it`, async () => {
+test(`a save the server accepted is reported saved even when the cache cannot store it`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     const storage = getStorage()
@@ -360,7 +359,7 @@ Deno.test(`a save the server accepted is reported saved even when the cache cann
   })
 })
 
-Deno.test(`completing a task that someone else already completed sends nothing more`, async () => {
+test(`completing a task that someone else already completed sends nothing more`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     const phone = completeTask(before, NOW)
@@ -376,7 +375,7 @@ Deno.test(`completing a task that someone else already completed sends nothing m
   })
 })
 
-Deno.test(`a task cached without an etag is rebased on the fresh copy, so a same-field change is a conflict`, async () => {
+test(`a task cached without an etag is rebased on the fresh copy, so a same-field change is a conflict`, async () => {
   await withApp(async (server) => {
     const cached = await start(server)
     editElsewhere(server, `SUMMARY:Buy milk`, `SUMMARY:Buy cheese`)
@@ -389,7 +388,7 @@ Deno.test(`a task cached without an etag is rebased on the fresh copy, so a same
   })
 })
 
-Deno.test(`a task cached without an etag saves an edit of other fields on the fresh copy`, async () => {
+test(`a task cached without an etag saves an edit of other fields on the fresh copy`, async () => {
   await withApp(async (server) => {
     const cached = await start(server)
     editElsewhere(server, `DESCRIPTION:Two litres`, `DESCRIPTION:Three litres`)
@@ -403,7 +402,7 @@ Deno.test(`a task cached without an etag saves an edit of other fields on the fr
   })
 })
 
-Deno.test(`a write that finds the task changed, then cannot reread it, is queued`, async () => {
+test(`a write that finds the task changed, then cannot reread it, is queued`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     server.beforePut = () => {
@@ -419,7 +418,7 @@ Deno.test(`a write that finds the task changed, then cannot reread it, is queued
   })
 })
 
-Deno.test(`a rebased write whose answer is lost is queued`, async () => {
+test(`a rebased write whose answer is lost is queued`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     let writes = 0
@@ -438,7 +437,7 @@ Deno.test(`a rebased write whose answer is lost is queued`, async () => {
   })
 })
 
-Deno.test(`a task with no version from the server cannot be queued`, async () => {
+test(`a task with no version from the server cannot be queued`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)

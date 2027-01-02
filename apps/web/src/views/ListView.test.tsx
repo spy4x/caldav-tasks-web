@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { memoryLocation } from "wouter-preact/memory-location"
 import { Route, Router } from "wouter-preact"
 import { onPage } from "./on-page.test.tsx"
@@ -12,7 +11,7 @@ import { LIST_HREF, task as fixture } from "@tasks/fixtures/tasksorg.ts"
 import { ROUTES } from "../routes.ts"
 import { ListView } from "./ListView.tsx"
 
-Deno.test(`a list page says it is loading while the lists are not known yet`, async () => {
+test(`a list page says it is loading while the lists are not known yet`, async () => {
   await withApp(async () => {
     const { hook } = memoryLocation({ path: `/lists/errands` })
     await onPage(
@@ -30,7 +29,7 @@ Deno.test(`a list page says it is loading while the lists are not known yet`, as
   })
 })
 
-Deno.test(`a list shows every finished task until a shorter period is chosen`, async () => {
+test(`a list shows every finished task until a shorter period is chosen`, async () => {
   await withApp(async (server) => {
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     server.seed(
@@ -71,7 +70,7 @@ Deno.test(`a list shows every finished task until a shorter period is chosen`, a
   })
 })
 
-Deno.test(`a row's Delete asks first only when subtasks go with the task, and says how many`, async () => {
+test(`a row's Delete asks first only when subtasks go with the task, and says how many`, async () => {
   await withApp(async (server) => {
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     server.seed(`${LIST_HREF}p.ics`, LIST_HREF, fixture(`p`, `Parent`))
@@ -143,14 +142,14 @@ async function renameDuringSync(
   })
 }
 
-Deno.test(`a title another device changed while the field was open is not overwritten silently`, async () => {
+test(`a title another device changed while the field was open is not overwritten silently`, async () => {
   await renameDuringSync(`Mine`, (server) => {
     expect(server.objects.get(`${LIST_HREF}m.ics`)!.ics).toContain(`SUMMARY:Oat milk`)
     expect(toasts.list.value.at(-1)?.action?.label).toBe(`Keep my title`)
   })
 })
 
-Deno.test(`a title field left untouched writes nothing, even when the title changed elsewhere`, async () => {
+test(`a title field left untouched writes nothing, even when the title changed elsewhere`, async () => {
   await renameDuringSync(null, (server) => {
     expect(server.count(`PUT`, CALDAV_PATHS.object)).toBe(0)
     expect(toasts.list.value).toEqual([])

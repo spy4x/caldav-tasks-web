@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { IcalDateKind } from "@spy4x/time/ical"
 import { type AlarmInput, AlarmRelated, AlarmTriggerKind } from "@spy4x/time/ical-tasks"
 import { editTask } from "@spy4x/time/ical-tasks-edit"
@@ -32,12 +31,12 @@ function draft(over: Partial<TaskDraft> = {}): TaskDraft {
   }
 }
 
-Deno.test(`a form nobody changed produces an empty edit, so a floating time stays floating`, () => {
+test(`a form nobody changed produces an empty edit, so a floating time stays floating`, () => {
   expect(task.due?.kind).toBe(IcalDateKind.Floating)
   expect(draftToEdit(task, draft())).toEqual({})
 })
 
-Deno.test(`only the fields the person changed go into the edit`, () => {
+test(`only the fields the person changed go into the edit`, () => {
   const edit = draftToEdit(
     task,
     draft({
@@ -55,7 +54,7 @@ Deno.test(`only the fields the person changed go into the edit`, () => {
   })
 })
 
-Deno.test(`a new time on a Berlin task is written with its TZID, and its VTIMEZONE stays`, () => {
+test(`a new time on a Berlin task is written with its TZID, and its VTIMEZONE stays`, () => {
   const berlinZone = [
     `BEGIN:VTIMEZONE`,
     `TZID:Europe/Berlin`,
@@ -95,7 +94,7 @@ Deno.test(`a new time on a Berlin task is written with its TZID, and its VTIMEZO
   expect(result.output.ics).toContain(berlinZone.join(`\r\n`))
 })
 
-Deno.test(`a changed time of day is sent as the new value`, () => {
+test(`a changed time of day is sent as the new value`, () => {
   const due = { kind: IcalDateKind.Floating, date: `2026-10-12`, time: `10:30:00` }
   expect(draftToEdit(task, draft({ due }))).toEqual({ due })
 })
@@ -107,7 +106,7 @@ const repeating = fixtureTask(vtodo([
   `RRULE:FREQ=WEEKLY;INTERVAL=1`,
 ]))
 
-Deno.test(`a repeat rule and reminders the person left alone are left out of the edit`, () => {
+test(`a repeat rule and reminders the person left alone are left out of the edit`, () => {
   const same = {
     title: repeating.title,
     notes: repeating.notes,
@@ -124,7 +123,7 @@ Deno.test(`a repeat rule and reminders the person left alone are left out of the
   expect(draftToEdit(repeating, same)).toEqual({})
 })
 
-Deno.test(`a changed or cleared repeat rule goes into the edit; null clears it`, () => {
+test(`a changed or cleared repeat rule goes into the edit; null clears it`, () => {
   const rule = `FREQ=DAILY;INTERVAL=3`
   expect(draftToEdit(task, draft({ repeatRule: rule }))).toEqual({ repeatRule: rule })
   expect(draftToEdit(repeating, { ...base(repeating), repeatRule: null })).toEqual({
@@ -132,7 +131,7 @@ Deno.test(`a changed or cleared repeat rule goes into the edit; null clears it`,
   })
 })
 
-Deno.test(`a changed choice of what the next date is counted from goes into the edit, and an unchanged one is left out`, () => {
+test(`a changed choice of what the next date is counted from goes into the edit, and an unchanged one is left out`, () => {
   const fromCompletion: Task = { ...repeating, repeatFrom: RepeatFrom.Completion }
   expect(draftToEdit(repeating, { ...base(repeating), repeatFrom: RepeatFrom.Completion }))
     .toEqual({ repeatFrom: RepeatFrom.Completion })
@@ -141,7 +140,7 @@ Deno.test(`a changed choice of what the next date is counted from goes into the 
     .toEqual({ repeatFrom: RepeatFrom.DueDate })
 })
 
-Deno.test(`added, removed or cleared reminders go into the edit as the whole list`, () => {
+test(`added, removed or cleared reminders go into the edit as the whole list`, () => {
   const added: AlarmInput[] = [
     ...repeating.reminders.map((item) => ({ trigger: item.alarm })),
     {

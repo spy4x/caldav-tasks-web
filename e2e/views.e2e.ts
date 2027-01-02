@@ -1,7 +1,7 @@
 // Each test presses one control a screen test proves only up to its callback, so the wiring
 // between the screen and the app state is tested here, in the browser, against Radicale.
 import { expect, type Locator, type Page, test } from "@playwright/test"
-import { uuidV7 } from "@jsr/spy4x__platform/universal/uuid"
+import { uuidV7 } from "@spy4x/platform/universal/uuid"
 import {
   addSeededTask,
   deleteList,

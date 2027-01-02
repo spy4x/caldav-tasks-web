@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { act } from "preact/test-utils"
 import { makeTask } from "@ui/task-fixtures.ts"
 import { flatNodes, TaskTree } from "@ui/task-tree.tsx"
@@ -87,7 +86,7 @@ function key(
 const active = (window: { document: { activeElement: unknown } }) =>
   window.document.activeElement as Element
 
-Deno.test("on a list in manual order j and k move between rows, x completes and e opens the row", async () => {
+test("on a list in manual order j and k move between rows, x completes and e opens the row", async () => {
   const log: string[] = []
   await mount(<Page log={log} manual />, async ({ root, window }) => {
     // The page under test is the one with drag handles.
@@ -104,7 +103,7 @@ Deno.test("on a list in manual order j and k move between rows, x completes and 
   })
 })
 
-Deno.test("with More actions open, n, j, x and g t do nothing and the menu keeps the focus", async () => {
+test("with More actions open, n, j, x and g t do nothing and the menu keeps the focus", async () => {
   const log: string[] = []
   await mount(<Page log={log} menu />, async ({ root, window }) => {
     await act(() => must<HTMLButtonElement>(root, `[aria-label="More actions"]`).click())
@@ -118,7 +117,7 @@ Deno.test("with More actions open, n, j, x and g t do nothing and the menu keeps
   })
 })
 
-Deno.test("a key pressed on an option of a listbox fires no shortcut", async () => {
+test("a key pressed on an option of a listbox fires no shortcut", async () => {
   const log: string[] = []
   await mount(<Page log={log} menu />, async ({ root, window }) => {
     const option = must<HTMLElement>(root, `#option`)
@@ -131,7 +130,7 @@ Deno.test("a key pressed on an option of a listbox fires no shortcut", async () 
   })
 })
 
-Deno.test("a held x completes the focused task once", async () => {
+test("a held x completes the focused task once", async () => {
   const log: string[] = []
   await mount(<Page log={log} />, async ({ window }) => {
     await key(window as never, window.document.body as never, `j`)
@@ -142,7 +141,7 @@ Deno.test("a held x completes the focused task once", async () => {
   })
 })
 
-Deno.test("a held e or n acts once, and the repeats do not reach the browser", async () => {
+test("a held e or n acts once, and the repeats do not reach the browser", async () => {
   const log: string[] = []
   await mount(<Page log={log} />, async ({ window }) => {
     const body = window.document.body as never
@@ -156,7 +155,7 @@ Deno.test("a held e or n acts once, and the repeats do not reach the browser", a
   })
 })
 
-Deno.test("a held j keeps moving down the rows and a held k back up", async () => {
+test("a held j keeps moving down the rows and a held k back up", async () => {
   await mount(<Page log={[]} />, async ({ window }) => {
     await key(window as never, window.document.body as never, `j`)
     await key(window as never, active(window), `j`, true)
@@ -166,7 +165,7 @@ Deno.test("a held j keeps moving down the rows and a held k back up", async () =
   })
 })
 
-Deno.test("j, x and e act on the row the keyboard is on", async () => {
+test("j, x and e act on the row the keyboard is on", async () => {
   const log: string[] = []
   await mount(<Page log={log} />, async ({ window }) => {
     const body = window.document.body as unknown as Element
@@ -182,7 +181,7 @@ Deno.test("j, x and e act on the row the keyboard is on", async () => {
   })
 })
 
-Deno.test("g then t and g then u navigate to Today and Upcoming", async () => {
+test("g then t and g then u navigate to Today and Upcoming", async () => {
   const log: string[] = []
   await mount(<Page log={log} />, async ({ window }) => {
     const body = window.document.body as unknown as Element
@@ -191,7 +190,7 @@ Deno.test("g then t and g then u navigate to Today and Upcoming", async () => {
   })
 })
 
-Deno.test("typing j, x or ? in a field fires nothing and keeps the key", async () => {
+test("typing j, x or ? in a field fires nothing and keeps the key", async () => {
   const log: string[] = []
   shortcutsOpen.value = false
   await mount(<Page log={log} />, async ({ root, window }) => {
@@ -206,7 +205,7 @@ Deno.test("typing j, x or ? in a field fires nothing and keeps the key", async (
   })
 })
 
-Deno.test("? opens the shortcuts list", async () => {
+test("? opens the shortcuts list", async () => {
   shortcutsOpen.value = false
   await mount(<Page log={[]} />, async ({ window }) => {
     await key(window as never, window.document.body as never, `?`)
@@ -215,7 +214,7 @@ Deno.test("? opens the shortcuts list", async () => {
   shortcutsOpen.value = false
 })
 
-Deno.test("with the switch off, n, j, x, e, /, g t and ? do nothing and the keys reach the browser", async () => {
+test("with the switch off, n, j, x, e, /, g t and ? do nothing and the keys reach the browser", async () => {
   const log: string[] = []
   shortcutsOpen.value = false
   shortcutsEnabled.value = false
@@ -235,7 +234,7 @@ Deno.test("with the switch off, n, j, x, e, /, g t and ? do nothing and the keys
   }
 })
 
-Deno.test("turning the switch back on makes the shortcuts work again on the same page", async () => {
+test("turning the switch back on makes the shortcuts work again on the same page", async () => {
   const log: string[] = []
   shortcutsEnabled.value = false
   try {
@@ -253,7 +252,7 @@ Deno.test("turning the switch back on makes the shortcuts work again on the same
   }
 })
 
-Deno.test("with the switch off, Enter on a row's check still opens the task", async () => {
+test("with the switch off, Enter on a row's check still opens the task", async () => {
   const log: string[] = []
   shortcutsEnabled.value = false
   try {
@@ -268,7 +267,7 @@ Deno.test("with the switch off, Enter on a row's check still opens the task", as
   }
 })
 
-Deno.test("Enter on a row's check opens the task, and on a button leaves the button to act", async () => {
+test("Enter on a row's check opens the task, and on a button leaves the button to act", async () => {
   const log: string[] = []
   await mount(<Page log={log} />, async ({ root, window }) => {
     const check = must<HTMLInputElement>(root, `input[data-task-check="a"]`)
@@ -287,7 +286,7 @@ function rowOf(window: { document: { activeElement: unknown } }): string {
   return row?.getAttribute(`data-task-uid`) ?? `no row`
 }
 
-Deno.test("n focuses the quick add on the same key press and keeps the key from typing", async () => {
+test("n focuses the quick add on the same key press and keeps the key from typing", async () => {
   await mount(<Page log={[]} quickAdd />, async ({ window }) => {
     const kept = await key(window as never, window.document.body as never, `n`)
     expect(kept).toBe(false)
@@ -295,7 +294,7 @@ Deno.test("n focuses the quick add on the same key press and keeps the key from 
   })
 })
 
-Deno.test("n on a page without a quick add goes to Today and focuses the field when it appears", async () => {
+test("n on a page without a quick add goes to Today and focuses the field when it appears", async () => {
   const log: string[] = []
   await mount(<Page log={log} />, async ({ window, rerender }) => {
     await key(window as never, window.document.body as never, `n`)
@@ -306,7 +305,7 @@ Deno.test("n on a page without a quick add goes to Today and focuses the field w
   })
 })
 
-Deno.test("/ on the search page focuses the field and keeps the query and the address", async () => {
+test("/ on the search page focuses the field and keeps the query and the address", async () => {
   const log: string[] = []
   await mount(<Page log={log} search />, async ({ root, window }) => {
     await key(window as never, window.document.body as never, `/`)
@@ -316,7 +315,7 @@ Deno.test("/ on the search page focuses the field and keeps the query and the ad
   })
 })
 
-Deno.test("Control K goes to Search from a text field and cancels the browser's own key", async () => {
+test("Control K goes to Search from a text field and cancels the browser's own key", async () => {
   const log: string[] = []
   await mount(<Page log={log} />, async ({ root, window }) => {
     const field = must<HTMLInputElement>(root, `#field`)
@@ -336,7 +335,7 @@ Deno.test("Control K goes to Search from a text field and cancels the browser's 
 /** Lets the mutation observers run. */
 const observed = () => act(() => new Promise<void>((done) => setTimeout(done, 10)))
 
-Deno.test("after it has focused the new-task field, n stops watching the page", async () => {
+test("after it has focused the new-task field, n stops watching the page", async () => {
   await mount(<Page log={[]} />, async ({ window, rerender }) => {
     await key(window as never, window.document.body as never, `n`)
     await rerender(<Page log={[]} quickAdd />)
@@ -350,7 +349,7 @@ Deno.test("after it has focused the new-task field, n stops watching the page", 
   })
 })
 
-Deno.test("n off Today leaves the focus where the person moved it before the field appears", async () => {
+test("n off Today leaves the focus where the person moved it before the field appears", async () => {
   await mount(<Page log={[]} />, async ({ root, window, rerender }) => {
     await key(window as never, window.document.body as never, `n`)
     must<HTMLInputElement>(root, `#field`).focus()
@@ -360,7 +359,7 @@ Deno.test("n off Today leaves the focus where the person moved it before the fie
   })
 })
 
-Deno.test("a second shortcut replaces the first one's wait for its field", async () => {
+test("a second shortcut replaces the first one's wait for its field", async () => {
   const log: string[] = []
   await mount(<Page log={log} />, async ({ window, rerender }) => {
     await key(window as never, window.document.body as never, `n`)
@@ -372,7 +371,7 @@ Deno.test("a second shortcut replaces the first one's wait for its field", async
   })
 })
 
-Deno.test("g t asks before leaving while the page holds unsaved changes, and Leave then goes", async () => {
+test("g t asks before leaving while the page holds unsaved changes, and Leave then goes", async () => {
   const log: string[] = []
   await mount(<Page log={log} unsaved />, async ({ window }) => {
     const body = window.document.body as never
@@ -388,7 +387,7 @@ Deno.test("g t asks before leaving while the page holds unsaved changes, and Lea
   })
 })
 
-Deno.test("n passes over a field that is hidden at this size and goes to Today instead", async () => {
+test("n passes over a field that is hidden at this size and goes to Today instead", async () => {
   const log: string[] = []
   await mount(<Page log={log} />, async ({ window }) => {
     // The desktop sidebar's field on a phone: in the page, but not shown.

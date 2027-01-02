@@ -1,12 +1,11 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { Window } from "happy-dom"
 import { render } from "preact"
 import { act } from "preact/test-utils"
 import { renderToString } from "preact-render-to-string"
 import { AppFrame, NAV_ITEMS, navKey, PATHS, PlaceholderPage } from "./frame.tsx"
 
-Deno.test("the navigation lists Today, Upcoming, Lists, Search and More in that order", () => {
+test("the navigation lists Today, Upcoming, Lists, Search and More in that order", () => {
   expect(NAV_ITEMS.map((item) => item.label)).toEqual([
     "Today",
     "Upcoming",
@@ -16,7 +15,7 @@ Deno.test("the navigation lists Today, Upcoming, Lists, Search and More in that 
   ])
 })
 
-Deno.test("the frame lists every destination and the page inside <main>", () => {
+test("the frame lists every destination and the page inside <main>", () => {
   const html = renderToString(
     <AppFrame currentPath={PATHS.upcoming}>
       <PlaceholderPage title="Upcoming" />
@@ -26,7 +25,7 @@ Deno.test("the frame lists every destination and the page inside <main>", () => 
   expect(html).toMatch(/<main[^>]*>[\s\S]*<h1[^>]*>Upcoming<\/h1>[\s\S]*<\/main>/)
 })
 
-Deno.test("marks only the current destination with aria-current", () => {
+test("marks only the current destination with aria-current", () => {
   const html = renderToString(
     <AppFrame currentPath={PATHS.lists}>
       <PlaceholderPage title="Lists" />
@@ -36,7 +35,7 @@ Deno.test("marks only the current destination with aria-current", () => {
   expect(html.match(/aria-current="page"/g)).toHaveLength(1)
 })
 
-Deno.test("maps a path to its destination, a sub-path to its parent and a stranger to none", () => {
+test("maps a path to its destination, a sub-path to its parent and a stranger to none", () => {
   expect(navKey("/")).toBe("today")
   expect(navKey("/upcoming")).toBe("upcoming")
   expect(navKey("/lists/work")).toBe("lists")
@@ -45,7 +44,7 @@ Deno.test("maps a path to its destination, a sub-path to its parent and a strang
   expect(navKey(undefined)).toBeUndefined()
 })
 
-Deno.test("every destination is a link to its page; a plain click goes to navigate, a Ctrl click is the browser's", async () => {
+test("every destination is a link to its page; a plain click goes to navigate, a Ctrl click is the browser's", async () => {
   const window = new Window({ url: "http://app.localhost/" })
   const own = globalThis.document
   const ownLocation = Object.getOwnPropertyDescriptor(globalThis, "location")
@@ -94,7 +93,7 @@ Deno.test("every destination is a link to its page; a plain click goes to naviga
   }
 })
 
-Deno.test("the sidebar hides and comes back, and the frame says so for the screens", async () => {
+test("the sidebar hides and comes back, and the frame says so for the screens", async () => {
   const window = new Window({ url: "http://app.localhost/" })
   const own = globalThis.document
   Object.assign(globalThis, { document: window.document })

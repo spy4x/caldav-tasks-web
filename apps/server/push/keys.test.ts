@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { generateVapidKeyPair, vapidPublicKey } from "@spy4x/integrations/push"
 import { ConfigError, describeConfigError } from "../config.ts"
 import { vapidKeysFromText } from "./keys.ts"
@@ -20,19 +19,19 @@ async function refusal(publicKey: string, privateKey: string): Promise<ConfigErr
   throw new Error("the keys were accepted")
 }
 
-Deno.test("reads the two key texts into keys the sender serves the same public key from", async () => {
+test("reads the two key texts into keys the sender serves the same public key from", async () => {
   const { publicKey, privateKey } = await freshPair()
   const keys = await vapidKeysFromText(` ${publicKey}\n`, privateKey)
   expect(await vapidPublicKey(keys)).toBe(publicKey)
 })
 
-Deno.test("names the key whose text has another shape, without the text", async () => {
+test("names the key whose text has another shape, without the text", async () => {
   const { publicKey, privateKey } = await freshPair()
-  // The image's command first: a Docker user has no clone to run `deno task` in.
+  // The image's command first: a Docker user has no clone to run `bun run` in.
   const publicReason =
-    "VAPID_PUBLIC_KEY must be the public key `vapid-keys` prints (in a clone, `deno task vapid:keys`)"
+    "VAPID_PUBLIC_KEY must be the public key `vapid-keys` prints (in a clone, `bun run vapid:keys`)"
   const privateReason =
-    "VAPID_PRIVATE_KEY must be the private key `vapid-keys` prints (in a clone, `deno task vapid:keys`)"
+    "VAPID_PRIVATE_KEY must be the private key `vapid-keys` prints (in a clone, `bun run vapid:keys`)"
   const cases: [string, string, string, string][] = [
     ["not base64url!", privateKey, "VAPID_PUBLIC_KEY", publicReason],
     [privateKey, privateKey, "VAPID_PUBLIC_KEY", publicReason],
@@ -51,7 +50,7 @@ Deno.test("names the key whose text has another shape, without the text", async 
   }
 })
 
-Deno.test("refuses a private key that belongs to another public key", async () => {
+test("refuses a private key that belongs to another public key", async () => {
   const one = await freshPair()
   const other = await freshPair()
   const error = await refusal(one.publicKey, other.privateKey)

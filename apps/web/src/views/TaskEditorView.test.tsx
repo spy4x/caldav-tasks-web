@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { act } from "preact/test-utils"
 import { memoryLocation } from "wouter-preact/memory-location"
 import { Route, Router } from "wouter-preact"
@@ -66,7 +65,7 @@ async function settled() {
   for (let i = 0; i < 20; i++) await act(() => new Promise((resolve) => setTimeout(resolve, 5)))
 }
 
-Deno.test(`the editor opens a task whose UID holds @ / ? # + or a percent sign`, async () => {
+test(`the editor opens a task whose UID holds @ / ? # + or a percent sign`, async () => {
   const uids = [
     `at@example.com`,
     `sl/ash`,
@@ -93,7 +92,7 @@ Deno.test(`the editor opens a task whose UID holds @ / ? # + or a percent sign`,
   })
 })
 
-Deno.test(`the editor lists a reminder at a fixed moment in the browser's zone`, async () => {
+test(`the editor lists a reminder at a fixed moment in the browser's zone`, async () => {
   const resolved = Intl.DateTimeFormat.prototype.resolvedOptions
   // The zone the person's browser reports; the test machine's own zone must not matter.
   Intl.DateTimeFormat.prototype.resolvedOptions = function () {
@@ -119,7 +118,7 @@ Deno.test(`the editor lists a reminder at a fixed moment in the browser's zone`,
   }
 })
 
-Deno.test(`Keep mine after a conflict sends the form as it stands now, not as it collided`, async () => {
+test(`Keep mine after a conflict sends the form as it stands now, not as it collided`, async () => {
   await withApp(async (server) => {
     await start(server)
     const stored = server.objects.get(HREF)!
@@ -157,7 +156,7 @@ async function choose(root: ParentNode, name: string, value: string) {
 
 const DUE = `DUE;VALUE=DATE:20261012`
 
-Deno.test(`a repeat and a reminder set in the editor reach the server, and removing them takes them away`, async () => {
+test(`a repeat and a reminder set in the editor reach the server, and removing them takes them away`, async () => {
   await withApp(async (server) => {
     await start(server, [DUE, `X-KEEP:still here`])
     await onPage(editor(), async ({ root }) => {
@@ -188,7 +187,7 @@ Deno.test(`a repeat and a reminder set in the editor reach the server, and remov
   })
 })
 
-Deno.test(`counting from the day of completion is written into the task, shown when it is opened again, and taken out by picking the due date again`, async () => {
+test(`counting from the day of completion is written into the task, shown when it is opened again, and taken out by picking the due date again`, async () => {
   await withApp(async (server) => {
     await start(server, [DUE, `X-KEEP:still here`])
     const pick = (root: ParentNode, value: string) =>
@@ -236,7 +235,7 @@ Deno.test(`counting from the day of completion is written into the task, shown w
   })
 })
 
-Deno.test(`a repeat changed on both sides is a conflict, and Keep mine writes the repeat from the form`, async () => {
+test(`a repeat changed on both sides is a conflict, and Keep mine writes the repeat from the form`, async () => {
   await withApp(async (server) => {
     await start(server, [DUE, `RRULE:FREQ=DAILY;INTERVAL=1`])
     const stored = server.objects.get(HREF)!
@@ -255,7 +254,7 @@ Deno.test(`a repeat changed on both sides is a conflict, and Keep mine writes th
   })
 })
 
-Deno.test(`a repeat set here is kept when another client changed only the title`, async () => {
+test(`a repeat set here is kept when another client changed only the title`, async () => {
   await withApp(async (server) => {
     await start(server, [DUE])
     const stored = server.objects.get(HREF)!
@@ -274,7 +273,7 @@ Deno.test(`a repeat set here is kept when another client changed only the title`
   })
 })
 
-Deno.test(`a save made while an earlier change of the task waits for a choice says it is saved on this device only`, async () => {
+test(`a save made while an earlier change of the task waits for a choice says it is saved on this device only`, async () => {
   await withApp(async (server) => {
     await start(server)
     const stored = server.objects.get(HREF)!
@@ -308,7 +307,7 @@ Deno.test(`a save made while an earlier change of the task waits for a choice sa
   })
 })
 
-Deno.test(`Save from an editor that was open while its task moved to a new file name leaves the task that held the name as it was`, async () => {
+test(`Save from an editor that was open while its task moved to a new file name leaves the task that held the name as it was`, async () => {
   await withApp(async (server) => {
     await start(server)
     const other = { ...server.objects.get(HREF)! }
@@ -405,7 +404,7 @@ async function startFamily(server: FakeServer) {
   expect(tasks.value.length).toBe(2)
 }
 
-Deno.test(`deleting a task with subtasks from the editor goes to the list before a slow server answers, and never shows "Not found"`, async () => {
+test(`deleting a task with subtasks from the editor goes to the list before a slow server answers, and never shows "Not found"`, async () => {
   await withApp(async (server) => {
     await startFamily(server)
     const slow = slowDeletes(server)
@@ -426,7 +425,7 @@ Deno.test(`deleting a task with subtasks from the editor goes to the list before
   })
 })
 
-Deno.test(`a delete from the editor that the server refuses shows the reason on the list, and the tasks come back`, async () => {
+test(`a delete from the editor that the server refuses shows the reason on the list, and the tasks come back`, async () => {
   await withApp(async (server) => {
     await startFamily(server)
     toasts.clear()
@@ -447,7 +446,7 @@ Deno.test(`a delete from the editor that the server refuses shows the reason on 
   })
 })
 
-Deno.test(`the editor lists and counts only the subtasks in the task's own list`, async () => {
+test(`the editor lists and counts only the subtasks in the task's own list`, async () => {
   await withApp(async (server) => {
     const second = `/dav/tasks/second/`
     server.calendarList = [
@@ -469,7 +468,7 @@ Deno.test(`the editor lists and counts only the subtasks in the task's own list`
   })
 })
 
-Deno.test(`Save returns to the page the editor was opened from, not to the task's own list`, async () => {
+test(`Save returns to the page the editor was opened from, not to the task's own list`, async () => {
   await withApp(async (server) => {
     await start(server)
     const before = `/lists/daily?sort=manual`

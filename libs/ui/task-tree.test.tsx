@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { mount, must, texts } from "./mount.test.tsx"
 import { makeTask } from "./task-fixtures.ts"
 import { TaskTree } from "./task-tree.tsx"
@@ -26,7 +25,7 @@ const tree = (collapsed?: ReadonlySet<string>) => (
 )
 const titles = (root: ParentNode) => texts(root, `[data-e2e="task-open"]`)
 
-Deno.test("subtasks are listed under their parent, indented by depth", async () => {
+test("subtasks are listed under their parent, indented by depth", async () => {
   await mount(tree(), async ({ root }) => {
     expect(titles(root)).toEqual([
       `Paint the room`,
@@ -42,7 +41,7 @@ Deno.test("subtasks are listed under their parent, indented by depth", async () 
   })
 })
 
-Deno.test("a collapsed task hides all its descendants and its expander says Show", async () => {
+test("a collapsed task hides all its descendants and its expander says Show", async () => {
   await mount(tree(new Set([`p`])), async ({ root }) => {
     expect(titles(root)).toEqual([`Paint the room`, `Fix the door`])
     const expander = must<HTMLButtonElement>(root, `[data-e2e="task-expand"]`)
@@ -51,7 +50,7 @@ Deno.test("a collapsed task hides all its descendants and its expander says Show
   })
 })
 
-Deno.test("the expander button collapses the subtasks and a second press expands them", async () => {
+test("the expander button collapses the subtasks and a second press expands them", async () => {
   await mount(tree(), async ({ root, act }) => {
     const expander = must<HTMLButtonElement>(root, `[data-e2e="task-expand"]`)
     await act(() => expander.click())
@@ -61,7 +60,7 @@ Deno.test("the expander button collapses the subtasks and a second press expands
   })
 })
 
-Deno.test("Left Arrow on a row collapses its subtasks and Right Arrow expands them", async () => {
+test("Left Arrow on a row collapses its subtasks and Right Arrow expands them", async () => {
   await mount(tree(), async ({ root, window, act }) => {
     const parent = must<HTMLButtonElement>(root, `[data-task-uid="p"] [data-e2e="task-open"]`)
     const key = (key: string) =>
@@ -75,7 +74,7 @@ Deno.test("Left Arrow on a row collapses its subtasks and Right Arrow expands th
   })
 })
 
-Deno.test("collapsing a task leaves the other tasks' state alone", async () => {
+test("collapsing a task leaves the other tasks' state alone", async () => {
   await mount(tree(), async ({ root, act }) => {
     // Collapse "Buy paint" (it has the one grandchild); "Paint the room" stays open.
     const expander = (uid: string) =>
@@ -103,13 +102,13 @@ const reorderTree = (calls: Reorder[]) => (
   />
 )
 
-Deno.test("without onReorder the rows have no drag handle", async () => {
+test("without onReorder the rows have no drag handle", async () => {
   await mount(tree(), async ({ root }) => {
     expect(root.querySelectorAll(`[data-sortable-handle]`)).toHaveLength(0)
   })
 })
 
-Deno.test("with onReorder every row has a handle named after its task, subtasks included", async () => {
+test("with onReorder every row has a handle named after its task, subtasks included", async () => {
   await mount(reorderTree([]), async ({ root }) => {
     const names = [...root.querySelectorAll(`[data-sortable-handle]`)].map((handle) =>
       handle.getAttribute(`aria-label`)
@@ -139,7 +138,7 @@ async function pressKeys(
   }
 }
 
-Deno.test("moving a top-level task with the keyboard reports it among the top-level tasks", async () => {
+test("moving a top-level task with the keyboard reports it among the top-level tasks", async () => {
   const calls: Reorder[] = []
   await mount(reorderTree(calls), async (m) => {
     const handle = must(m.root, `[data-task-uid="o"]`).closest(`li`)!.querySelector(
@@ -150,7 +149,7 @@ Deno.test("moving a top-level task with the keyboard reports it among the top-le
   })
 })
 
-Deno.test("moving a subtask reports only its siblings, never the parent's level", async () => {
+test("moving a subtask reports only its siblings, never the parent's level", async () => {
   const calls: Reorder[] = []
   await mount(reorderTree(calls), async (m) => {
     const handle = must(m.root, `[data-task-uid="c2"]`).closest(`li`)!.querySelector(
@@ -161,7 +160,7 @@ Deno.test("moving a subtask reports only its siblings, never the parent's level"
   })
 })
 
-Deno.test("a collapsed task hides its subtasks' handles too", async () => {
+test("a collapsed task hides its subtasks' handles too", async () => {
   const calls: Reorder[] = []
   await mount(reorderTree(calls), async ({ root, act }) => {
     await act(() => must<HTMLButtonElement>(root, `[data-e2e="task-expand"]`).click())
@@ -169,7 +168,7 @@ Deno.test("a collapsed task hides its subtasks' handles too", async () => {
   })
 })
 
-Deno.test("a keyboard drag into a collapsed task opens it and can go on to its subtasks", async () => {
+test("a keyboard drag into a collapsed task opens it and can go on to its subtasks", async () => {
   const moves: [string, string | undefined][] = []
   await mount(
     <TaskTree
@@ -192,7 +191,7 @@ Deno.test("a keyboard drag into a collapsed task opens it and can go on to its s
   )
 })
 
-Deno.test("a pointer drag aims at where rows settle, not where they are drawn mid-slide", async () => {
+test("a pointer drag aims at where rows settle, not where they are drawn mid-slide", async () => {
   const ROW = 40
   const LIST_TOP = 100
   const moves: [string, string[], number][] = []

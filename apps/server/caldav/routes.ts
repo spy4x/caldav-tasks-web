@@ -1,4 +1,4 @@
-import { Hono } from "hono"
+import { Hono } from "@jsr/hono__hono"
 import {
   type CalDavCalendar,
   type CalDavClient,

@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import {
   buildTree,
   flattenTree,
@@ -43,14 +42,14 @@ const spaced = () => [
   makeTask(`c`, `Charlie`, { sortOrder: 300 }),
 ]
 
-Deno.test(`dragging a task writes only that task and the list then shows the new order`, () => {
+test(`dragging a task writes only that task and the list then shows the new order`, () => {
   const tasks = spaced()
   const writes = reorderWrites(tasks, tasks, `a`, 2, ZONE)
   expect(writes.map(({ task }) => task.uid)).toEqual([`a`])
   expect(titlesAfter(tasks, writes)).toEqual([`Bravo`, `Charlie`, `Alpha`])
 })
 
-Deno.test(`a task dropped between two others gets a value between theirs`, () => {
+test(`a task dropped between two others gets a value between theirs`, () => {
   const tasks = [...spaced(), makeTask(`d`, `Delta`, { sortOrder: 400 })]
   const writes = reorderWrites(tasks, tasks, `d`, 1, ZONE)
   expect(writes.map(({ task }) => task.uid)).toEqual([`d`])
@@ -58,7 +57,7 @@ Deno.test(`a task dropped between two others gets a value between theirs`, () =>
   expect(writes[0].edit.sortOrder).toBeLessThan(200)
 })
 
-Deno.test(`neighbours with no room between them are spread so the order still holds`, () => {
+test(`neighbours with no room between them are spread so the order still holds`, () => {
   const tasks = [
     makeTask(`a`, `Alpha`, { sortOrder: 5 }),
     makeTask(`b`, `Bravo`, { sortOrder: 6 }),
@@ -68,19 +67,19 @@ Deno.test(`neighbours with no room between them are spread so the order still ho
   expect(titlesAfter(tasks, writes)).toEqual([`Bravo`, `Alpha`, `Charlie`])
 })
 
-Deno.test(`dropping a task where it already is writes nothing`, () => {
+test(`dropping a task where it already is writes nothing`, () => {
   const all = spaced()
   expect(reorderWrites(all, all, `b`, 1, ZONE)).toEqual([])
 })
 
-Deno.test(`each write names the task it belongs to and carries only the sort order`, () => {
+test(`each write names the task it belongs to and carries only the sort order`, () => {
   const tasks = spaced()
   const [write] = reorderWrites(tasks, tasks, `a`, 2, ZONE)
   expect(write.task).toBe(tasks[0])
   expect(Object.keys(write.edit)).toEqual([`sortOrder`])
 })
 
-Deno.test(`a hidden completed task keeps its place between the same visible tasks after a drag`, () => {
+test(`a hidden completed task keeps its place between the same visible tasks after a drag`, () => {
   const all = [
     makeTask(`a`, `Alpha`, { sortOrder: 10 }),
     makeTask(`b`, `Bravo`, { sortOrder: 11 }),
@@ -94,7 +93,7 @@ Deno.test(`a hidden completed task keeps its place between the same visible task
   expect(titlesAfter(all, writes)).toEqual([`Alpha`, `Delta`, `Bravo`, `Hidden`, `Charlie`])
 })
 
-Deno.test(`a task dropped at the top of the visible tasks goes before the first visible one, past hidden ones`, () => {
+test(`a task dropped at the top of the visible tasks goes before the first visible one, past hidden ones`, () => {
   const all = [
     makeTask(`h`, `Hidden`, { sortOrder: 10, status: TaskStatus.Completed }),
     makeTask(`a`, `Alpha`, { sortOrder: 11 }),
@@ -105,7 +104,7 @@ Deno.test(`a task dropped at the top of the visible tasks goes before the first 
   expect(titlesAfter(all, writes)).toEqual([`Hidden`, `Bravo`, `Alpha`])
 })
 
-Deno.test(`only siblings of the moved task are compared, not tasks under other parents`, () => {
+test(`only siblings of the moved task are compared, not tasks under other parents`, () => {
   const all = [
     makeTask(`a`, `Alpha`, { sortOrder: 10 }),
     makeTask(`b`, `Bravo`, { sortOrder: 11 }),
@@ -122,13 +121,13 @@ const orphan = () => [
   makeTask(`b`, `Bravo`, { sortOrder: 40 }),
 ]
 
-Deno.test(`a task dropped below a subtask whose parent is not loaded lands right below it`, () => {
+test(`a task dropped below a subtask whose parent is not loaded lands right below it`, () => {
   const all = orphan()
   const writes = reorderWrites(all, all, `b`, 1, ZONE)
   expect(treeAfter(all, writes)).toEqual([`Alpha`, `Bravo`, `Sub`])
 })
 
-Deno.test(`a subtask whose parent is not loaded moves among the top-level tasks`, () => {
+test(`a subtask whose parent is not loaded moves among the top-level tasks`, () => {
   const all = orphan()
   expect(treeAfter(all, reorderWrites(all, all, `s`, 2, ZONE))).toEqual([`Alpha`, `Bravo`, `Sub`])
   expect(treeAfter(all, reorderWrites(all, all, `a`, 1, ZONE))).toEqual([`Sub`, `Alpha`, `Bravo`])
@@ -149,7 +148,7 @@ const filtered = () => {
   return { all, shown, visible }
 }
 
-Deno.test(`under a tag filter that hides a parent, a task dropped below its subtask lands right below it`, () => {
+test(`under a tag filter that hides a parent, a task dropped below its subtask lands right below it`, () => {
   const { all, shown, visible } = filtered()
   expect(visible.map((task) => task.title)).toEqual([`Alpha`, `Sub`, `Bravo`, `Charlie`])
   const writes = reorderWrites(all, visible, `c`, 2, ZONE)
@@ -158,7 +157,7 @@ Deno.test(`under a tag filter that hides a parent, a task dropped below its subt
   expect(treeAfter(all, writes)).toEqual([`Alpha`, `Parent`, `Sub`, `Charlie`, `Bravo`])
 })
 
-Deno.test(`under a tag filter that hides a parent, its subtask moves among the tasks shown`, () => {
+test(`under a tag filter that hides a parent, its subtask moves among the tasks shown`, () => {
   const { all, shown, visible } = filtered()
   const down = reorderWrites(all, visible, `s`, 3, ZONE)
   expect(treeAfter(shown, down)).toEqual([`Alpha`, `Bravo`, `Charlie`, `Sub`])
@@ -168,7 +167,7 @@ Deno.test(`under a tag filter that hides a parent, its subtask moves among the t
   expect(treeAfter(all, up)).toEqual([`Parent`, `Sub`, `Alpha`, `Bravo`, `Charlie`])
 })
 
-Deno.test(`under a tag filter, the hidden subtasks of a hidden parent do not count among the top-level tasks`, () => {
+test(`under a tag filter, the hidden subtasks of a hidden parent do not count among the top-level tasks`, () => {
   const all = [
     makeTask(`a`, `Alpha`, { sortOrder: 10, tags: [`home`] }),
     makeTask(`p`, `Parent`, { sortOrder: 20 }),

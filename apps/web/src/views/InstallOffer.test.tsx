@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { memoryStorage } from "@spy4x/platform/browser/storage"
 import { must } from "@ui/mount.test.tsx"
 import { createAppInstall } from "../state/install.ts"
@@ -33,7 +32,7 @@ function offered(root: HTMLElement): boolean {
 
 const IPHONE = `Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15`
 
-Deno.test("the offer appears when the browser can install the app and the button opens its dialog", async () => {
+test("the offer appears when the browser can install the app and the button opens its dialog", async () => {
   const browser = fakeBrowser()
   const store = createAppInstall(memoryStorage(), { target: browser.target, matchMedia: null })
   store.watch()
@@ -51,7 +50,7 @@ Deno.test("the offer appears when the browser can install the app and the button
   })
 })
 
-Deno.test("Not now hides the offer and it stays hidden after a reload", async () => {
+test("Not now hides the offer and it stays hidden after a reload", async () => {
   const storage = memoryStorage()
   const first = fakeBrowser()
   const store = createAppInstall(storage, { target: first.target, matchMedia: null })
@@ -72,7 +71,7 @@ Deno.test("Not now hides the offer and it stays hidden after a reload", async ()
   })
 })
 
-Deno.test("Not now and an accepted Install move focus to the page's main, not the body", async () => {
+test("Not now and an accepted Install move focus to the page's main, not the body", async () => {
   for (const label of [`Not now`, `Install`]) {
     const browser = fakeBrowser()
     const store = createAppInstall(memoryStorage(), { target: browser.target, matchMedia: null })
@@ -96,7 +95,7 @@ Deno.test("Not now and an accepted Install move focus to the page's main, not th
   }
 })
 
-Deno.test("on an iPhone the offer explains Add to Home Screen instead of showing Install", async () => {
+test("on an iPhone the offer explains Add to Home Screen instead of showing Install", async () => {
   const store = createAppInstall(memoryStorage(), {
     target: null,
     navigator: { userAgent: IPHONE },
@@ -109,7 +108,7 @@ Deno.test("on an iPhone the offer explains Add to Home Screen instead of showing
   })
 })
 
-Deno.test("an app that already runs installed shows no offer", async () => {
+test("an app that already runs installed shows no offer", async () => {
   const store = createAppInstall(memoryStorage(), {
     target: null,
     navigator: { userAgent: IPHONE },
@@ -120,7 +119,7 @@ Deno.test("an app that already runs installed shows no offer", async () => {
   })
 })
 
-Deno.test("a storage that throws still lets the offer be dismissed for this visit", async () => {
+test("a storage that throws still lets the offer be dismissed for this visit", async () => {
   const blocked = {
     getItem: () => {
       throw new Error(`blocked`)

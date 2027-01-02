@@ -1,8 +1,7 @@
-/// <reference lib="deno.ns" />
 /// <reference lib="es2022" />
 /**
  * Encodes the last raw take (`media/demo/.take/`, written by record.ts) with `captions.vtt` and
- * `music.opus` into `media/demo/`: `deno task demo-video:encode`. A caption or music change needs
+ * `music.opus` into `media/demo/`: `bun run demo-video:encode`. A caption or music change needs
  * only this step, not a new recording.
  */
 import { encodeDemo } from "./encode.ts"

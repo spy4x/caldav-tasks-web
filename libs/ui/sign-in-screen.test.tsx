@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { Window } from "happy-dom"
 import { render } from "preact"
 import { act } from "preact/test-utils"
@@ -31,7 +30,7 @@ async function mount(
   }
 }
 
-Deno.test("the screen has a heading, a labelled password field, an empty alert region and Sign in", () => {
+test("the screen has a heading, a labelled password field, an empty alert region and Sign in", () => {
   const html = renderToString(<SignInScreen onSignIn={() => {}} />)
   expect(html).toMatch(/<h1[^>]*>Sign in<\/h1>/)
   expect(html).toMatch(/<label[^>]*for="sign-in-password"[^>]*>[\s\S]*Password/)
@@ -41,7 +40,7 @@ Deno.test("the screen has a heading, a labelled password field, an empty alert r
   expect(html).toContain(`method="post"`)
 })
 
-Deno.test("typing and submitting hands the password over, and a failure moves focus back to it with the error", async () => {
+test("typing and submitting hands the password over, and a failure moves focus back to it with the error", async () => {
   const sent: string[] = []
   const onSignIn = (password: string) => sent.push(password)
   await mount(async (root, window, rerender) => {
@@ -69,7 +68,7 @@ Deno.test("typing and submitting hands the password over, and a failure moves fo
   }, { onSignIn })
 })
 
-Deno.test("a submit while busy calls nothing", async () => {
+test("a submit while busy calls nothing", async () => {
   const sent: string[] = []
   await mount(async (root) => {
     const input = root.querySelector(`[data-e2e="sign-in-password"]`) as HTMLInputElement
@@ -82,14 +81,14 @@ Deno.test("a submit while busy calls nothing", async () => {
   }, { onSignIn: (password) => sent.push(password), busy: true })
 })
 
-Deno.test("a lockout message is shown as given, so it says when to try again", () => {
+test("a lockout message is shown as given, so it says when to try again", () => {
   const message = "Too many wrong passwords. Try again in 15 minutes."
   const html = renderToString(<SignInScreen onSignIn={() => {}} error={message} />)
   expect(html).toContain(message)
   expect(html).toContain(`aria-invalid="true"`)
 })
 
-Deno.test("the screen puts the focus on the password field as it appears, as after a sign-out", async () => {
+test("the screen puts the focus on the password field as it appears, as after a sign-out", async () => {
   await mount(async (root, window) => {
     const input = root.querySelector(`[data-e2e="sign-in-password"]`) as HTMLInputElement
     expect(window.document.activeElement?.id).toBe(input.id)

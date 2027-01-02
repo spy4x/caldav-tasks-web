@@ -1,5 +1,5 @@
-import type { Context } from "hono"
-import { HTTPException } from "hono/http-exception"
+import type { Context } from "@jsr/hono__hono"
+import { HTTPException } from "@jsr/hono__hono/http-exception"
 import { type Type, type } from "arktype"
 import { readJsonBody } from "@spy4x/server/http/bounded-body"
 import { ApiErrorCode } from "@api/errors.ts"

@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { installOfflineShell, type ShellScope } from "@spy4x/platform/browser/offline-shell"
 import { shellOptions } from "./sw-options.ts"
 
@@ -72,14 +71,14 @@ const site = (path: string) =>
     ? new Response(page, { headers: { "content-type": `text/html` } })
     : new Response(`ok`)
 
-Deno.test(`a new deploy deletes the cache of the old one when its worker activates`, async () => {
+test(`a new deploy deletes the cache of the old one when its worker activates`, async () => {
   const worker = fakeWorker(`new1`, [`shell-old1`, `shell-older`, `other-cache`], site)
   await worker.run(`install`)
   await worker.run(`activate`)
   expect([...worker.caches.keys()].sort()).toEqual([`other-cache`, `shell-new1`])
 })
 
-Deno.test(`the worker stores the page with the files it links to, the manifest included`, async () => {
+test(`the worker stores the page with the files it links to, the manifest included`, async () => {
   const worker = fakeWorker(`b1`, [], site)
   await worker.run(`install`)
   expect([...worker.caches.get(`shell-b1`)!.keys()].sort()).toEqual([
@@ -89,21 +88,21 @@ Deno.test(`the worker stores the page with the files it links to, the manifest i
   ])
 })
 
-Deno.test(`the worker never answers or stores a request under /api`, async () => {
+test(`the worker never answers or stores a request under /api`, async () => {
   const worker = fakeWorker(`b1`, [], site)
   await worker.run(`install`)
   expect(await worker.request(`https://app.example/api/caldav/lists`)).toBeUndefined()
   expect([...worker.caches.get(`shell-b1`)!.keys()].some((k) => k.startsWith(`/api`))).toBe(false)
 })
 
-Deno.test(`the worker never answers or stores a request for /health`, async () => {
+test(`the worker never answers or stores a request for /health`, async () => {
   const worker = fakeWorker(`b1`, [], site)
   await worker.run(`install`)
   expect(await worker.request(`https://app.example/health`)).toBeUndefined()
   expect(worker.caches.get(`shell-b1`)!.has(`/health`)).toBe(false)
 })
 
-Deno.test(`a missing asset stays a 404 and is not stored`, async () => {
+test(`a missing asset stays a 404 and is not stored`, async () => {
   const worker = fakeWorker(
     `b1`,
     [],
@@ -115,6 +114,6 @@ Deno.test(`a missing asset stays a 404 and is not stored`, async () => {
   expect(worker.caches.get(`shell-b1`)!.has(`/assets/gone.js`)).toBe(false)
 })
 
-Deno.test(`two builds get two cache names, so a deploy cannot reuse the old cache`, () => {
+test(`two builds get two cache names, so a deploy cannot reuse the old cache`, () => {
   expect(shellOptions(`build-a`).cacheName).not.toBe(shellOptions(`build-b`).cacheName)
 })

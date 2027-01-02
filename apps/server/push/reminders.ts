@@ -105,9 +105,15 @@ export function createTaskReader(
   }
 }
 
-/** The class name of whatever was thrown: enough to find a bug, and never a task or an address. */
+/**
+ * The class name of whatever was thrown, or a system error's code: enough to find a bug, and never
+ * a task or an address.
+ */
 export function nameOf(error: unknown): string {
-  return error instanceof Error ? error.name : typeof error
+  if (!(error instanceof Error)) return typeof error
+  const { code } = error as Error & { code?: unknown }
+  if (code === "EACCES" || code === "EPERM") return "PermissionDenied"
+  return typeof code === "string" ? code : error.name
 }
 
 /**

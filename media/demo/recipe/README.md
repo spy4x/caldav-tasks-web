@@ -6,9 +6,9 @@ antonshubin.com and any other site take these files; they never record their own
 
 ## Remake the video
 
-1. Install Docker, Deno 2, ffmpeg (with libvpx-vp9, libx264, libopus, libwebp and drawtext) and
-   Playwright's Chromium (`deno run -A npm:playwright@1.57.0 install chromium`).
-2. From the repository root, run `deno task demo-video`. It takes about three minutes:
+1. Install Docker, Bun 1.5.0, ffmpeg (with libvpx-vp9, libx264, libopus, libwebp and drawtext) and
+   Playwright's Chromium (`bunx --bun playwright install chromium`).
+2. From the repository root, run `bun run demo-video`. It takes about three minutes:
    - starts a throwaway Radicale on port 35466 and seeds it with made-up lists (`seed.ts`);
    - builds this checkout and starts the server on port 38466 with the fixed test values of
      `e2e/env.ts`;
@@ -25,14 +25,14 @@ antonshubin.com and any other site take these files; they never record their own
 ## Change only the captions or the music
 
 Edit `media/demo/captions.vtt` (or replace `music.opus` and `MUSIC.md`), then run
-`deno task demo-video:encode`. It encodes the last take again, without recording. The encoder
+`bun run demo-video:encode`. It encodes the last take again, without recording. The encoder
 refuses captions too short to read or too long for one line, and a mix louder than -27 LUFS or
 above -1 dBTP. A new recording rewrites `captions.vtt` from the texts in `record.ts`, so change a
 caption's text there too.
 
 ## Files
 
-- `run.sh`: the whole run, behind `deno task demo-video`.
+- `run.sh`: the whole run, behind `bun run demo-video`.
 - `seed.ts`: the made-up lists and tasks, written to Radicale the way Tasks.org writes them.
 - `record.ts`: the shot list, one caption per step. It records Chrome's screencast frames with the
   time Chrome painted each one, so a busy machine does not change the video's timing.

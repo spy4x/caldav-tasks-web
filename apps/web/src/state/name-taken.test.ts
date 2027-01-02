@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { CALDAV_PATHS } from "@api/caldav.ts"
 import { isUuid } from "@spy4x/platform/universal/uuid"
 import { LIST_HREF, task as fixture } from "@tasks/fixtures/tasksorg.ts"
@@ -60,7 +59,7 @@ async function flush(): Promise<void> {
 
 const titles = () => tasks.value.map((t) => t.title).sort()
 
-Deno.test(`a task created offline under a file name another task holds is saved under a new UUID version 7 name`, async () => {
+test(`a task created offline under a file name another task holds is saved under a new UUID version 7 name`, async () => {
   await withApp(async (server) => {
     const other = await start(server)
     await addOfflineUnderTakenName()
@@ -81,7 +80,7 @@ Deno.test(`a task created offline under a file name another task holds is saved 
   })
 })
 
-Deno.test(`a task moved to a new file name whose answer was lost is sent again under that same name`, async () => {
+test(`a task moved to a new file name whose answer was lost is sent again under that same name`, async () => {
   await withApp(async (server) => {
     await start(server)
     await addOfflineUnderTakenName()
@@ -107,7 +106,7 @@ Deno.test(`a task moved to a new file name whose answer was lost is sent again u
   })
 })
 
-Deno.test(`a page closed after the new copy was queued and before the refused one was dropped sends the task once`, async () => {
+test(`a page closed after the new copy was queued and before the refused one was dropped sends the task once`, async () => {
   await withApp(async (server) => {
     await start(server)
     const inner = createTestOutboxStore()
@@ -139,7 +138,7 @@ Deno.test(`a page closed after the new copy was queued and before the refused on
   })
 })
 
-Deno.test(`an edit that reaches the refused create while it is being moved is the text that is saved, once`, async () => {
+test(`an edit that reaches the refused create while it is being moved is the text that is saved, once`, async () => {
   await withApp(async (server) => {
     await start(server)
     const inner = createTestOutboxStore()
@@ -170,7 +169,7 @@ Deno.test(`an edit that reaches the refused create while it is being moved is th
   })
 })
 
-Deno.test(`a refused create that another tab is already moving is not moved a second time`, async () => {
+test(`a refused create that another tab is already moving is not moved a second time`, async () => {
   await withApp(async (server) => {
     await start(server)
     const inner = createTestOutboxStore()
@@ -204,7 +203,7 @@ Deno.test(`a refused create that another tab is already moving is not moved a se
   })
 })
 
-Deno.test(`a task added on a dropped connection under a file name another task holds is saved under a new one at once`, async () => {
+test(`a task added on a dropped connection under a file name another task holds is saved under a new one at once`, async () => {
   await withApp(async (server) => {
     const other = await start(server)
     // The create is refused, but its answer is lost, so the task goes to the queue and is sent again.
@@ -224,7 +223,7 @@ Deno.test(`a task added on a dropped connection under a file name another task h
   })
 })
 
-Deno.test(`a refused create whose new copy another tab has already sent is dropped, and the task is on the server once`, async () => {
+test(`a refused create whose new copy another tab has already sent is dropped, and the task is on the server once`, async () => {
   await withApp(async (server) => {
     const other = await start(server)
     const inner = createTestOutboxStore()
@@ -256,7 +255,7 @@ Deno.test(`a refused create whose new copy another tab has already sent is dropp
   })
 })
 
-Deno.test(`deleting a new task while its create waits refused under a taken file name drops the create and leaves the task that holds the name`, async () => {
+test(`deleting a new task while its create waits refused under a taken file name drops the create and leaves the task that holds the name`, async () => {
   await withApp(async (server) => {
     const other = await start(server)
     const inner = createTestOutboxStore()
@@ -284,7 +283,7 @@ Deno.test(`deleting a new task while its create waits refused under a taken file
   })
 })
 
-Deno.test(`deleting a new task that was edited before its create under a taken file name was sent drops it, and nothing is sent`, async () => {
+test(`deleting a new task that was edited before its create under a taken file name was sent drops it, and nothing is sent`, async () => {
   await withApp(async (server) => {
     const other = await start(server)
     setBrowserOnline(false)
@@ -306,7 +305,7 @@ Deno.test(`deleting a new task that was edited before its create under a taken f
   })
 })
 
-Deno.test(`deleting a task from a copy read before it moved to a new file name deletes that task and leaves the task that holds the name`, async () => {
+test(`deleting a task from a copy read before it moved to a new file name deletes that task and leaves the task that holds the name`, async () => {
   await withApp(async (server) => {
     const other = await start(server)
     await addOfflineUnderTakenName()
@@ -325,7 +324,7 @@ Deno.test(`deleting a task from a copy read before it moved to a new file name d
   })
 })
 
-Deno.test(`Undo of an edit made before the task moved to a new file name is written to the task, not to the one that holds the name`, async () => {
+test(`Undo of an edit made before the task moved to a new file name is written to the task, not to the one that holds the name`, async () => {
   await withApp(async (server) => {
     const other = await start(server)
     await addOfflineUnderTakenName()

@@ -1,0 +1,26 @@
+# Bun reads no `.env` file by itself: it expands `$` even inside single quotes, which breaks a
+# password hash. `infra/scripts/load-env.ts` loads it where a command needs it.
+env = false
+
+[install]
+exact = true
+# Wait a day before installing a new release, except our own packages: they are published and
+# consumed in the same wave.
+minimumReleaseAge = 86400
+minimumReleaseAgeExcludes = [
+  "@jsr/spy4x__caldav",
+  "@jsr/spy4x__email",
+  "@jsr/spy4x__integrations",
+  "@jsr/spy4x__net",
+  "@jsr/spy4x__platform",
+  "@jsr/spy4x__preact-cn",
+  "@jsr/spy4x__preact-icons",
+  "@jsr/spy4x__preact-signals",
+  "@jsr/spy4x__preact-system",
+  "@jsr/spy4x__preact-theme",
+  "@jsr/spy4x__preact-ui",
+  "@jsr/spy4x__realtime",
+  "@jsr/spy4x__server",
+  "@jsr/spy4x__time",
+  "@jsr/spy4x__validation",
+]

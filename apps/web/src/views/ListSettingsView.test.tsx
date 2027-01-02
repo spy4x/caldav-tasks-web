@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { act } from "preact/test-utils"
 import { memoryLocation } from "wouter-preact/memory-location"
 import { Route, Router } from "wouter-preact"
@@ -73,7 +72,7 @@ async function askToDelete(root: ParentNode, document: Document): Promise<string
   return document.querySelector(`[data-e2e="list-delete-dialog"] h2`)?.textContent ?? ``
 }
 
-Deno.test(`Delete waits for the completed tasks, then counts them in the question`, async () => {
+test(`Delete waits for the completed tasks, then counts them in the question`, async () => {
   await withApp(async (server) => {
     await start(server)
     const held = holdCompleted()
@@ -94,7 +93,7 @@ Deno.test(`Delete waits for the completed tasks, then counts them in the questio
   })
 })
 
-Deno.test(`when the completed tasks cannot be loaded, the question names no number`, async () => {
+test(`when the completed tasks cannot be loaded, the question names no number`, async () => {
   await withApp(async (server) => {
     await start(server)
     const own = globalThis.fetch
@@ -117,7 +116,7 @@ Deno.test(`when the completed tasks cannot be loaded, the question names no numb
   })
 })
 
-Deno.test(`a list that may also hold events offers no Delete and says where to delete it`, async () => {
+test(`a list that may also hold events offers no Delete and says where to delete it`, async () => {
   for (const components of [[`VEVENT`, `VTODO`], []]) {
     await withApp(async (server) => {
       await start(server, components)
@@ -132,7 +131,7 @@ Deno.test(`a list that may also hold events offers no Delete and says where to d
   }
 })
 
-Deno.test(`a list's settings say they are loading while the lists are not known yet`, async () => {
+test(`a list's settings say they are loading while the lists are not known yet`, async () => {
   await withApp(async () => {
     await onPage(settings(), ({ root }) => {
       expect(root.querySelector(`[role="status"]`)?.textContent).toBe(`Loading list`)

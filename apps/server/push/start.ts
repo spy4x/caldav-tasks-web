@@ -5,9 +5,9 @@ import {
   type FilePushSubscriptionStore,
   PushFileStoreError,
 } from "@spy4x/integrations/push-file-store"
-import { denoFileSystem } from "@spy4x/platform/server/deno-fs"
 import type { FileSystemPort } from "@spy4x/platform/server/ports"
 import type { ReminderRunner } from "@spy4x/platform/server/reminder-runner"
+import { runtimeFileSystem } from "@spy4x/platform/server/runtime-fs"
 import { type Config, isPrivateHost, type PushConfig } from "../config.ts"
 import { vapidKeysFromText } from "./keys.ts"
 import { createReminders, nameOf, OWNER } from "./reminders.ts"
@@ -92,8 +92,8 @@ export async function createPush(config: Config, pushConfig: PushConfig): Promis
     pushConfig.VAPID_PUBLIC_KEY,
     pushConfig.VAPID_PRIVATE_KEY,
   )
-  const store = createPushStore(denoFileSystem, pushConfig.DATA_DIR)
-  await checkPushState(denoFileSystem, pushConfig.DATA_DIR, store)
+  const store = createPushStore(runtimeFileSystem, pushConfig.DATA_DIR)
+  await checkPushState(runtimeFileSystem, pushConfig.DATA_DIR, store)
   const sender = await createWebPushSender({
     vapidKeys,
     subject: pushConfig.VAPID_SUBJECT,

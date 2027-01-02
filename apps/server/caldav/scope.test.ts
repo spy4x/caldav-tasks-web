@@ -1,14 +1,13 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { canonicalPath, MAX_HREF_LENGTH, parentCalendar } from "./scope.ts"
 
-Deno.test("accepts a plain absolute path, percent-encoding included, unchanged", () => {
+test("accepts a plain absolute path, percent-encoding included, unchanged", () => {
   for (const path of ["/user/tasks/", "/user/tasks/3f2a.ics", "/user/my%20list/a%40b.ics"]) {
     expect(canonicalPath(path)).toBe(path)
   }
 })
 
-Deno.test("refuses absolute URLs, other origins and userinfo", () => {
+test("refuses absolute URLs, other origins and userinfo", () => {
   for (
     const href of [
       "http://localhost:5232/user/tasks/a.ics",
@@ -24,7 +23,7 @@ Deno.test("refuses absolute URLs, other origins and userinfo", () => {
   }
 })
 
-Deno.test("refuses path traversal, written plainly or percent-encoded", () => {
+test("refuses path traversal, written plainly or percent-encoded", () => {
   for (
     const href of [
       "/user/tasks/../other/a.ics",
@@ -39,12 +38,12 @@ Deno.test("refuses path traversal, written plainly or percent-encoded", () => {
   }
 })
 
-Deno.test("accepts an encoded slash in a calendar's name", () => {
+test("accepts an encoded slash in a calendar's name", () => {
   expect(canonicalPath("/user/work%20%2F%20home/")).toBe("/user/work%20%2F%20home/")
   expect(parentCalendar("/user/work%20%2F%20home/a.ics")).toBe("/user/work%20%2F%20home/")
 })
 
-Deno.test("a task whose name holds an encoded slash or backslash has no calendar", () => {
+test("a task whose name holds an encoded slash or backslash has no calendar", () => {
   for (
     const href of [
       "/user/tasks/..%2Fother%2Fa.ics",
@@ -58,7 +57,7 @@ Deno.test("a task whose name holds an encoded slash or backslash has no calendar
   expect(canonicalPath("/user/tasks/a\\b.ics")).toBeNull()
 })
 
-Deno.test("refuses a query, a fragment, spaces, control and non-ASCII characters, and bad escapes", () => {
+test("refuses a query, a fragment, spaces, control and non-ASCII characters, and bad escapes", () => {
   for (
     const href of [
       "/user/tasks/a.ics?x=1",
@@ -76,14 +75,14 @@ Deno.test("refuses a query, a fragment, spaces, control and non-ASCII characters
   }
 })
 
-Deno.test("refuses an empty, overlong or non-string href", () => {
+test("refuses an empty, overlong or non-string href", () => {
   expect(canonicalPath("")).toBeNull()
   expect(canonicalPath(`/${"a".repeat(MAX_HREF_LENGTH)}`)).toBeNull()
   expect(canonicalPath(undefined)).toBeNull()
   expect(canonicalPath(["/user/tasks/"])).toBeNull()
 })
 
-Deno.test("a task's calendar is its path up to the last slash; a collection has none", () => {
+test("a task's calendar is its path up to the last slash; a collection has none", () => {
   expect(parentCalendar("/user/tasks/a.ics")).toBe("/user/tasks/")
   expect(parentCalendar("/user/tasks/")).toBeNull()
 })

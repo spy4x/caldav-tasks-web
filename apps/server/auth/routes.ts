@@ -1,6 +1,6 @@
-import { type Context, Hono, type MiddlewareHandler } from "hono"
-import { deleteCookie, getCookie, setCookie } from "hono/cookie"
-import { HTTPException } from "hono/http-exception"
+import { type Context, Hono, type MiddlewareHandler } from "@jsr/hono__hono"
+import { deleteCookie, getCookie, setCookie } from "@jsr/hono__hono/cookie"
+import { HTTPException } from "@jsr/hono__hono/http-exception"
 import { type } from "arktype"
 import { createSignedPayloadCodec } from "@spy4x/platform/signed-payload"
 import { clientIp, clientIpBucket, humanRetry } from "@spy4x/platform/rate-limit/client-ip"
@@ -321,7 +321,7 @@ export function createAuth(config: AuthConfig, options: AuthOptions = {}): Auth 
   return { signInRoutes, guard: [requireSession, sameOrigin], routes }
 }
 
-/** The connection's peer address, which `deno serve` hands Hono as `c.env`. */
+/** The connection's peer address, which `serve` in `+main.ts` hands Hono as `c.env`. */
 function peerAddress(c: Context): string | undefined {
   const info = c.env as { remoteAddr?: { hostname?: unknown } } | undefined
   const hostname = info?.remoteAddr?.hostname

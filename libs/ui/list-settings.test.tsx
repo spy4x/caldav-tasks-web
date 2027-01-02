@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { Window } from "happy-dom"
 import { render } from "preact"
 import { act } from "preact/test-utils"
@@ -28,7 +27,7 @@ async function mount(
 ): Promise<void> {
   const window = new Window({ url: `http://app.localhost/lists` })
   const own = { document: globalThis.document, FormData: globalThis.FormData }
-  // `EnhancedForm` reads `new FormData(form)`, which Deno's own class refuses for a happy-dom form.
+  // `EnhancedForm` reads `new FormData(form)`, which the runtime's own class refuses for a happy-dom form.
   Object.assign(globalThis, { document: window.document, FormData: window.FormData })
   const root = window.document.createElement(`div`) as unknown as HTMLElement
   window.document.body.append(root as never)
@@ -64,7 +63,7 @@ async function press(element: HTMLElement): Promise<void> {
   })
 }
 
-Deno.test("a new list starts blank with the default colour and saves the trimmed name and the picked colour", async () => {
+test("a new list starts blank with the default colour and saves the trimmed name and the picked colour", async () => {
   const saved: ListDraft[] = []
   await mount(props({ onSave: (draft) => saved.push(draft) }), async (root) => {
     expect((e2e(root, `list-name`) as HTMLInputElement).value).toBe(``)
@@ -77,7 +76,7 @@ Deno.test("a new list starts blank with the default colour and saves the trimmed
   expect(saved).toEqual([{ name: `Groceries`, color: `#81b29a` }])
 })
 
-Deno.test("a blank name is refused with a message tied to the field, and nothing is saved", async () => {
+test("a blank name is refused with a message tied to the field, and nothing is saved", async () => {
   let saves = 0
   await mount(props({ onSave: () => saves++ }), async (root) => {
     await type(root, `list-name`, `   `)
@@ -93,7 +92,7 @@ Deno.test("a blank name is refused with a message tied to the field, and nothing
   expect(saves).toBe(0)
 })
 
-Deno.test("editing starts from the list's name and its Tasks.org colour without the alpha", async () => {
+test("editing starts from the list's name and its Tasks.org colour without the alpha", async () => {
   const saved: ListDraft[] = []
   await mount(props({ list: SHOPPING, onSave: (draft) => saved.push(draft) }), async (root) => {
     expect((e2e(root, `list-name`) as HTMLInputElement).value).toBe(`Shopping`)
@@ -105,7 +104,7 @@ Deno.test("editing starts from the list's name and its Tasks.org colour without 
   expect(saved).toEqual([{ name: `Groceries`, color: `#e07a5f` }])
 })
 
-Deno.test("the picker takes #rrggbb from #RRGGBBAA or #RRGGBB, and the default for anything else", () => {
+test("the picker takes #rrggbb from #RRGGBBAA or #RRGGBB, and the default for anything else", () => {
   expect(pickerColor(`#E07A5FFF`)).toBe(`#e07a5f`)
   expect(pickerColor(`#3D405B`)).toBe(`#3d405b`)
   expect(pickerColor(`rgb(1, 2, 3)`)).toBe(DEFAULT_LIST_COLOR)
@@ -113,7 +112,7 @@ Deno.test("the picker takes #rrggbb from #RRGGBBAA or #RRGGBB, and the default f
   expect(pickerColor(undefined)).toBe(DEFAULT_LIST_COLOR)
 })
 
-Deno.test("Delete is in More actions, names the list and its task count, and only the confirmed Delete calls onDelete", async () => {
+test("Delete is in More actions, names the list and its task count, and only the confirmed Delete calls onDelete", async () => {
   let deleted = 0
   await mount(
     props({ list: SHOPPING, taskCount: 12, onDelete: () => deleted++ }),
@@ -142,20 +141,20 @@ Deno.test("Delete is in More actions, names the list and its task count, and onl
   )
 })
 
-Deno.test("the delete question counts one task, many tasks, or none, and names no number when unknown", () => {
+test("the delete question counts one task, many tasks, or none, and names no number when unknown", () => {
   expect(deleteQuestion(`Shopping`, null)).toBe(`Delete Shopping and all its tasks?`)
   expect(deleteQuestion(`Shopping`, 0)).toBe(`Delete Shopping?`)
   expect(deleteQuestion(`Shopping`, 1)).toBe(`Delete Shopping and its 1 task?`)
   expect(deleteQuestion(`Shopping`, 12)).toBe(`Delete Shopping and its 12 tasks?`)
 })
 
-Deno.test("a new list has no More actions menu", () => {
+test("a new list has no More actions menu", () => {
   const html = renderToString(<ListSettingsScreen {...props({ onDelete: () => {} })} />)
   expect(html).not.toContain(`data-e2e="list-menu"`)
   expect(html).toMatch(/<h1[^>]*>.*New list.*<\/h1>/)
 })
 
-Deno.test("offline, the screen says so, Save and Delete are disabled, and a submit saves nothing", async () => {
+test("offline, the screen says so, Save and Delete are disabled, and a submit saves nothing", async () => {
   let saves = 0
   await mount(
     props({ list: SHOPPING, offline: true, onSave: () => saves++, onDelete: () => {} }),
@@ -175,14 +174,14 @@ Deno.test("offline, the screen says so, Save and Delete are disabled, and a subm
   expect(saves).toBe(0)
 })
 
-Deno.test("a failed save or delete shows its message as an alert", () => {
+test("a failed save or delete shows its message as an alert", () => {
   const html = renderToString(
     <ListSettingsScreen {...props({ list: SHOPPING, error: `The CalDAV server failed` })} />,
   )
   expect(html).toMatch(/role="alert"[^>]*>The CalDAV server failed</)
 })
 
-Deno.test("while the task count is loading, Delete is disabled", async () => {
+test("while the task count is loading, Delete is disabled", async () => {
   await mount(
     props({ list: SHOPPING, taskCount: 1, counting: true, onDelete: () => {} }),
     async (root) => {
@@ -192,7 +191,7 @@ Deno.test("while the task count is loading, Delete is disabled", async () => {
   )
 })
 
-Deno.test("a list that may hold events has no Delete and says to delete it in a calendar app", () => {
+test("a list that may hold events has no Delete and says to delete it in a calendar app", () => {
   const html = renderToString(
     <ListSettingsScreen {...props({ list: SHOPPING, holdsEvents: true, onDelete: () => {} })} />,
   )

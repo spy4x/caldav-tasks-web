@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { PUSH_PATHS, pushDeviceId } from "@api/push.ts"
 import {
   loadPushKey,
@@ -59,7 +58,7 @@ async function withFetch(
 const done = () => new Response(null, { status: 204 })
 const offline = () => Promise.reject(new TypeError("Failed to fetch"))
 
-Deno.test("the server's push key is loaded and remembered on the device", async () => {
+test("the server's push key is loaded and remembered on the device", async () => {
   const storage = new Map<string, string>()
   await withFetch(() => Response.json({ publicKey: "BKey" }), async (sent) => {
     expect(await loadPushKey()).toBe("BKey")
@@ -69,7 +68,7 @@ Deno.test("the server's push key is loaded and remembered on the device", async 
   }, storage)
 })
 
-Deno.test("a server with no push key gives null and forgets a remembered key", async () => {
+test("a server with no push key gives null and forgets a remembered key", async () => {
   const storage = new Map([[PUSH_KEY_STORAGE, "BOld"]])
   await withFetch(() => Response.json({ publicKey: null }), async () => {
     expect(await loadPushKey()).toBeNull()
@@ -78,7 +77,7 @@ Deno.test("a server with no push key gives null and forgets a remembered key", a
   }, storage)
 })
 
-Deno.test("with no answer from the server the remembered push key is used", async () => {
+test("with no answer from the server the remembered push key is used", async () => {
   const answers = [offline, () => new Response("<html>", { status: 502 }), () => Response.json({})]
   for (const answer of answers) {
     await withFetch(answer, async () => {
@@ -88,7 +87,7 @@ Deno.test("with no answer from the server the remembered push key is used", asyn
   }
 })
 
-Deno.test("with no answer and nothing remembered the push key is null, marked as not known", async () => {
+test("with no answer and nothing remembered the push key is null, marked as not known", async () => {
   for (const storage of [new Map<string, string>(), null]) {
     await withFetch(offline, async () => {
       expect(await loadPushKey()).toBeNull()
@@ -97,7 +96,7 @@ Deno.test("with no answer and nothing remembered the push key is null, marked as
   }
 })
 
-Deno.test("saving a subscription PUTs it under the SHA-256 of its endpoint", async () => {
+test("saving a subscription PUTs it under the SHA-256 of its endpoint", async () => {
   await withFetch(done, async (sent) => {
     await savePushSubscription(SUBSCRIPTION)
     expect(sent[0].method).toBe("PUT")
@@ -110,7 +109,7 @@ Deno.test("saving a subscription PUTs it under the SHA-256 of its endpoint", asy
   })
 })
 
-Deno.test("removing a subscription DELETEs the SHA-256 of its endpoint, never the endpoint", async () => {
+test("removing a subscription DELETEs the SHA-256 of its endpoint, never the endpoint", async () => {
   await withFetch(done, async (sent) => {
     await removePushSubscription(ENDPOINT)
     expect(sent[0].method).toBe("DELETE")
@@ -119,7 +118,7 @@ Deno.test("removing a subscription DELETEs the SHA-256 of its endpoint, never th
   })
 })
 
-Deno.test("a test notification is asked for with a POST and no body", async () => {
+test("a test notification is asked for with a POST and no body", async () => {
   await withFetch(done, async (sent) => {
     await sendTestPush()
     expect(sent[0].method).toBe("POST")
@@ -128,7 +127,7 @@ Deno.test("a test notification is asked for with a POST and no body", async () =
   })
 })
 
-Deno.test("every push call rejects when the server refuses or cannot be reached", async () => {
+test("every push call rejects when the server refuses or cannot be reached", async () => {
   const calls = [
     () => savePushSubscription(SUBSCRIPTION),
     () => removePushSubscription(ENDPOINT),
@@ -141,7 +140,7 @@ Deno.test("every push call rejects when the server refuses or cannot be reached"
   }
 })
 
-Deno.test("a test notification refused as too soon keeps the server's message for Settings, and the next failure clears it", async () => {
+test("a test notification refused as too soon keeps the server's message for Settings, and the next failure clears it", async () => {
   const message = "A test notification was just sent. Try again in 7 seconds."
   await withFetch(() => Response.json({ code: "too_soon", message }, { status: 429 }), async () => {
     await push.test()
@@ -155,13 +154,13 @@ Deno.test("a test notification refused as too soon keeps the server's message fo
   })
 })
 
-Deno.test("a too-soon refusal with no readable message still says to wait", async () => {
+test("a too-soon refusal with no readable message still says to wait", async () => {
   await withFetch(() => new Response("<html>", { status: 429 }), async () => {
     await expect(sendTestPush()).rejects.toThrow(PUSH_TOO_SOON)
   })
 })
 
-Deno.test("a subscription with no endpoint is refused before anything is sent", async () => {
+test("a subscription with no endpoint is refused before anything is sent", async () => {
   await withFetch(done, async (sent) => {
     await expect(savePushSubscription({ keys: {} })).rejects.toThrow(TypeError)
     expect(sent).toHaveLength(0)
@@ -170,7 +169,7 @@ Deno.test("a subscription with no endpoint is refused before anything is sent", 
 
 /**
  * Gives the test a browser that can show notifications and holds `subscription`, for its length.
- * Deno has neither `Notification` nor `navigator.serviceWorker`.
+ * The test runtime has neither `Notification` nor `navigator.serviceWorker`.
  */
 async function withBrowser(
   subscription: { endpoint: string; toJSON: () => unknown } | null,
@@ -204,7 +203,7 @@ async function untilStatus(status: string): Promise<void> {
   expect(push.status.value).toBe(status)
 }
 
-Deno.test("when the key request fails at start the block leaves Checking and says the server is out of reach", async () => {
+test("when the key request fails at start the block leaves Checking and says the server is out of reach", async () => {
   await withBrowser(null, async () => {
     await withFetch(offline, async () => {
       const stop = startPush()
@@ -225,7 +224,7 @@ async function untilAskFailed(): Promise<void> {
   expect(pushKeyUnreachable.value).toBe(true)
 }
 
-/** Gives the test a page it can hide and show, for its length. Deno has no `document`. */
+/** Gives the test a page it can hide and show, for its length. The test runtime has no `document`. */
 async function withPage(test: (page: EventTarget & { visibilityState: string }) => Promise<void>) {
   const page = Object.assign(new EventTarget(), { visibilityState: "visible" })
   const scope = globalThis as { document?: unknown }
@@ -237,7 +236,7 @@ async function withPage(test: (page: EventTarget & { visibilityState: string }) 
   }
 }
 
-Deno.test("after a failed key request the key is asked for again when the browser goes online, and the block recovers", async () => {
+test("after a failed key request the key is asked for again when the browser goes online, and the block recovers", async () => {
   let reachable = false
   await withBrowser(null, async () => {
     await withFetch(
@@ -260,7 +259,7 @@ Deno.test("after a failed key request the key is asked for again when the browse
   })
 })
 
-Deno.test("after a failed key request the key is asked for again when the page is shown, not when it is hidden", async () => {
+test("after a failed key request the key is asked for again when the page is shown, not when it is hidden", async () => {
   let reachable = false
   await withPage(async (page) => {
     await withBrowser(null, async () => {
@@ -292,7 +291,7 @@ Deno.test("after a failed key request the key is asked for again when the page i
   })
 })
 
-Deno.test("starting the app on a subscribed device saves its subscription on the server again", async () => {
+test("starting the app on a subscribed device saves its subscription on the server again", async () => {
   const subscription = { endpoint: ENDPOINT, toJSON: () => SUBSCRIPTION }
   await withBrowser(subscription, async () => {
     await withFetch(

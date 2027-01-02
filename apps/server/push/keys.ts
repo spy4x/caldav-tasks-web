@@ -46,14 +46,14 @@ export async function vapidKeysFromText(publicKey: string, privateKey: string): 
   if (point === null || point.length !== POINT_BYTES || point[0] !== 4) {
     throw pushConfigError(
       "VAPID_PUBLIC_KEY",
-      "must be the public key `vapid-keys` prints (in a clone, `deno task vapid:keys`)",
+      "must be the public key `vapid-keys` prints (in a clone, `bun run vapid:keys`)",
     )
   }
   const scalar = bytes(privateKey)
   if (scalar === null || scalar.length !== SCALAR_BYTES) {
     throw pushConfigError(
       "VAPID_PRIVATE_KEY",
-      "must be the private key `vapid-keys` prints (in a clone, `deno task vapid:keys`)",
+      "must be the private key `vapid-keys` prints (in a clone, `bun run vapid:keys`)",
     )
   }
   const publicJwk: JsonWebKey = {

@@ -1,10 +1,9 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { act as actAsync } from "preact/test-utils"
 import { mount, must, texts } from "./mount.test.tsx"
 import { type NewTaskInput, Sidebar, type SidebarProps, splitParent } from "./sidebar.tsx"
 
-Deno.test("splitParent cuts at the last spaced slash, and a slash inside a word stays in the title", () => {
+test("splitParent cuts at the last spaced slash, and a slash inside a word stays in the title", () => {
   expect(splitParent(`Milk / Buy groceries`)).toEqual({ child: `Milk`, parent: `Buy groceries` })
   expect(splitParent(`Milk /`)).toEqual({ child: `Milk`, parent: `` })
   expect(splitParent(`A/B testing`)).toEqual({ child: `A/B testing` })
@@ -21,7 +20,7 @@ const props = (over: Partial<SidebarProps> = {}): SidebarProps => ({
   ...over,
 })
 
-Deno.test("typing ` /` offers the main tasks; picking one nests the task; an unknown name is created", async () => {
+test("typing ` /` offers the main tasks; picking one nests the task; an unknown name is created", async () => {
   const added: NewTaskInput[] = []
   await mount(
     <Sidebar {...props({ onAdd: (input) => (added.push(input), Promise.resolve(true)) })} />,
@@ -62,7 +61,7 @@ Deno.test("typing ` /` offers the main tasks; picking one nests the task; an unk
   )
 })
 
-Deno.test("the compact sidebar is the task field alone, and ` / ` still offers the main tasks", async () => {
+test("the compact sidebar is the task field alone, and ` / ` still offers the main tasks", async () => {
   const added: NewTaskInput[] = []
   await mount(
     <Sidebar
@@ -96,7 +95,7 @@ Deno.test("the compact sidebar is the task field alone, and ` / ` still offers t
   )
 })
 
-Deno.test("Tab fills the picked main task in without adding; Enter then adds under it", async () => {
+test("Tab fills the picked main task in without adding; Enter then adds under it", async () => {
   const added: NewTaskInput[] = []
   await mount(
     <Sidebar {...props({ onAdd: (input) => (added.push(input), Promise.resolve(true)) })} />,
@@ -154,7 +153,7 @@ function taskField(
   }
 }
 
-Deno.test("Tab and Shift+Tab never add a task: only Enter and the button do", async () => {
+test("Tab and Shift+Tab never add a task: only Enter and the button do", async () => {
   const added: NewTaskInput[] = []
   await mount(
     <Sidebar {...props({ onAdd: (input) => (added.push(input), Promise.resolve(true)) })} />,
@@ -171,7 +170,7 @@ Deno.test("Tab and Shift+Tab never add a task: only Enter and the button do", as
   )
 })
 
-Deno.test("text typed while the last task is still saving is kept", async () => {
+test("text typed while the last task is still saving is kept", async () => {
   let saved = (_: boolean) => {}
   await mount(
     <Sidebar {...props({ onAdd: () => new Promise<boolean>((resolve) => saved = resolve) })} />,
@@ -189,7 +188,7 @@ Deno.test("text typed while the last task is still saving is kept", async () => 
   )
 })
 
-Deno.test("the task field alone says which main task Tab picked, since no list shows it", async () => {
+test("the task field alone says which main task Tab picked, since no list shows it", async () => {
   await mount(<Sidebar {...props()} compact />, async (page) => {
     const { write, key } = taskField(page)
     await write(`Milk / gro`)
@@ -198,7 +197,7 @@ Deno.test("the task field alone says which main task Tab picked, since no list s
   })
 })
 
-Deno.test("every control of the New task form is named by its own label alone", async () => {
+test("every control of the New task form is named by its own label alone", async () => {
   await mount(<Sidebar {...props()} />, async ({ root }) => {
     const named = [`title`, `due`, `priority`, `parent`].map((name) => {
       const control = must(root, `[data-e2e="new-task-${name}"]`)

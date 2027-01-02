@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { LIST_HREF, task as fixture } from "@tasks/fixtures/tasksorg.ts"
 import { parseTask } from "@spy4x/time/ical-tasks-model"
 import type { AskOnce, PersistentStorageManager } from "@spy4x/platform/browser/persistent-storage"
@@ -52,7 +51,7 @@ async function startWithData(fake: PersistentStorageManager, notes: Notes): Prom
   }
 }
 
-Deno.test(`a device is asked on its first start with data and not on the next one`, async () => {
+test(`a device is asked on its first start with data and not on the next one`, async () => {
   const { fake, calls } = manager(false, false)
   const notes = new Map<string, string>()
   await startWithData(fake, memory(notes))
@@ -61,19 +60,19 @@ Deno.test(`a device is asked on its first start with data and not on the next on
   expect(calls).toEqual([`persist`])
 })
 
-Deno.test(`a device asked before this version is not asked again`, async () => {
+test(`a device asked before this version is not asked again`, async () => {
   const { fake, calls } = manager(false)
   await startWithData(fake, memory(new Map([[`caldav-tasks:persistence-asked`, `1`]])))
   expect(calls).toEqual([])
 })
 
-Deno.test(`nothing is requested when the browser already keeps the data`, async () => {
+test(`nothing is requested when the browser already keeps the data`, async () => {
   const { fake, calls } = manager(true)
   await startWithData(fake, memory())
   expect(calls).toEqual([])
 })
 
-Deno.test(`persistence is requested when the app first has a task, and not before`, async () => {
+test(`persistence is requested when the app first has a task, and not before`, async () => {
   const { fake, calls } = manager(false)
   serverTasks.value = []
   const stop = watchPersistence(fake, memory())
@@ -97,7 +96,7 @@ Deno.test(`persistence is requested when the app first has a task, and not befor
   }
 })
 
-Deno.test(`the browser is asked once while the data keeps changing`, async () => {
+test(`the browser is asked once while the data keeps changing`, async () => {
   const { fake } = manager(false)
   serverTasks.value = []
   checks.count = 0
