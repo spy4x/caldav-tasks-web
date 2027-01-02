@@ -1,0 +1,12 @@
+#!/bin/sh
+# The image moved from Deno to Bun. Existing installs override its health check with
+# `deno eval "…"`, and an unhealthy container gets no traffic, so that command runs the image's own
+# health check. The given text is never evaluated.
+set -eu
+if [ "${1-}" != eval ]; then
+  echo "This image runs on Bun now, not Deno: remove your custom command and use the image's own." >&2
+  exit 127
+fi
+here=$(dirname "$0")
+# `.ts` in a clone, the bundled `.js` in the image.
+exec bun --no-env-file "$here/../../apps/server/healthcheck".[jt]s
