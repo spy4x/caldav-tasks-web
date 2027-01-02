@@ -70,7 +70,6 @@ Bun is pinned to 1.5.0 (`.woodpecker/ci.yml`, `Dockerfile`).
 | `bun run start`                         | runs the server the way the container does                    |
 | `bun run radicale:up` / `radicale:down` | Radicale at :5232                                             |
 | `bun run e2e`                           | builds, then Playwright on a free port against Radicale       |
-| `bun run env:decrypt` / `env:encrypt`   | age64 `.env` handling; no `.env.age` is tracked               |
 | `bun run password:hash`                 | prints `OWNER_PASSWORD_HASH` for a typed or piped password    |
 | `bun run vapid:keys <contact>`          | writes new push keys into `.env`                              |
 
