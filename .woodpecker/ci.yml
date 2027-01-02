@@ -48,29 +48,29 @@ steps:
     commands:
       # npm's newest `deno` package lags the binary, so take the pinned release itself.
       - |
-          curl -fsSL -o /tmp/deno.zip https://github.com/denoland/deno/releases/download/v2.9.7/deno-x86_64-unknown-linux-gnu.zip
-          echo "c6527f24f4b16031d3ae4fa9f658d5f11534c8d84ce7dc8502420280919c3490  /tmp/deno.zip" | sha256sum -c -
-          apt-get update -qq && apt-get install -y -qq --no-install-recommends unzip
-          unzip -q -o /tmp/deno.zip -d /usr/local/bin
-          chmod +x /usr/local/bin/deno
+        curl -fsSL -o /tmp/deno.zip https://github.com/denoland/deno/releases/download/v2.9.7/deno-x86_64-unknown-linux-gnu.zip
+        echo "c6527f24f4b16031d3ae4fa9f658d5f11534c8d84ce7dc8502420280919c3490  /tmp/deno.zip" | sha256sum -c -
+        apt-get update -qq && apt-get install -y -qq --no-install-recommends unzip
+        unzip -q -o /tmp/deno.zip -d /usr/local/bin
+        chmod +x /usr/local/bin/deno
       - deno --version
       - deno install --frozen
       # Radicale answers over TCP once it is up; wait for it before the first request.
       - |
-          deno eval '
-          for (let i = 0; ; i++) {
-            try {
-              (await Deno.connect({ hostname: "radicale", port: 5232 })).close()
-              break
-            } catch {
-              if (i >= 60) {
-                console.error("radicale did not accept connections within 60 s")
-                Deno.exit(1)
-              }
-              await new Promise((resolve) => setTimeout(resolve, 1000))
+        deno eval '
+        for (let i = 0; ; i++) {
+          try {
+            (await Deno.connect({ hostname: "radicale", port: 5232 })).close()
+            break
+          } catch {
+            if (i >= 60) {
+              console.error("radicale did not accept connections within 60 s")
+              Deno.exit(1)
             }
+            await new Promise((resolve) => setTimeout(resolve, 1000))
           }
-          '
+        }
+        '
       # The build step made apps/web/dist; `deno task e2e` would build it a second time.
       - deno task e2e:run
     depends_on: [build]
