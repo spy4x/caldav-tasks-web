@@ -115,7 +115,10 @@ test(`deno eval exits with the health check's code and never evaluates its text`
     await mkdir(join(app, `infra/image`), { recursive: true })
     await mkdir(join(app, `apps/server`), { recursive: true })
     await copyFile(new URL(`./deno`, import.meta.url), join(app, `infra/image/deno`))
-    await writeFile(join(app, `apps/server/healthcheck.js`), `process.exit(7)\n`)
+    await writeFile(
+      join(app, `apps/server/healthcheck.js`),
+      `if (process.argv.length > 2) process.exit(8); process.exit(7)\n`,
+    )
     const text = `require("node:fs").writeFileSync("evaluated", ""); process.exit(0)`
     const result = await run(join(app, `infra/image/deno`), [`eval`, text])
     expect(result).toEqual({ code: 7, stdout: ``, stderr: ``, files: [] })
