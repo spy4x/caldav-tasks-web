@@ -5,7 +5,7 @@
   "categories": { "correctness": "error" },
   "ignorePatterns": ["**/dist", "e2e/report", "e2e/results", "media/demo/.take"],
   "rules": {
-    // Deno allowed an underscore to mark a value as unused on purpose.
+    // A leading underscore marks a value as unused on purpose.
     "eslint/no-unused-vars": [
       "error",
       { "argsIgnorePattern": "^_", "caughtErrorsIgnorePattern": "^_", "varsIgnorePattern": "^_" }

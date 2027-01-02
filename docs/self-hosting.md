@@ -11,7 +11,7 @@ with yours.
   named `__Host-session`, which browsers accept only over HTTPS (or on `localhost`), and the service
   worker, the install prompt and push all need a secure origin too.
 
-The image makes the password hash and the notification keys too, so you need no clone and no Deno.
+The image makes the password hash and the notification keys too, so you need no clone and no Bun.
 
 ## The password hash and the two secrets
 
@@ -32,17 +32,17 @@ of it, made with a key called the pepper.
    password in, with `-i` instead of `-it`:
    `printf %s "$PASSWORD" | docker run --rm -i -e AUTH_PEPPER antonshubin/caldav-tasks-web hash-password`.
    The password is never an argument, so it stays out of the shell history and the process list.
-   In a clone, `deno task password:hash` does the same with `AUTH_PEPPER` from `.env`.
+   In a clone, `bun run password:hash` does the same with `AUTH_PEPPER` from `.env`.
 
 3. Give the container `AUTH_PEPPER` (the same one), `SESSION_SECRET` and `OWNER_PASSWORD_HASH`.
 
-The hash contains `$` characters. In a shell, and in a `.env` file that Deno loads (`deno task dev`
-reads `.env`), wrap it in single quotes. In a `compose.yml`, write each `$` as `$$`. Without that
-the value is cut short at the first `$`. In a file you pass to `docker run --env-file`, write it
-with no quotes at all: Docker does not read them and hands them on as part of the value. In each of
-these cases the server refuses to start, names `OWNER_PASSWORD_HASH` and says which fix applies. A
-hash made with one pepper does not verify under another, so changing `AUTH_PEPPER` locks you out
-until you make a new hash.
+The hash contains `$` characters. In a shell, wrap it in single quotes. In a `compose.yml`, write
+each `$` as `$$`. Without that the value is cut short at the first `$`. A clone's `bun run dev`
+reads `.env` as written, with or without quotes. In a file you pass to `docker run --env-file`,
+write it with no quotes at all: Docker does not read them and hands them on as part of the value. In
+each of these cases the server refuses to start, names `OWNER_PASSWORD_HASH` and says which fix
+applies. A hash made with one pepper does not verify under another, so changing `AUTH_PEPPER` locks
+you out until you make a new hash.
 
 A complete `compose.yml`:
 
@@ -173,7 +173,7 @@ that device is signed in. To cut the phone off:
 2. Delete `push.json` from the data folder (`DATA_DIR`, the `/data` volume). That forgets every
    device's notification subscription; the server cannot tell which one is the phone's. Without
    notifications set up there is no such file, and this step is not needed.
-   New push keys (`deno task vapid:keys`) do the same job: a subscription made for the old keys
+   New push keys (`bun run vapid:keys`) do the same job: a subscription made for the old keys
    gets nothing from the new ones.
 3. Change `SESSION_SECRET` and start the container.
 4. On each device you still use, sign in again. If Settings there shows notifications as off, turn
@@ -209,10 +209,10 @@ With only some set, the server refuses to start and names the missing ones.
    ```
 
    It prints `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` and writes nothing. In a
-   clone, `deno task vapid:keys mailto:you@example.com` writes them into `.env` instead (`--print`
+   clone, `bun run vapid:keys mailto:you@example.com` writes them into `.env` instead (`--print`
    prints them). Keep the private key secret, and keep the pair: new keys end every device's
    subscription, and each device subscribes again the next time the app is opened on it.
-2. **Mount `/data`** and set `DATA_DIR=/data`. The container runs as the user `deno` (uid and gid
+2. **Mount `/data`** and set `DATA_DIR=/data`. The container runs as the user `app` (uid and gid
    1993) unless you set another with `--user`. A new named volume takes its owner from the image and
    works for any user. A folder you mount from the host keeps its own owner, so give it to the user
    the container runs as: `chown 1993:1993 /srv/caldav-tasks-web/data`.

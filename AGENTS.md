@@ -32,8 +32,9 @@ on Docker Hub (`antonshubin/caldav-tasks-web`); the README claims only what is b
 ## Layout
 
 ```
-deno.jsonc            workspace, tasks, pinned imports. deno.lock is committed.
-apps/server/          Hono: +main.ts (entry, `deno serve`), config.ts, app.ts, push/ (reminders)
+package.json          scripts and pinned dependencies. bun.lock is committed.
+tsconfig.json         type check; dprint.json format; .oxlintrc.json lint
+apps/server/          Hono: +main.ts (entry), config.ts, app.ts, push/ (reminders)
 apps/web/             Preact SPA: index.html, vite.config.ts, src/main.tsx, src/app.tsx
 libs/api/             JSON contract between server and SPA, one file per lane: `errors.ts`
                      (shared), `auth.ts`, `caldav.ts`, `push.ts` (arktype schemas and types)
@@ -44,7 +45,7 @@ e2e/                  Playwright; fixtures seed Radicale; server.ts starts the s
                       throwaway push keys
 tests/                guard tests: ui-boundary and spacing
 infra/compose.dev.yml Radicale for development and e2e
-infra/scripts/        password hash and VAPID keys, run by `deno task password:hash` / `vapid:keys`
+infra/scripts/        password hash and VAPID keys, run by `bun run password:hash` / `vapid:keys`
 infra/image/          `hash-password` and `vapid-keys`: the same scripts on the image's PATH, print only
 .woodpecker/ci.yml    check, build, e2e on pull requests, main and tags; on pull requests also
                       image: the container build, with nothing pushed
@@ -57,23 +58,24 @@ Aliases: `@api/` is `libs/api/`, `@tasks/` is `libs/tasks/`, `@ui/` is `libs/ui/
 
 ## Commands
 
-Use the names in `deno.jsonc`; never guess one.
+Use the script names in `package.json`; never guess one.
+Bun is pinned to 1.5.0 (`.woodpecker/ci.yml`, `Dockerfile`).
 
-| Task                                      | What it does                                                  |
-| ----------------------------------------- | ------------------------------------------------------------- |
-| `deno task check`                         | lint, format check, type check, tests. Run before every push. |
-| `deno task ts:check`                      | type check of every folder, `.tsx` included                   |
-| `deno task dev`                           | server on :8080 and Vite on :5173 (needs `.env`)              |
-| `deno task build`                         | builds the SPA into `apps/web/dist`                           |
-| `deno task start`                         | runs the server the way the container does                    |
-| `deno task radicale:up` / `radicale:down` | Radicale at :5232                                             |
-| `deno task e2e`                           | builds, then Playwright on a free port against Radicale       |
-| `deno task env:decrypt` / `env:encrypt`   | age64 `.env` handling; no `.env.age` is tracked               |
-| `deno task password:hash`                 | prints `OWNER_PASSWORD_HASH` for a typed or piped password    |
-| `deno task vapid:keys <contact>`          | writes new push keys into `.env`                              |
+| Task                                    | What it does                                                  |
+| --------------------------------------- | ------------------------------------------------------------- |
+| `bun run check`                         | lint, format check, type check, tests. Run before every push. |
+| `bun run ts:check`                      | type check of every folder, `.tsx` included                   |
+| `bun run dev`                           | server on :8080 and Vite on :5173 (needs `.env`)              |
+| `bun run build`                         | builds the SPA into `apps/web/dist`                           |
+| `bun run start`                         | runs the server the way the container does                    |
+| `bun run radicale:up` / `radicale:down` | Radicale at :5232                                             |
+| `bun run e2e`                           | builds, then Playwright on a free port against Radicale       |
+| `bun run env:decrypt` / `env:encrypt`   | age64 `.env` handling; no `.env.age` is tracked               |
+| `bun run password:hash`                 | prints `OWNER_PASSWORD_HASH` for a typed or piped password    |
+| `bun run vapid:keys <contact>`          | writes new push keys into `.env`                              |
 
-Under a process cap, `deno task build` passes at `TasksMax=500`
-(`systemd-run --user --scope -p TasksMax=500 -p MemoryMax=8G deno task build`), since
+Under a process cap, `bun run build` passes at `TasksMax=500`
+(`systemd-run --user --scope -p TasksMax=500 -p MemoryMax=8G bun run build`), since
 [#140](https://github.com/spy4x/caldav-tasks-web/pull/140).
 
 ## Rules
@@ -85,10 +87,13 @@ Under a process cap, `deno task build` passes at `TasksMax=500`
 - **Screens in `libs/ui` are pure.** They import no store, router, `fetch` or app code
   (`tests/ui-boundary.test.ts` enforces it). Wiring lives in `apps/web/src`.
 - **Spacing** uses the scale of `@spy4x/preact-theme/spacing` (`tests/spacing.test.ts`).
-- **Type checking** is `deno task ts:check`. One root `compilerOptions.lib` (ES2022, DOM and
-  `deno.ns`) serves every folder, so `deno check <folder>` on one folder alone gives the same
-  result. That lib also lets browser code in `apps/web` and `libs/ui` name `Deno` without a type
-  error.
+- **Type checking** is `bun run ts:check`. One root `tsconfig.json` (ES2023, DOM and `bun-types`)
+  serves every folder. That also lets browser code in `apps/web` and `libs/ui` name `Bun` or
+  `process` without a type error.
+- **Lint and format** are oxlint (type-aware, warnings are errors) and dprint. `bun run fix`
+  applies what can be fixed.
+- **Tests** run with `bun test` and import `test` and `expect` from `vitest`. Test files share
+  workers (`--no-isolate`), so a test restores every global it replaces.
 - **Shared libraries first.** Before writing a component or helper, search
   [spy4x/ts-libs](https://github.com/spy4x/ts-libs) and
   [spy4x/preact-components](https://github.com/spy4x/preact-components). If it is missing, file the issue in the library and wait for the release; do not keep a

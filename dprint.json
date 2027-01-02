@@ -1,5 +1,6 @@
 {
   // The plugins come from `bun.lock`, so a check downloads nothing and each is pinned by checksum.
+  // The "deno" option below is the plugin's name for the style the code was first written in.
   "lineWidth": 100,
   "typescript": { "deno": true, "lineWidth": 100, "semiColons": "asi" },
   "markdown": { "deno": true, "lineWidth": 100, "textWrap": "maintain" },

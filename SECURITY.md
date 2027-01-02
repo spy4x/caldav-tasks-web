@@ -16,5 +16,5 @@ responsible disclosure: no public write-up before a fix is available.
 
 - Vulnerabilities in the CalDAV server (Radicale, Stalwart, Nextcloud, Baikal): report those
   upstream.
-- Vulnerabilities in Deno: report them to [denoland/deno](https://github.com/denoland/deno).
+- Vulnerabilities in Bun: report them to [oven-sh/bun](https://github.com/oven-sh/bun/security).
 - Social engineering of the operator.

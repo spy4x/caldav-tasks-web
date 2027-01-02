@@ -6,11 +6,11 @@ Issues are welcome; talk before a pull request. For security findings, follow
 ## Development
 
 ```bash
-deno install --frozen    # exact dependency versions from deno.lock
-deno task check          # lint, format, type check, tests; run before every push
-deno task build          # builds apps/web into apps/web/dist
-deno task radicale:up    # Radicale for development and e2e
-deno task e2e            # Playwright against the built app and Radicale
+bun install --frozen-lockfile  # exact dependency versions from bun.lock
+bun run check          # lint, format, type check, tests; run before every push
+bun run build          # builds apps/web into apps/web/dist
+bun run radicale:up    # Radicale for development and e2e
+bun run e2e            # Playwright against the built app and Radicale
 ```
 
 CI runs the same `check`, then the build and the e2e tests. On a pull request it also builds the
