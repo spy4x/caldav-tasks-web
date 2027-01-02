@@ -1,9 +1,9 @@
 /**
- * Runs the image's two setup commands the way `docker run` does: as executables, from a folder
+ * Runs the image's commands the way `docker run` does: as executables, from a folder
  * that is not the repository, so a command that leans on the working directory fails here too.
  */
 import { spawn } from "node:child_process"
-import { mkdtemp, readdir, rm } from "node:fs/promises"
+import { copyFile, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -104,3 +104,34 @@ test(`vapid-keys refuses a missing contact`, async () => {
   expect(result.stdout).toBe(``)
   expect(result.stderr).toContain(`mailto:`)
 })
+
+/**
+ * The health check's port is fixed at 8080, which this machine may or may not be using, so the
+ * script runs from a copy of the image's folders with a stand-in health check that exits 7.
+ */
+test(`deno eval exits with the health check's code and never evaluates its text`, async () => {
+  const app = await mkdtemp(join(tmpdir(), `caldav-tasks-image-`))
+  try {
+    await mkdir(join(app, `infra/image`), { recursive: true })
+    await mkdir(join(app, `apps/server`), { recursive: true })
+    await copyFile(new URL(`./deno`, import.meta.url), join(app, `infra/image/deno`))
+    await writeFile(join(app, `apps/server/healthcheck.js`), `process.exit(7)\n`)
+    const text = `require("node:fs").writeFileSync("evaluated", ""); process.exit(0)`
+    const result = await run(join(app, `infra/image/deno`), [`eval`, text])
+    expect(result).toEqual({ code: 7, stdout: ``, stderr: ``, files: [] })
+  } finally {
+    await rm(app, { recursive: true })
+  }
+})
+
+test.each([[[]], [[`run`, `server.ts`]], [[`serve`]]])(
+  `deno %j says the image runs on Bun and exits 127`,
+  async (args) => {
+    const result = await run(`./deno`, args)
+    expect(result.code).toBe(127)
+    expect(result.stdout).toBe(``)
+    expect(result.stderr).toBe(
+      `This image runs on Bun now, not Deno: remove your custom command and use the image's own.\n`,
+    )
+  },
+)

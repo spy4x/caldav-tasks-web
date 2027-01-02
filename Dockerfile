@@ -33,7 +33,8 @@ COPY --from=build /app/apps/web/dist ./apps/web/dist
 # The two setup commands, so a Docker-only install needs no clone and no toolchain:
 # `docker run --rm -it -e AUTH_PEPPER <image> hash-password` and `... vapid-keys mailto:you@...`.
 # Both print to the terminal and write nothing. The entrypoint runs any command on PATH.
-COPY --from=build /app/infra/image/hash-password /app/infra/image/vapid-keys ./infra/image/
+# `deno` is there for installs whose health check still calls `deno eval`.
+COPY --from=build /app/infra/image/hash-password /app/infra/image/vapid-keys /app/infra/image/deno ./infra/image/
 ENV PATH=/app/infra/image:$PATH
 # Messages stay plain text in a terminal too, as log collectors and scripts expect.
 ENV NO_COLOR=1
