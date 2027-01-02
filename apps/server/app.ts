@@ -71,8 +71,9 @@ export async function createApp(config: Config, options: AppOptions = {}): Promi
     const response = await serveStatic(path.startsWith(TASK_PAGES) ? "/index.html" : path, {
       root: staticRoot,
       // A missing built file is a 404, never the shell: a stale hashed URL must not be cached
-      // as HTML. Any other missing path is a route the SPA owns.
-      spaFallback: !isAsset,
+      // as HTML. An encoded slash or backslash names no page either. Any other missing path is a
+      // route the SPA owns.
+      spaFallback: !isAsset && !/%2f|%5c/i.test(path),
       method: c.req.method,
       // Vite names built files by content hash, so they never change; everything else, the
       // shell page included, is checked on every load.
