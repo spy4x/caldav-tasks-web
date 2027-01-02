@@ -62,7 +62,7 @@ export const notice = computed<string | null>(() => {
 
 /** Forgets every problem. For a test. */
 export function resetConnection(): void {
-  // Reads `navigator.onLine` again, which is online where there is none (Deno).
+  // Reads `navigator.onLine` again, which is online where there is none (a test runtime).
   connection.watch(null)()
   // Through the wrapper, which owns the flag: setting the signal alone would leave it set there.
   api.report(false)

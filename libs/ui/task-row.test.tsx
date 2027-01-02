@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { renderToString } from "preact-render-to-string"
 import { dateOnly, dateTime, makeTask, reminder } from "./task-fixtures.ts"
 import { mount, must } from "./mount.test.tsx"
@@ -22,19 +21,19 @@ const html = (over: Partial<TaskRowProps> = {}) =>
     </ul>,
   )
 
-Deno.test("the check is a real checkbox named Complete followed by the title", () => {
+test("the check is a real checkbox named Complete followed by the title", () => {
   const out = html()
   expect(out).toMatch(/<input[^>]*type="checkbox"/)
   expect(out).toContain(`aria-label="Complete Buy oat milk"`)
 })
 
-Deno.test("the check is the library's round Checkbox, not the square form box", () => {
+test("the check is the library's round Checkbox, not the square form box", () => {
   const input = html().match(/<input[^>]*type="checkbox"[^>]*>/)?.[0] ?? ``
   expect(input).toContain(`rounded-full`)
   expect(input).not.toContain(`pc-checkbox`)
 })
 
-Deno.test("an open task is unchecked and a completed one is checked, struck through and faded", () => {
+test("an open task is unchecked and a completed one is checked, struck through and faded", () => {
   const open = html()
   expect(open).not.toMatch(/<input[^>]*\schecked(?=[\s=/>])/)
   expect(open).not.toContain(`line-through`)
@@ -44,7 +43,7 @@ Deno.test("an open task is unchecked and a completed one is checked, struck thro
   expect(done).toMatch(/text-muted line-through/)
 })
 
-Deno.test("a done task fades only its title, so the meta line keeps its contrast", () => {
+test("a done task fades only its title, so the meta line keeps its contrast", () => {
   const done = html({
     task: makeTask(`1`, `Buy oat milk`, {
       status: TaskStatus.Completed,
@@ -55,7 +54,7 @@ Deno.test("a done task fades only its title, so the meta line keeps its contrast
   expect(done).toMatch(/<span class="break-words text-muted line-through">/)
 })
 
-Deno.test("a completed task with a past due date is not coloured as overdue", () => {
+test("a completed task with a past due date is not coloured as overdue", () => {
   const done = html({
     task: makeTask(`1`, `A`, { status: TaskStatus.Completed, due: dateOnly(`2026-10-07`) }),
   })
@@ -63,11 +62,11 @@ Deno.test("a completed task with a past due date is not coloured as overdue", ()
   expect(done).not.toContain(`text-danger`)
 })
 
-Deno.test("each row isolates its stacking, so its check cannot draw over a pinned bar", () => {
+test("each row isolates its stacking, so its check cannot draw over a pinned bar", () => {
   expect(html()).toMatch(/<li class="isolate /)
 })
 
-Deno.test("the check completes the task and the title opens it, each without the other", async () => {
+test("the check completes the task and the title opens it, each without the other", async () => {
   const calls: string[] = []
   const task = makeTask(`1`, `Buy oat milk`)
   await mount(
@@ -89,7 +88,7 @@ Deno.test("the check completes the task and the title opens it, each without the
   )
 })
 
-Deno.test("the meta line colours overdue and today's dates and says what a date-only value is", () => {
+test("the meta line colours overdue and today's dates and says what a date-only value is", () => {
   const overdue = html({ task: makeTask(`1`, `A`, { due: dateOnly(`2026-10-07`) }) })
   expect(overdue).toMatch(/text-danger[^>]*>Yesterday</)
   const today = html({ task: makeTask(`1`, `A`, { due: dateTime(`2026-10-08`, `14:00:00`) }) })
@@ -98,7 +97,7 @@ Deno.test("the meta line colours overdue and today's dates and says what a date-
   expect(later).toMatch(/text-muted[^>]*>Thu 15 Oct</)
 })
 
-Deno.test("the meta line names the list, shows up to three tags and counts the rest", () => {
+test("the meta line names the list, shows up to three tags and counts the rest", () => {
   const out = html({
     task: makeTask(`1`, `A`, { tags: [`one`, `two`, `three`, `four`, `five`] }),
     list: { name: `Errands`, color: `#6aa84f` },
@@ -111,7 +110,7 @@ Deno.test("the meta line names the list, shows up to three tags and counts the r
   expect(out).toContain(`+2`)
 })
 
-Deno.test("priority, repeat and reminder marks carry a text name for screen readers", () => {
+test("priority, repeat and reminder marks carry a text name for screen readers", () => {
   const out = html({
     task: makeTask(`1`, `A`, {
       priority: 1,
@@ -128,7 +127,7 @@ Deno.test("priority, repeat and reminder marks carry a text name for screen read
   expect(plain).not.toContain(`Has a reminder`)
 })
 
-Deno.test("a row with subtasks has an expander that says what it does and reports a press", async () => {
+test("a row with subtasks has an expander that says what it does and reports a press", async () => {
   const calls: boolean[] = []
   const props = base({
     subtaskCount: 3,
@@ -155,7 +154,7 @@ Deno.test("a row with subtasks has an expander that says what it does and report
   )
 })
 
-Deno.test("Right Arrow opens the subtasks and Left Arrow closes them", async () => {
+test("Right Arrow opens the subtasks and Left Arrow closes them", async () => {
   const calls: boolean[] = []
   const props = base({
     subtaskCount: 2,
@@ -189,7 +188,7 @@ Deno.test("Right Arrow opens the subtasks and Left Arrow closes them", async () 
   )
 })
 
-Deno.test("a row without subtasks has no expander and ignores the arrow keys", async () => {
+test("a row without subtasks has no expander and ignores the arrow keys", async () => {
   const calls: boolean[] = []
   await mount(
     <ul>
@@ -208,7 +207,7 @@ Deno.test("a row without subtasks has no expander and ignores the arrow keys", a
   )
 })
 
-Deno.test("with onRename, the title renames in place, Enter saves and opens a new line that adds a task beside it; Edit and Delete act on it", async () => {
+test("with onRename, the title renames in place, Enter saves and opens a new line that adds a task beside it; Edit and Delete act on it", async () => {
   const renamed: string[] = []
   const added: string[] = []
   const opened: string[] = []
@@ -253,7 +252,7 @@ Deno.test("with onRename, the title renames in place, Enter saves and opens a ne
   )
 })
 
-Deno.test("each depth up to four indents further, and a deeper row also says its level", async () => {
+test("each depth up to four indents further, and a deeper row also says its level", async () => {
   const indent = (depth: number) => {
     const span = html({ depth }).match(/<span[^>]*data-e2e="task-indent"[^>]*>(\d*)<\/span>/)!
     return { classes: span[0].match(/class="([^"]*)"/)![1], level: span[1] }
@@ -264,7 +263,7 @@ Deno.test("each depth up to four indents further, and a deeper row also says its
   expect([5, 6].map((depth) => indent(depth).level)).toEqual([`5`, `6`])
 })
 
-Deno.test("a row's menu edits and deletes the task, and a row with no details has no details line", async () => {
+test("a row's menu edits and deletes the task, and a row with no details has no details line", async () => {
   const done: string[] = []
   await mount(
     <ul>

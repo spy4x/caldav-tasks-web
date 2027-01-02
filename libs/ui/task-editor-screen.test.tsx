@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { Window } from "happy-dom"
 import { render } from "preact"
 import { act } from "preact/test-utils"
@@ -68,7 +67,7 @@ async function mount(
     getComputedStyle: globalThis.getComputedStyle,
   }
   Object.assign(globalThis, {
-    // `EnhancedForm` reads `new FormData(form)`, which Deno's own class refuses for a happy-dom form.
+    // `EnhancedForm` reads `new FormData(form)`, which the runtime's own class refuses for a happy-dom form.
     FormData: window.FormData,
     document: window.document,
     HTMLAnchorElement: window.HTMLAnchorElement,
@@ -76,7 +75,7 @@ async function mount(
     // preact-ui's modal scroll lock reads it as a global.
     getComputedStyle: window.getComputedStyle.bind(window),
   })
-  // `UnsavedGuard` reads the page's address from the `location` global, which Deno does not have.
+  // `UnsavedGuard` reads the page's address from the `location` global, which the test runtime does not have.
   const ownLocation = Object.getOwnPropertyDescriptor(globalThis, "location")
   Object.defineProperty(globalThis, "location", { value: window.location, configurable: true })
   const root = window.document.createElement("div") as unknown as HTMLElement
@@ -117,7 +116,7 @@ async function press(element: HTMLElement): Promise<void> {
   })
 }
 
-Deno.test("every field has a visible label tied to its control", () => {
+test("every field has a visible label tied to its control", () => {
   const html = renderToString(<TaskEditorScreen {...props()} />)
   for (
     const [id, text] of [
@@ -140,7 +139,7 @@ Deno.test("every field has a visible label tied to its control", () => {
   expect(html).toMatch(/<h1[^>]*>.*Edit task.*<\/h1>/)
 })
 
-Deno.test("the editor keeps the same side gutter as the list screens (#150)", () => {
+test("the editor keeps the same side gutter as the list screens (#150)", () => {
   // The side padding classes on a screen's outermost element, such as `px-4` and `sm:px-6`.
   const gutter = (html: string) =>
     (html.match(/^<div class="([^"]*)"/)?.[1] ?? "").split(" ").filter((name) =>
@@ -151,7 +150,7 @@ Deno.test("the editor keeps the same side gutter as the list screens (#150)", ()
   expect(gutter(renderToString(<TaskEditorScreen {...props()} />))).toEqual(list)
 })
 
-Deno.test("the form shows the task's values, with the high band chosen for a priority of 3", () => {
+test("the form shows the task's values, with the high band chosen for a priority of 3", () => {
   // The fixture's due time is in Berlin, so a viewer there sees it as written.
   const html = renderToString(<TaskEditorScreen {...props({ timeZone: "Europe/Berlin" })} />)
   expect(html).toContain(`value="Water the plants"`)
@@ -160,7 +159,7 @@ Deno.test("the form shows the task's values, with the high band chosen for a pri
   expect(html).toMatch(new RegExp(`<option selected value="${PriorityBand.High}">High`))
 })
 
-Deno.test("Save hands over the whole form, and untouched dates and priority come back exactly as stored", async () => {
+test("Save hands over the whole form, and untouched dates and priority come back exactly as stored", async () => {
   const saved: TaskDraft[] = []
   const stored = task()
   await mount(async (root) => {
@@ -183,7 +182,7 @@ Deno.test("Save hands over the whole form, and untouched dates and priority come
   }, props({ task: stored, onSave: (draft) => saved.push(draft) }))
 })
 
-Deno.test("a new due time keeps the zone, a new date without a time becomes a plain date, and a cleared date becomes null", async () => {
+test("a new due time keeps the zone, a new date without a time becomes a plain date, and a cleared date becomes null", async () => {
   const saved: TaskDraft[] = []
   await mount(async (root) => {
     await type(root, "task-due-time", "11:45")
@@ -204,7 +203,7 @@ Deno.test("a new due time keeps the zone, a new date without a time becomes a pl
   }, props({ timeZone: "Europe/Berlin", onSave: (draft) => saved.push(draft) }))
 })
 
-Deno.test("picking a priority band saves its number: none 0, low 9, medium 5, high 1", async () => {
+test("picking a priority band saves its number: none 0, low 9, medium 5, high 1", async () => {
   const saved: TaskDraft[] = []
   await mount(async (root, window) => {
     const pick = (band: PriorityBand) =>
@@ -231,7 +230,7 @@ Deno.test("picking a priority band saves its number: none 0, low 9, medium 5, hi
   }, props({ onSave: (draft) => saved.push(draft) }))
 })
 
-Deno.test("an empty title is not sent: focus moves to the title, which names its error", async () => {
+test("an empty title is not sent: focus moves to the title, which names its error", async () => {
   const saved: TaskDraft[] = []
   await mount(async (root, window) => {
     await type(root, "task-title", "   ")
@@ -245,7 +244,7 @@ Deno.test("an empty title is not sent: focus moves to the title, which names its
   }, props({ onSave: (draft) => saved.push(draft) }))
 })
 
-Deno.test("with two fields in error, focus goes to the first one on the page", async () => {
+test("with two fields in error, focus goes to the first one on the page", async () => {
   await mount(async (root, window) => {
     await type(root, "task-title", "")
     await type(root, "task-start-time", "08:00")
@@ -255,7 +254,7 @@ Deno.test("with two fields in error, focus goes to the first one on the page", a
   }, props({ task: task({ title: "Water" }) }))
 })
 
-Deno.test("a time without a date is refused on the date field, and the next refusal focuses it again", async () => {
+test("a time without a date is refused on the date field, and the next refusal focuses it again", async () => {
   const saved: TaskDraft[] = []
   await mount(async (root, window) => {
     await type(root, "task-start-time", "08:00")
@@ -271,7 +270,7 @@ Deno.test("a time without a date is refused on the date field, and the next refu
   }, props({ onSave: (draft) => saved.push(draft) }))
 })
 
-Deno.test("an error the caller passes (a refused save) is tied to its field and takes the focus", async () => {
+test("an error the caller passes (a refused save) is tied to its field and takes the focus", async () => {
   await mount(async (root, window, rerender) => {
     await rerender(props({ errors: { due: "The due date is before the start date." } }))
     const date = e2e(root, "task-due-date") as HTMLInputElement
@@ -283,7 +282,7 @@ Deno.test("an error the caller passes (a refused save) is tied to its field and 
   }, props())
 })
 
-Deno.test("leaving with unsaved changes asks first, Stay keeps the page and Leave goes", async () => {
+test("leaving with unsaved changes asks first, Stay keeps the page and Leave goes", async () => {
   const went: string[] = []
   await mount(async (root, window) => {
     // No change yet: Cancel goes straight away.
@@ -308,7 +307,7 @@ Deno.test("leaving with unsaved changes asks first, Stay keeps the page and Leav
   }, props({ backHref: "/lists/home", navigate: (href) => went.push(href) }))
 })
 
-Deno.test("a saved version (new etag) resets the form, so it no longer counts as changed", async () => {
+test("a saved version (new etag) resets the form, so it no longer counts as changed", async () => {
   const went: string[] = []
   const base = props({ navigate: (href) => went.push(href) })
   await mount(async (root, window, rerender) => {
@@ -321,7 +320,7 @@ Deno.test("a saved version (new etag) resets the form, so it no longer counts as
   }, base)
 })
 
-Deno.test("Delete sits at the top, asks first, and only the confirmed Delete calls onDelete", async () => {
+test("Delete sits at the top, asks first, and only the confirmed Delete calls onDelete", async () => {
   let deleted = 0
   await mount(async (root, window) => {
     expect(e2e(root, "task-delete").textContent).toContain("Delete")
@@ -358,7 +357,7 @@ async function askDelete(root: Element, window: Window) {
   return { heading: dialog.querySelector("h2")?.textContent, text: dialog.textContent ?? "" }
 }
 
-Deno.test("the delete question of a task with subtasks says how many go with it", async () => {
+test("the delete question of a task with subtasks says how many go with it", async () => {
   await mount(async (root, window) => {
     const { heading, text } = await askDelete(root, window)
     expect(heading).toBe("Delete this task and its 3 subtasks?")
@@ -366,14 +365,14 @@ Deno.test("the delete question of a task with subtasks says how many go with it"
   }, props({ onDelete: () => {}, subtaskCount: 3 }))
 })
 
-Deno.test("the delete question of a task with one subtask says 1 subtask", async () => {
+test("the delete question of a task with one subtask says 1 subtask", async () => {
   await mount(async (root, window) => {
     const { heading } = await askDelete(root, window)
     expect(heading).toBe("Delete this task and its 1 subtask?")
   }, props({ onDelete: () => {}, subtaskCount: 1 }))
 })
 
-Deno.test("the delete question of a task without subtasks names only the task", async () => {
+test("the delete question of a task without subtasks names only the task", async () => {
   await mount(async (root, window) => {
     const { heading, text } = await askDelete(root, window)
     expect(heading).toBe("Delete this task?")
@@ -381,7 +380,7 @@ Deno.test("the delete question of a task without subtasks names only the task", 
   }, props({ onDelete: () => {}, subtaskCount: 0 }))
 })
 
-Deno.test("an open delete question follows the count when more subtasks are found", async () => {
+test("an open delete question follows the count when more subtasks are found", async () => {
   const asked: string[] = []
   const base = props({ onDelete: () => {}, subtaskCount: 1, onDeleteAsked: () => asked.push("x") })
   await mount(async (root, window, rerender) => {
@@ -393,14 +392,14 @@ Deno.test("an open delete question follows the count when more subtasks are foun
   }, base)
 })
 
-Deno.test("without onDelete there is no Delete button", () => {
+test("without onDelete there is no Delete button", () => {
   const html = renderToString(<TaskEditorScreen {...props()} />)
   expect(html).not.toContain(`data-e2e="task-delete"`)
 })
 
 const THEIRS = () => task({ etag: `"v2"`, title: "Water" })
 
-Deno.test("a conflict shows Changed on another device and keeps what was typed until a choice is made", async () => {
+test("a conflict shows Changed on another device and keeps what was typed until a choice is made", async () => {
   await mount(async (root, window, rerender) => {
     expect(window.document.querySelector(`[data-e2e="task-conflict-dialog"]`) === null).toBe(true)
     await type(root, "task-title", "Water the ferns")
@@ -411,7 +410,7 @@ Deno.test("a conflict shows Changed on another device and keeps what was typed u
   }, props())
 })
 
-Deno.test("Use theirs replaces the form with their version, and leaving then asks nothing", async () => {
+test("Use theirs replaces the form with their version, and leaving then asks nothing", async () => {
   const chosen: string[] = []
   const went: string[] = []
   const base = props({
@@ -432,7 +431,7 @@ Deno.test("Use theirs replaces the form with their version, and leaving then ask
   }, base)
 })
 
-Deno.test("Keep mine hands over the form as typed and leaves the form as it is", async () => {
+test("Keep mine hands over the form as typed and leaves the form as it is", async () => {
   const kept: TaskDraft[] = []
   const base = props({ onKeepMine: (draft) => kept.push(draft) })
   await mount(async (root, window, rerender) => {
@@ -446,7 +445,7 @@ Deno.test("Keep mine hands over the form as typed and leaves the form as it is",
   }, base)
 })
 
-Deno.test("their version arriving one render before the conflict leaves the typed title, and Keep mine hands it over", async () => {
+test("their version arriving one render before the conflict leaves the typed title, and Keep mine hands it over", async () => {
   const kept: TaskDraft[] = []
   const base = props({ onKeepMine: (draft) => kept.push(draft) })
   await mount(async (root, window, rerender) => {
@@ -461,7 +460,7 @@ Deno.test("their version arriving one render before the conflict leaves the type
   }, base)
 })
 
-Deno.test("Use theirs takes their title when their version arrived one render before the conflict", async () => {
+test("Use theirs takes their title when their version arrived one render before the conflict", async () => {
   const went: string[] = []
   const base = props({ navigate: (href) => went.push(href) })
   await mount(async (root, window, rerender) => {
@@ -478,7 +477,7 @@ Deno.test("Use theirs takes their title when their version arrived one render be
   }, base)
 })
 
-Deno.test("a version from another device leaves typed notes alone, and Save hands over the version the form started from", async () => {
+test("a version from another device leaves typed notes alone, and Save hands over the version the form started from", async () => {
   const saved: { draft: TaskDraft; etag: string }[] = []
   const base = props({ onSave: (draft, from) => saved.push({ draft, etag: from.etag }) })
   await mount(async (root, _window, rerender) => {
@@ -493,7 +492,7 @@ Deno.test("a version from another device leaves typed notes alone, and Save hand
   }, base)
 })
 
-Deno.test("typed notes stay when a title typed next to them happens to equal the other device's", async () => {
+test("typed notes stay when a title typed next to them happens to equal the other device's", async () => {
   const base = props()
   await mount(async (root, _window, rerender) => {
     await type(root, "task-title", "Water")
@@ -503,7 +502,7 @@ Deno.test("typed notes stay when a title typed next to them happens to equal the
   }, base)
 })
 
-Deno.test("untouched due and start dates are handed over as the form's starting version has them, not the newer one's", async () => {
+test("untouched due and start dates are handed over as the form's starting version has them, not the newer one's", async () => {
   const saved: TaskDraft[] = []
   const start = {
     kind: IcalDateKind.Zoned,
@@ -522,7 +521,7 @@ Deno.test("untouched due and start dates are handed over as the form's starting 
   }, base)
 })
 
-Deno.test("an untouched form takes a version from another device, and Save then starts from it", async () => {
+test("an untouched form takes a version from another device, and Save then starts from it", async () => {
   const saved: { draft: TaskDraft; etag: string }[] = []
   const base = props({ onSave: (draft, from) => saved.push({ draft, etag: from.etag }) })
   await mount(async (root, _window, rerender) => {
@@ -533,7 +532,7 @@ Deno.test("an untouched form takes a version from another device, and Save then 
   }, base)
 })
 
-Deno.test("typing their value back by hand lets the form catch up with their version", async () => {
+test("typing their value back by hand lets the form catch up with their version", async () => {
   const saved: { draft: TaskDraft; etag: string }[] = []
   const base = props({ onSave: (draft, from) => saved.push({ draft, etag: from.etag }) })
   const theirs = () => task({ etag: `"v2"`, title: "Water", notes: "Twice a week." })
@@ -548,7 +547,7 @@ Deno.test("typing their value back by hand lets the form catch up with their ver
   }, base)
 })
 
-Deno.test("the subtask form sits outside the editor's form, so Enter in it cannot save the task", async () => {
+test("the subtask form sits outside the editor's form, so Enter in it cannot save the task", async () => {
   await mount(async (root) => {
     const editor = e2e(root, "task-save").closest("form")!
     const subtaskForm = e2e(root, "task-subtask-form")
@@ -561,7 +560,7 @@ Deno.test("the subtask form sits outside the editor's form, so Enter in it canno
 const UTC_DUE = (): Task =>
   task({ due: { kind: IcalDateKind.Utc, date: "2026-10-12", time: "23:30:00" } })
 
-Deno.test("a UTC time is shown in the given zone, and an untouched one is saved exactly as stored", async () => {
+test("a UTC time is shown in the given zone, and an untouched one is saved exactly as stored", async () => {
   const saved: TaskDraft[] = []
   const stored = UTC_DUE()
   await mount(async (root) => {
@@ -573,7 +572,7 @@ Deno.test("a UTC time is shown in the given zone, and an untouched one is saved 
   }, props({ task: stored, timeZone: "Asia/Tokyo", onSave: (draft) => saved.push(draft) }))
 })
 
-Deno.test("a UTC time edited in the given zone is written back as UTC", async () => {
+test("a UTC time edited in the given zone is written back as UTC", async () => {
   const saved: TaskDraft[] = []
   await mount(async (root) => {
     await type(root, "task-due-time", "09:00")
@@ -587,7 +586,7 @@ Deno.test("a UTC time edited in the given zone is written back as UTC", async ()
   }, props({ task: UTC_DUE(), timeZone: "Asia/Tokyo", onSave: (draft) => saved.push(draft) }))
 })
 
-Deno.test("a zoned time is shown in the given zone as the list shows it, and a time typed there is saved in the task's own zone", async () => {
+test("a zoned time is shown in the given zone as the list shows it, and a time typed there is saved in the task's own zone", async () => {
   const saved: TaskDraft[] = []
   const zone = "Asia/Bangkok"
   const now = new Date("2026-10-18T00:00:00Z")
@@ -622,7 +621,7 @@ Deno.test("a zoned time is shown in the given zone as the list shows it, and a t
   }, props({ task: berlin, timeZone: zone, onSave: (draft) => saved.push(draft) }))
 })
 
-Deno.test("a floating time is shown and saved as written whatever zone is given", async () => {
+test("a floating time is shown and saved as written whatever zone is given", async () => {
   const saved: TaskDraft[] = []
   const floating = task({
     due: { kind: IcalDateKind.Floating, date: "2026-10-12", time: "09:30:00" },
@@ -639,7 +638,7 @@ Deno.test("a floating time is shown and saved as written whatever zone is given"
   }, props({ task: floating, timeZone: "Asia/Tokyo", onSave: (draft) => saved.push(draft) }))
 })
 
-Deno.test("a time set on a task with no time is saved as a floating wall clock, as quick add writes it", async () => {
+test("a time set on a task with no time is saved as a floating wall clock, as quick add writes it", async () => {
   const saved: TaskDraft[] = []
   const timeless = task({ due: { kind: IcalDateKind.Date, date: "2026-10-12" } })
   await mount(async (root) => {
@@ -671,7 +670,7 @@ async function saveDraft(root: ParentNode, saved: TaskDraft[]): Promise<TaskDraf
   return saved.at(-1)!
 }
 
-Deno.test("a plain repeat rule shows as its frequency and interval, and no rule as Does not repeat", () => {
+test("a plain repeat rule shows as its frequency and interval, and no rule as Does not repeat", () => {
   const weekly = renderToString(
     <TaskEditorScreen {...props({ task: task({ repeatRule: "FREQ=WEEKLY;INTERVAL=2" }) })} />,
   )
@@ -684,7 +683,7 @@ Deno.test("a plain repeat rule shows as its frequency and interval, and no rule 
   expect(none).not.toContain("task-repeat-interval")
 })
 
-Deno.test("a rule the control cannot build is shown in words and saved back exactly as read", async () => {
+test("a rule the control cannot build is shown in words and saved back exactly as read", async () => {
   const saved: TaskDraft[] = []
   const rule = "FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=15"
   await mount(async (root) => {
@@ -700,7 +699,7 @@ Deno.test("a rule the control cannot build is shown in words and saved back exac
   expect(odd).toContain(">FREQ=SECONDLY;BYSETPOS=1<")
 })
 
-Deno.test("picking a frequency and an interval writes the rule, and Does not repeat clears it", async () => {
+test("picking a frequency and an interval writes the rule, and Does not repeat clears it", async () => {
   const saved: TaskDraft[] = []
   await mount(async (root) => {
     expect((await saveDraft(root, saved)).repeatRule).toBeNull()
@@ -715,7 +714,7 @@ Deno.test("picking a frequency and an interval writes the rule, and Does not rep
   }, props({ onSave: (draft) => saved.push(draft) }))
 })
 
-Deno.test("an interval that is not a whole number of 1 or more does not change the rule", async () => {
+test("an interval that is not a whole number of 1 or more does not change the rule", async () => {
   const saved: TaskDraft[] = []
   await mount(async (root) => {
     for (const bad of ["0", "-2", "1.5", ""]) {
@@ -734,7 +733,7 @@ function dueDateMessage(root: ParentNode, window: Window): string | undefined {
   return described ? window.document.getElementById(described)?.textContent : undefined
 }
 
-Deno.test("a new repeat on a task with no due date is refused on the due date field, which takes the focus, and a start date is not enough", async () => {
+test("a new repeat on a task with no due date is refused on the due date field, which takes the focus, and a start date is not enough", async () => {
   const saved: TaskDraft[] = []
   await mount(async (root, window) => {
     await type(root, "task-due-date", "")
@@ -754,7 +753,7 @@ Deno.test("a new repeat on a task with no due date is refused on the due date fi
   }, props({ onSave: (draft) => saved.push(draft) }))
 })
 
-Deno.test("clearing the due date of a repeating task is refused on the due date field", async () => {
+test("clearing the due date of a repeating task is refused on the due date field", async () => {
   const saved: TaskDraft[] = []
   await mount(
     async (root, window) => {
@@ -778,7 +777,7 @@ Deno.test("clearing the due date of a repeating task is refused on the due date 
 const repeatFrom = (root: ParentNode, from: RepeatFrom) =>
   root.querySelector(`input[name="repeat-from"][value="${from}"]`) as HTMLInputElement | null
 
-Deno.test("the choice of what the next date is counted from shows only for a repeating task, as a named group that starts on the due date", async () => {
+test("the choice of what the next date is counted from shows only for a repeating task, as a named group that starts on the due date", async () => {
   await mount(async (root) => {
     expect(root.querySelector(`[data-e2e="task-repeat-from"]`) === null).toBe(true)
 
@@ -797,7 +796,7 @@ Deno.test("the choice of what the next date is counted from shows only for a rep
   }, props())
 })
 
-Deno.test("picking From the day it is completed keeps the focus on it and Save hands the choice over; removing the repeat hands over the due date again", async () => {
+test("picking From the day it is completed keeps the focus on it and Save hands the choice over; removing the repeat hands over the due date again", async () => {
   const saved: TaskDraft[] = []
   await mount(async (root, window) => {
     await type(root, "task-title", "Water the ferns")
@@ -821,7 +820,7 @@ Deno.test("picking From the day it is completed keeps the focus on it and Save h
   }, props({ onSave: (draft) => saved.push(draft) }))
 })
 
-Deno.test("a task that counts from completion opens on that choice, and picking the due date hands that over", async () => {
+test("a task that counts from completion opens on that choice, and picking the due date hands that over", async () => {
   const saved: TaskDraft[] = []
   await mount(
     async (root) => {
@@ -846,7 +845,7 @@ const fixedAt = (time: string) => ({
   },
 })
 
-Deno.test("reminders are listed in words, each with a Remove button named for it", () => {
+test("reminders are listed in words, each with a Remove button named for it", () => {
   const html = renderToString(
     <TaskEditorScreen
       {...props({
@@ -865,7 +864,7 @@ Deno.test("reminders are listed in words, each with a Remove button named for it
   expect(renderToString(<TaskEditorScreen {...props()} />)).toContain("No reminders.")
 })
 
-Deno.test("adding and removing reminders sends the whole list, untouched ones as they were read", async () => {
+test("adding and removing reminders sends the whole list, untouched ones as they were read", async () => {
   const saved: TaskDraft[] = []
   await mount(
     async (root) => {
@@ -917,7 +916,7 @@ Deno.test("adding and removing reminders sends the whole list, untouched ones as
   )
 })
 
-Deno.test("a fixed reminder time is typed in the viewer's zone and written as UTC", async () => {
+test("a fixed reminder time is typed in the viewer's zone and written as UTC", async () => {
   const saved: TaskDraft[] = []
   await mount(async (root) => {
     await choose(root, "task-reminders-anchor", "fixed")
@@ -937,7 +936,7 @@ function describedBy(control: HTMLElement): string {
   return ids.map((id) => control.ownerDocument.getElementById(id)?.textContent ?? "").join(" ")
 }
 
-Deno.test("a reminder counted from a date the task does not have, or with a bad amount or time, is not added, and the error belongs to its control", async () => {
+test("a reminder counted from a date the task does not have, or with a bad amount or time, is not added, and the error belongs to its control", async () => {
   await mount(async (root) => {
     const none = () => expect(root.querySelectorAll(`[data-e2e="task-reminder"]`)).toHaveLength(0)
     // The task has a due date but no start date.
@@ -967,7 +966,7 @@ Deno.test("a reminder counted from a date the task does not have, or with a bad 
   }, props())
 })
 
-Deno.test("after Remove, focus goes to the next reminder's Remove button, then the previous one, then the add row", async () => {
+test("after Remove, focus goes to the next reminder's Remove button, then the previous one, then the add row", async () => {
   await mount(
     async (root) => {
       const buttons = () =>
@@ -994,7 +993,7 @@ Deno.test("after Remove, focus goes to the next reminder's Remove button, then t
   )
 })
 
-Deno.test("a title-only save of a repeating task with no dates goes through, but a new rule on it is refused on the due date", async () => {
+test("a title-only save of a repeating task with no dates goes through, but a new rule on it is refused on the due date", async () => {
   const saved: TaskDraft[] = []
   const undated = task({
     due: undefined,
@@ -1014,7 +1013,7 @@ Deno.test("a title-only save of a repeating task with no dates goes through, but
   }, props({ task: undated, onSave: (d) => saved.push(d) }))
 })
 
-Deno.test("rules with an end date or a count open in the end control, and keep their end when saved", async () => {
+test("rules with an end date or a count open in the end control, and keep their end when saved", async () => {
   for (
     const [rule, end, shown] of [
       ["FREQ=WEEKLY;INTERVAL=2;UNTIL=20261231T000000Z", "date", "task-repeat-until"],
@@ -1031,7 +1030,7 @@ Deno.test("rules with an end date or a count open in the end control, and keep t
   }
 })
 
-Deno.test("an end date is written in the form of the task's date, in the editor's zone, and the last day is the chosen one", async () => {
+test("an end date is written in the form of the task's date, in the editor's zone, and the last day is the chosen one", async () => {
   const cases: Array<[string, Partial<Task>, string, string?]> = [
     // A date: a date.
     [
@@ -1078,7 +1077,7 @@ Deno.test("an end date is written in the form of the task's date, in the editor'
   }
 })
 
-Deno.test("a time typed into a date-only task makes its end date floating", async () => {
+test("a time typed into a date-only task makes its end date floating", async () => {
   const saved: TaskDraft[] = []
   await mount(
     async (root) => {
@@ -1100,7 +1099,7 @@ Deno.test("a time typed into a date-only task makes its end date floating", asyn
   )
 })
 
-Deno.test("Enter in the amount box adds the reminder and does not save the task", async () => {
+test("Enter in the amount box adds the reminder and does not save the task", async () => {
   const saved: TaskDraft[] = []
   await mount(async (root) => {
     const amount = e2e(root, "task-reminders-amount")
@@ -1118,7 +1117,7 @@ Deno.test("Enter in the amount box adds the reminder and does not save the task"
   }, props({ onSave: (draft) => saved.push(draft) }))
 })
 
-Deno.test("subtasks are listed, and Add subtask sends the trimmed title and clears the field", async () => {
+test("subtasks are listed, and Add subtask sends the trimmed title and clears the field", async () => {
   const added: string[] = []
   const subtasks = [
     task({ uid: "s1", title: "Buy soil", parentUid: "uid-1" }),
@@ -1140,7 +1139,7 @@ Deno.test("subtasks are listed, and Add subtask sends the trimmed title and clea
   }, props({ subtasks, onAddSubtask: (title) => added.push(title) }))
 })
 
-Deno.test("a running save disables the form, shows the wait on Save and sends nothing more", async () => {
+test("a running save disables the form, shows the wait on Save and sends nothing more", async () => {
   const saved: TaskDraft[] = []
   await mount(async (root) => {
     const button = e2e(root, "task-save") as HTMLButtonElement

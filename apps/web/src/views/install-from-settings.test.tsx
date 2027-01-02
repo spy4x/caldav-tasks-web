@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { memoryStorage } from "@spy4x/platform/browser/storage"
 import { createAppInstall } from "../state/install.ts"
 import { toasts } from "../state/toasts.ts"
@@ -19,7 +18,7 @@ function offered(prompt: () => Promise<unknown>) {
   return store
 }
 
-Deno.test("a browser that refuses the install dialog shows a message and raises no error", async () => {
+test("a browser that refuses the install dialog shows a message and raises no error", async () => {
   const before = toasts.list.value.length
   let focused = 0
   const store = offered(() => Promise.reject(new Error(`no gesture`)))
@@ -29,7 +28,7 @@ Deno.test("a browser that refuses the install dialog shows a message and raises 
   expect(focused).toBe(1)
 })
 
-Deno.test("focus leaves the Install row for the page once the dialog is used up", async () => {
+test("focus leaves the Install row for the page once the dialog is used up", async () => {
   let focused = 0
   const store = offered(() => Promise.resolve())
   await installFromSettings(store, () => focused++)

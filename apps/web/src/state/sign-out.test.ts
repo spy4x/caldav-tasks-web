@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { AUTH_PATHS } from "@api/auth.ts"
 import { CALDAV_PATHS } from "@api/caldav.ts"
 import { PUSH_PATHS, pushDeviceId } from "@api/push.ts"
@@ -121,7 +120,7 @@ async function withDevice(test: (device: Device) => Promise<void>): Promise<void
         removeItem: (key: string) => void device.local.delete(key),
       },
     })
-    globalThis.fetch = async (input, init) => {
+    globalThis.fetch = (async (input, init) => {
       const request = new Request(new URL(String(input), `http://app.localhost`), init)
       const path = new URL(request.url).pathname
       const own = path === AUTH_PATHS.signOut || path === PUSH_PATHS.subscription
@@ -144,7 +143,7 @@ async function withDevice(test: (device: Device) => Promise<void>): Promise<void
       const answer = relayFetch(input, init)
       if (path === CALDAV_PATHS.objects && device.hold) await device.hold
       return answer
-    }
+    }) as typeof fetch
     sessionStatus.value = SessionStatus.SignedIn
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     server.seed(HREF, LIST_HREF, fixture(`1`, `Buy milk`))
@@ -172,7 +171,7 @@ async function cached(): Promise<{ lists: number; tasks: number }> {
 
 const toastBodies = () => toasts.list.value.map((toast) => toast.body)
 
-Deno.test(`signing out leaves no task and no list in the cache`, async () => {
+test(`signing out leaves no task and no list in the cache`, async () => {
   await withDevice(async () => {
     expect(await cached()).toEqual({ lists: 1, tasks: 1 })
 
@@ -186,7 +185,7 @@ Deno.test(`signing out leaves no task and no list in the cache`, async () => {
   })
 })
 
-Deno.test(`signing out removes a cached task whose list is not in the cache`, async () => {
+test(`signing out removes a cached task whose list is not in the cache`, async () => {
   await withDevice(async () => {
     await getStorage().putTask({
       href: `/dav/tasks/gone/two.ics`,
@@ -201,7 +200,7 @@ Deno.test(`signing out removes a cached task whose list is not in the cache`, as
   })
 })
 
-Deno.test(`signing out leaves no unsent change in the queue`, async () => {
+test(`signing out leaves no unsent change in the queue`, async () => {
   await withDevice(async (device) => {
     setBrowserOnline(false)
     await saveTask(tasks.value[0], { title: `Oat milk` }, NOW)
@@ -217,7 +216,7 @@ Deno.test(`signing out leaves no unsent change in the queue`, async () => {
   })
 })
 
-Deno.test(`unsent changes are counted from the queue's store, before the screens have read it`, async () => {
+test(`unsent changes are counted from the queue's store, before the screens have read it`, async () => {
   await withDevice(async (device) => {
     expect(await unsentChanges()).toBe(0)
     setBrowserOnline(false)
@@ -230,7 +229,7 @@ Deno.test(`unsent changes are counted from the queue's store, before the screens
   })
 })
 
-Deno.test(`signing out deletes this device's push subscription on the server, then in the browser`, async () => {
+test(`signing out deletes this device's push subscription on the server, then in the browser`, async () => {
   await withDevice(async (device) => {
     expect(await signOutOfDevice(device.worker)).toBeNull()
 
@@ -247,7 +246,7 @@ Deno.test(`signing out deletes this device's push subscription on the server, th
   })
 })
 
-Deno.test(`signing out drops the browser's push subscription even when the server could not delete it`, async () => {
+test(`signing out drops the browser's push subscription even when the server could not delete it`, async () => {
   await withDevice(async (device) => {
     device.pushDeleteStatus = 500
 
@@ -258,7 +257,7 @@ Deno.test(`signing out drops the browser's push subscription even when the serve
   })
 })
 
-Deno.test(`signing out closes the reminders already showing on the device`, async () => {
+test(`signing out closes the reminders already showing on the device`, async () => {
   await withDevice(async (device) => {
     device.shown = [notification(), notification()]
 
@@ -268,7 +267,7 @@ Deno.test(`signing out closes the reminders already showing on the device`, asyn
   })
 })
 
-Deno.test(`tasks that a refresh was still fetching when the session ended are not kept`, async () => {
+test(`tasks that a refresh was still fetching when the session ended are not kept`, async () => {
   await withDevice(async (device) => {
     device.server.calendarList[0].changeMarker = `c2`
     device.server.seed(`${LIST_HREF}two.ics`, LIST_HREF, fixture(`2`, `Call the bank`))
@@ -290,7 +289,7 @@ Deno.test(`tasks that a refresh was still fetching when the session ended are no
   })
 })
 
-Deno.test(`with the server out of reach nothing is cleared and the device stays signed in and subscribed`, async () => {
+test(`with the server out of reach nothing is cleared and the device stays signed in and subscribed`, async () => {
   await withDevice(async (device) => {
     device.down = true
 
@@ -304,7 +303,7 @@ Deno.test(`with the server out of reach nothing is cleared and the device stays 
   })
 })
 
-Deno.test(`a sign-out the server refuses keeps the tasks and saves the push subscription again`, async () => {
+test(`a sign-out the server refuses keeps the tasks and saves the push subscription again`, async () => {
   await withDevice(async (device) => {
     device.signOutStatus = 500
 
@@ -321,7 +320,7 @@ Deno.test(`a sign-out the server refuses keeps the tasks and saves the push subs
   })
 })
 
-Deno.test(`a cache that cannot be cleared still signs out, shows no task, and says a copy is still on the device`, async () => {
+test(`a cache that cannot be cleared still signs out, shows no task, and says a copy is still on the device`, async () => {
   await withDevice(async () => {
     const working = getStorage()
     const broken: TaskStorage = {
@@ -347,7 +346,7 @@ async function queueOfflineEdit(device: Device): Promise<void> {
   expect(await device.queue.readOutbox()).toHaveLength(1)
 }
 
-Deno.test(`a page load after the session ended on the server empties the cache and keeps the unsent changes`, async () => {
+test(`a page load after the session ended on the server empties the cache and keeps the unsent changes`, async () => {
   await withDevice(async (device) => {
     await queueOfflineEdit(device)
     device.ended = true
@@ -362,7 +361,7 @@ Deno.test(`a page load after the session ended on the server empties the cache a
   })
 })
 
-Deno.test(`a page load after the session ended on the server drops the push subscription and closes reminders`, async () => {
+test(`a page load after the session ended on the server drops the push subscription and closes reminders`, async () => {
   await withDevice(async (device) => {
     device.shown = [notification()]
     device.ended = true
@@ -374,7 +373,7 @@ Deno.test(`a page load after the session ended on the server drops the push subs
   })
 })
 
-Deno.test(`changes kept over an emptied cache are sent after the next sign-in and the tasks come back`, async () => {
+test(`changes kept over an emptied cache are sent after the next sign-in and the tasks come back`, async () => {
   await withDevice(async (device) => {
     await queueOfflineEdit(device)
     device.ended = true
@@ -396,7 +395,7 @@ Deno.test(`changes kept over an emptied cache are sent after the next sign-in an
   })
 })
 
-Deno.test(`a 401 that is not the server's own, such as a proxy's, clears nothing`, async () => {
+test(`a 401 that is not the server's own, such as a proxy's, clears nothing`, async () => {
   await withDevice(async (device) => {
     device.server.next = new Response(`Unauthorized`, { status: 401 })
 
@@ -407,7 +406,7 @@ Deno.test(`a 401 that is not the server's own, such as a proxy's, clears nothing
   })
 })
 
-Deno.test(`a page load that cannot reach the server keeps the cache and the push subscription`, async () => {
+test(`a page load that cannot reach the server keeps the cache and the push subscription`, async () => {
   await withDevice(async (device) => {
     device.down = true
 
@@ -419,7 +418,7 @@ Deno.test(`a page load that cannot reach the server keeps the cache and the push
   })
 })
 
-Deno.test(`a 401 to sign-out without the server's own code, such as a proxy's, fails and clears nothing`, async () => {
+test(`a 401 to sign-out without the server's own code, such as a proxy's, fails and clears nothing`, async () => {
   await withDevice(async (device) => {
     device.signOutStatus = 401
 
@@ -444,7 +443,7 @@ async function until(done: () => Promise<boolean> | boolean): Promise<void> {
 const storageEvent = (key: string | null, newValue: string | null) =>
   Object.assign(new Event(`storage`), { key, newValue })
 
-Deno.test(`a sign-out in another tab signs this tab out and leaves no task in storage once its refresh ends`, async () => {
+test(`a sign-out in another tab signs this tab out and leaves no task in storage once its refresh ends`, async () => {
   await withDevice(async (device) => {
     const otherTabs = new EventTarget()
     const stop = watchSignOutElsewhere(otherTabs)
@@ -479,7 +478,7 @@ Deno.test(`a sign-out in another tab signs this tab out and leaves no task in st
   })
 })
 
-Deno.test(`another tab's storage change other than the sign-in hint going away changes nothing`, async () => {
+test(`another tab's storage change other than the sign-in hint going away changes nothing`, async () => {
   await withDevice(async () => {
     const otherTabs = new EventTarget()
     const stop = watchSignOutElsewhere(otherTabs)
@@ -496,7 +495,7 @@ Deno.test(`another tab's storage change other than the sign-in hint going away c
   })
 })
 
-Deno.test(`another tab clearing all of localStorage signs this tab out and empties the cache`, async () => {
+test(`another tab clearing all of localStorage signs this tab out and empties the cache`, async () => {
   await withDevice(async (device) => {
     const otherTabs = new EventTarget()
     const stop = watchSignOutElsewhere(otherTabs)
@@ -533,7 +532,7 @@ async function holdCompletedLoad(
 
 const later = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-Deno.test(`completed tasks that were still loading when the session ended are not kept`, async () => {
+test(`completed tasks that were still loading when the session ended are not kept`, async () => {
   await withDevice(async (device) => {
     const { loading, release } = await holdCompletedLoad(device)
 
@@ -548,7 +547,7 @@ Deno.test(`completed tasks that were still loading when the session ended are no
   })
 })
 
-Deno.test(`completed tasks that were still loading when another tab signed out are not kept`, async () => {
+test(`completed tasks that were still loading when another tab signed out are not kept`, async () => {
   await withDevice(async (device) => {
     const otherTabs = new EventTarget()
     const stop = watchSignOutElsewhere(otherTabs)
@@ -572,7 +571,7 @@ Deno.test(`completed tasks that were still loading when another tab signed out a
   })
 })
 
-Deno.test(`signing in again before the old refresh ends keeps what the new session shows`, async () => {
+test(`signing in again before the old refresh ends keeps what the new session shows`, async () => {
   await withDevice(async (device) => {
     device.server.calendarList[0].changeMarker = `c2`
     device.server.seed(`${LIST_HREF}two.ics`, LIST_HREF, fixture(`2`, `Call the bank`))
@@ -597,7 +596,7 @@ Deno.test(`signing in again before the old refresh ends keeps what the new sessi
   })
 })
 
-Deno.test(`signing in again in this tab before its refresh ends keeps what the new session shows`, async () => {
+test(`signing in again in this tab before its refresh ends keeps what the new session shows`, async () => {
   await withDevice(async (device) => {
     const otherTabs = new EventTarget()
     const stop = watchSignOutElsewhere(otherTabs)
@@ -626,7 +625,7 @@ Deno.test(`signing in again in this tab before its refresh ends keeps what the n
   })
 })
 
-Deno.test(`signing out forgets the pages to return to`, async () => {
+test(`signing out forgets the pages to return to`, async () => {
   await withDevice(async () => {
     rememberPage(`/lists/private?tags=health`)
 

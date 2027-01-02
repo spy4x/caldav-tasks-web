@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { createEnvReader } from "@spy4x/server/config"
 import {
   ConfigError,
@@ -18,11 +17,11 @@ function without(...names: string[]): Record<string, string> {
   return env
 }
 
-Deno.test("accepts a complete environment", () => {
+test("accepts a complete environment", () => {
   expect(readConfig(createEnvReader({ ...TEST_CONFIG }))).toEqual(TEST_CONFIG)
 })
 
-Deno.test("names every missing variable at once", () => {
+test("names every missing variable at once", () => {
   const error = (() => {
     try {
       readConfig(createEnvReader({}))
@@ -35,7 +34,7 @@ Deno.test("names every missing variable at once", () => {
   for (const name of VARIABLES) expect(message).toContain(name)
 })
 
-Deno.test("names only the variable that is missing", () => {
+test("names only the variable that is missing", () => {
   for (const name of VARIABLES) {
     const reader = createEnvReader(without(name))
     try {
@@ -48,13 +47,13 @@ Deno.test("names only the variable that is missing", () => {
   }
 })
 
-Deno.test("treats a blank variable as missing", () => {
+test("treats a blank variable as missing", () => {
   expect(() => readConfig(createEnvReader({ ...TEST_CONFIG, CALDAV_PASSWORD: "" }))).toThrow(
     ConfigError,
   )
 })
 
-Deno.test("refuses a pepper or session secret shorter than 32 characters", () => {
+test("refuses a pepper or session secret shorter than 32 characters", () => {
   for (const name of ["AUTH_PEPPER", "SESSION_SECRET"]) {
     expect(() => readConfig(createEnvReader({ ...TEST_CONFIG, [name]: "short" }))).toThrow(
       ConfigError,
@@ -62,7 +61,7 @@ Deno.test("refuses a pepper or session secret shorter than 32 characters", () =>
   }
 })
 
-Deno.test("refuses a PUBLIC_URL or CALDAV_URL that is not a URL", () => {
+test("refuses a PUBLIC_URL or CALDAV_URL that is not a URL", () => {
   for (const name of ["PUBLIC_URL", "CALDAV_URL"]) {
     expect(() => readConfig(createEnvReader({ ...TEST_CONFIG, [name]: "not a url" }))).toThrow(
       ConfigError,
@@ -81,7 +80,7 @@ function configError(changes: Record<string, string>): ConfigError {
   throw new Error(`the configuration was accepted with ${Object.keys(changes).join(", ")} changed`)
 }
 
-Deno.test("refuses an address that is not http or https, or that carries a username or password", () => {
+test("refuses an address that is not http or https, or that carries a username or password", () => {
   for (const name of ["PUBLIC_URL", "CALDAV_URL"]) {
     for (
       const value of [
@@ -100,7 +99,7 @@ Deno.test("refuses an address that is not http or https, or that carries a usern
   }
 })
 
-Deno.test("refuses a PUBLIC_URL on plain http, except on the machine itself", () => {
+test("refuses a PUBLIC_URL on plain http, except on the machine itself", () => {
   for (
     const value of [
       "http://tasks.example.com",
@@ -134,7 +133,7 @@ Deno.test("refuses a PUBLIC_URL on plain http, except on the machine itself", ()
   }
 })
 
-Deno.test("refuses a CALDAV_URL on plain http at a public address, and says the password would travel unencrypted", () => {
+test("refuses a CALDAV_URL on plain http at a public address, and says the password would travel unencrypted", () => {
   for (
     const value of [
       "http://dav.example.com",
@@ -156,7 +155,7 @@ Deno.test("refuses a CALDAV_URL on plain http at a public address, and says the 
   }
 })
 
-Deno.test("accepts a CALDAV_URL on https, and on plain http at a container name, this machine or a private network address", () => {
+test("accepts a CALDAV_URL on https, and on plain http at a container name, this machine or a private network address", () => {
   for (
     const value of [
       "https://dav.example.com",
@@ -180,7 +179,7 @@ Deno.test("accepts a CALDAV_URL on https, and on plain http at a container name,
   }
 })
 
-Deno.test("refuses an owner password hash that is cut short or is still the placeholder", () => {
+test("refuses an owner password hash that is cut short or is still the placeholder", () => {
   const parts = TEST_CONFIG.OWNER_PASSWORD_HASH.split("$")
   const damaged = [
     // What `--env-file` leaves of an unquoted hash, and each shorter or longer cut.
@@ -191,16 +190,16 @@ Deno.test("refuses an owner password hash that is cut short or is still the plac
     const error = configError({ OWNER_PASSWORD_HASH: value })
     expect([value, error.variables]).toEqual([value, ["OWNER_PASSWORD_HASH"]])
     const message = describeConfigError(error)
-    // The image's command first: a Docker user has no clone to run `deno task` in.
+    // The image's command first: a Docker user has no clone to run `bun run` in.
     expect(message).toContain(
-      "OWNER_PASSWORD_HASH must be the whole output of `hash-password` (in a clone, `deno task password:hash`)",
+      "OWNER_PASSWORD_HASH must be the whole output of `hash-password` (in a clone, `bun run password:hash`)",
     )
     expect(message).toContain("single quotes")
     expect(message).not.toContain(parts[2])
   }
 })
 
-Deno.test("tells a hash that still carries its quotes to lose them", () => {
+test("tells a hash that still carries its quotes to lose them", () => {
   // `docker run --env-file` does not read quotes: they arrive as part of the value.
   for (const quote of [`'`, `"`]) {
     const error = configError({
@@ -215,7 +214,7 @@ Deno.test("tells a hash that still carries its quotes to lose them", () => {
   }
 })
 
-Deno.test("names every badly shaped variable at once", () => {
+test("names every badly shaped variable at once", () => {
   const error = configError({
     PUBLIC_URL: "http://tasks.example.com",
     CALDAV_URL: "ftp://dav.example.com",
@@ -243,7 +242,7 @@ function pushError(env: Record<string, string>): ConfigError {
   throw new Error("the push group was accepted")
 }
 
-Deno.test("push is off when none of its variables is set, or all are blank or white space", () => {
+test("push is off when none of its variables is set, or all are blank or white space", () => {
   expect(readPushConfig(createEnvReader({ ...TEST_CONFIG }))).toBe(null)
   for (const empty of ["", " ", "\t \n"]) {
     const blank = Object.fromEntries(PUSH_VARIABLES.map((name) => [name, empty]))
@@ -251,12 +250,12 @@ Deno.test("push is off when none of its variables is set, or all are blank or wh
   }
 })
 
-Deno.test("push is on with its five variables set", () => {
+test("push is on with its five variables set", () => {
   expect(Object.keys(PUSH)).toEqual([...PUSH_VARIABLES])
   expect(readPushConfig(createEnvReader({ ...TEST_CONFIG, ...PUSH }))).toEqual(PUSH)
 })
 
-Deno.test("a partial push group is refused, naming each missing variable and no value", () => {
+test("a partial push group is refused, naming each missing variable and no value", () => {
   for (const present of PUSH_VARIABLES) {
     const error = pushError({ [present]: PUSH[present] })
     expect(error.variables).toEqual(PUSH_VARIABLES.filter((name) => name !== present).sort())
@@ -271,7 +270,7 @@ Deno.test("a partial push group is refused, naming each missing variable and no 
   }
 })
 
-Deno.test("refuses a VAPID subject that is not a mailto: or https: address", () => {
+test("refuses a VAPID subject that is not a mailto: or https: address", () => {
   for (const subject of ["owner@example.com", "http://example.com", "mailto:", "https://"]) {
     const error = pushError({ ...PUSH, VAPID_SUBJECT: subject })
     expect([subject, error.variables]).toEqual([subject, ["VAPID_SUBJECT"]])
@@ -280,7 +279,7 @@ Deno.test("refuses a VAPID subject that is not a mailto: or https: address", () 
     .not.toBe(null)
 })
 
-Deno.test("refuses a reminder time zone that is not an IANA zone", () => {
+test("refuses a reminder time zone that is not an IANA zone", () => {
   const error = pushError({ ...PUSH, REMINDER_TIME_ZONE: "Berlin" })
   expect(error.variables).toEqual(["REMINDER_TIME_ZONE"])
   expect(describeConfigError(error)).toContain("REMINDER_TIME_ZONE must be an IANA time zone")

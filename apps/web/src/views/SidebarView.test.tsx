@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { act } from "preact/test-utils"
 import { isoDateInTz } from "@spy4x/time/tz"
 import { LIST_HREF } from "@tasks/fixtures/tasksorg.ts"
@@ -25,7 +24,7 @@ const PARENT = [
   ``,
 ].join(`\r\n`)
 
-Deno.test(`one Enter on a suggested main task adds the new task under it`, async () => {
+test(`one Enter on a suggested main task adds the new task under it`, async () => {
   await withApp(async (server) => {
     server.calendarList = [{ href: LIST_HREF, displayName: `Daily`, changeMarker: `c1` }]
     server.seed(`${LIST_HREF}g.ics`, LIST_HREF, PARENT)
@@ -60,7 +59,7 @@ Deno.test(`one Enter on a suggested main task adds the new task under it`, async
   })
 })
 
-Deno.test(`a sidebar add whose subtask fails says its new main task was added and keeps the draft`, async () => {
+test(`a sidebar add whose subtask fails says its new main task was added and keeps the draft`, async () => {
   await withApp(async (server) => {
     server.calendarList = [{ href: LIST_HREF, displayName: `Daily`, changeMarker: `c1` }]
     await refresh()
@@ -138,27 +137,27 @@ async function addFromSidebar(path: string, line: string) {
 
 const todayStamp = () => isoDateInTz(new Date(), browserZone()).replaceAll(`-`, ``)
 
-Deno.test(`a task with no date added from the sidebar on Today is due today`, async () => {
+test(`a task with no date added from the sidebar on Today is due today`, async () => {
   const added = await addFromSidebar(`/`, `Milk`)
   expect(added.hint).toBe(`Added to your default list, due today`)
   expect(added.ics).toContain(`DUE;VALUE=DATE:${todayStamp()}`)
   expect(added.toasts).toEqual([])
 })
 
-Deno.test(`a task added from the sidebar that Today does not show is announced`, async () => {
+test(`a task added from the sidebar that Today does not show is announced`, async () => {
   const added = await addFromSidebar(`/`, `Milk in 3 days`)
   expect(added.ics).toContain(`SUMMARY:Milk`)
   expect(added.toasts).toEqual([`Added to Daily`])
 })
 
-Deno.test(`outside Today the sidebar names the list, and says where an unseen task went`, async () => {
+test(`outside Today the sidebar names the list, and says where an unseen task went`, async () => {
   const added = await addFromSidebar(`/upcoming`, `Milk`)
   expect(added.hint).toBe(`Added to Daily`)
   expect(added.ics).not.toContain(`DUE`)
   expect(added.toasts).toEqual([`Added to Daily`])
 })
 
-Deno.test(`a task the screen on show will list raises no toast`, async () => {
+test(`a task the screen on show will list raises no toast`, async () => {
   expect((await addFromSidebar(`/upcoming`, `Milk tomorrow`)).toasts).toEqual([])
   expect((await addFromSidebar(`/lists/errands`, `Milk`)).toasts).toEqual([])
 })

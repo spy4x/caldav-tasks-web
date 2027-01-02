@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { onPage } from "./views/on-page.test.tsx"
 import { AppBoundary } from "./app-boundary.tsx"
 
@@ -7,7 +6,7 @@ function Broken(): never {
   throw new Error(`render failed`)
 }
 
-Deno.test(`a component that throws while it renders leaves a reload screen, not a blank page`, async () => {
+test(`a component that throws while it renders leaves a reload screen, not a blank page`, async () => {
   const ownError = console.error
   const reported: unknown[] = []
   console.error = (...args: unknown[]) => reported.push(args[0])

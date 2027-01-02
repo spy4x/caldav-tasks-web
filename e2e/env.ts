@@ -1,21 +1,24 @@
+import { type AddressInfo, createServer } from "node:net"
+
 /**
  * The port the app under test listens on: `E2E_PORT`, or a free one picked here. Playwright loads
  * this file in its main process first and starts the server and the test workers after, so the
  * port it picks goes to all of them through `E2E_PORT`. Each run gets its own server, never one
  * left on 8080 by another checkout, and two runs fit on one machine.
  */
-function appPort(): number {
-  const set = Deno.env.get(`E2E_PORT`)
+async function appPort(): Promise<number> {
+  const set = process.env.E2E_PORT
   if (set) return Number(set)
-  const listener = Deno.listen({ port: 0 })
-  const { port } = listener.addr
-  listener.close()
-  Deno.env.set(`E2E_PORT`, String(port))
+  const listener = createServer()
+  await new Promise<void>((resolve) => listener.listen(0, resolve))
+  const { port } = listener.address() as AddressInfo
+  await new Promise((resolve) => listener.close(resolve))
+  process.env.E2E_PORT = String(port)
   return port
 }
 
 /** The port the app under test listens on. */
-export const APP_PORT = appPort()
+export const APP_PORT = await appPort()
 
 /** Where the app under test listens. */
 export const APP_URL = `http://localhost:${APP_PORT}`
@@ -26,8 +29,8 @@ export const APP_URL = `http://localhost:${APP_PORT}`
  */
 export const DATA_DIR = `data/e2e-${APP_PORT}`
 
-/** Where Radicale listens: `deno task radicale:up` locally, a service container in CI. */
-export const RADICALE_URL = Deno.env.get("RADICALE_URL") ?? `http://localhost:5232`
+/** Where Radicale listens: `bun run radicale:up` locally, a service container in CI. */
+export const RADICALE_URL = process.env.RADICALE_URL ?? `http://localhost:5232`
 
 /** The account on Radicale. Radicale in `infra/compose.dev.yml` accepts any user and password. */
 export const CALDAV_USERNAME = `e2e`
@@ -40,7 +43,7 @@ const AUTH_PEPPER = `e2e-pepper-e2e-pepper-e2e-pepper`
 
 /**
  * `OWNER_PASSWORD` hashed with `AUTH_PEPPER` at 100,000 iterations, the lowest the hasher accepts, so
- * each e2e sign-in stays fast. `deno task password:hash` uses the hasher's default of 600,000.
+ * each e2e sign-in stays fast. `bun run password:hash` uses the hasher's default of 600,000.
  */
 const OWNER_PASSWORD_HASH =
   `pbkdf2-sha256$100000$9342ac26ee1f7b80734af4653441a507$0461fea3b8bade3d56455fbb9e7aa8ca6778f38f87370233e158da4de9f6843b`

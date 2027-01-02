@@ -1,14 +1,13 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { renderToString } from "preact-render-to-string"
 import { mount, must } from "./mount.test.tsx"
 import { SignInAgainDialog } from "./sign-in-again-dialog.tsx"
 
-Deno.test("a closed sign-in-again dialog renders nothing", () => {
+test("a closed sign-in-again dialog renders nothing", () => {
   expect(renderToString(<SignInAgainDialog open={false} onSignIn={() => {}} />)).toBe("")
 })
 
-Deno.test("the open dialog is named Sign in again, says the typed text is kept, and starts on the password", () => {
+test("the open dialog is named Sign in again, says the typed text is kept, and starts on the password", () => {
   const html = renderToString(<SignInAgainDialog open onSignIn={() => {}} />)
   expect(html).toMatch(/<dialog[^>]*data-e2e="sign-in-again-dialog"/)
   expect(html).toContain("Sign in again")
@@ -19,7 +18,7 @@ Deno.test("the open dialog is named Sign in again, says the typed text is kept, 
   expect(html.match(/<button/g)).toHaveLength(1)
 })
 
-Deno.test("sending the dialog's form hands the password over, and a refusal is shown in it", async () => {
+test("sending the dialog's form hands the password over, and a refusal is shown in it", async () => {
   const sent: string[] = []
   const onSignIn = (password: string) => void sent.push(password)
   await mount(<SignInAgainDialog open onSignIn={onSignIn} />, async ({ root, act, rerender }) => {

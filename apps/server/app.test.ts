@@ -1,6 +1,6 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { fromFileUrl } from "@std/path"
+import { serve } from "@spy4x/platform/server/serve"
 import { createApp } from "./app.ts"
 import { TEST_CONFIG, TEST_OWNER_PASSWORD } from "./test-config.ts"
 import { AUTH_PATHS } from "@api/auth.ts"
@@ -8,26 +8,26 @@ import { AUTH_PATHS } from "@api/auth.ts"
 const STATIC_ROOT = fromFileUrl(new URL("./testdata", import.meta.url))
 const app = await createApp(TEST_CONFIG, { staticRoot: STATIC_ROOT })
 
-Deno.test("answers /health with 200", async () => {
+test("answers /health with 200", async () => {
   const response = await app.request("/health")
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({ status: "ok" })
 })
 
-Deno.test("serves the SPA shell at /", async () => {
+test("serves the SPA shell at /", async () => {
   const response = await app.request("/")
   expect(response.status).toBe(200)
   expect(response.headers.get("content-type")).toContain("text/html")
   expect(await response.text()).toContain(`<div id="app">`)
 })
 
-Deno.test("serves the SPA shell for a deep link the router owns", async () => {
+test("serves the SPA shell for a deep link the router owns", async () => {
   const response = await app.request("/upcoming")
   expect(response.status).toBe(200)
   expect(await response.text()).toContain(`<div id="app">`)
 })
 
-Deno.test("serves the SPA shell for a task whose UID holds @ / ? # or +, encoded", async () => {
+test("serves the SPA shell for a task whose UID holds @ / ? # or +, encoded", async () => {
   for (const uid of ["at@example.com", "sl/ash", "que?stion", "ha#sh", "plus+sign", "../../etc"]) {
     const response = await app.request(`/tasks/${encodeURIComponent(uid)}`)
     expect(response.status).toBe(200)
@@ -37,13 +37,13 @@ Deno.test("serves the SPA shell for a task whose UID holds @ / ? # or +, encoded
   }
 })
 
-Deno.test("an encoded slash outside a task's address is still refused", async () => {
+test("an encoded slash outside a task's address is still refused", async () => {
   const response = await app.request("/assets%2Fapp-abc123.js")
   expect(response.status).toBe(404)
   await response.body?.cancel()
 })
 
-Deno.test("serves a built asset as immutable and the shell as revalidated", async () => {
+test("serves a built asset as immutable and the shell as revalidated", async () => {
   const asset = await app.request("/assets/app-abc123.js")
   expect(asset.status).toBe(200)
   expect(asset.headers.get("cache-control")).toBe("public, max-age=31536000, immutable")
@@ -68,14 +68,14 @@ async function sessionCookie(): Promise<string> {
   return (response.headers.get("set-cookie") ?? "").split(";")[0]
 }
 
-Deno.test("answers an unknown /api path with a JSON 401 without a session, not the SPA", async () => {
+test("answers an unknown /api path with a JSON 401 without a session, not the SPA", async () => {
   const response = await app.request("/api/unknown")
   expect(response.status).toBe(401)
   expect(response.headers.get("content-type")).toContain("application/json")
   expect(await response.json()).toEqual({ code: "unauthorized", message: "Sign in first" })
 })
 
-Deno.test("answers an unknown /api path with a JSON 404 when signed in, not the SPA", async () => {
+test("answers an unknown /api path with a JSON 404 when signed in, not the SPA", async () => {
   const cookie = await sessionCookie()
   for (const path of ["/api/unknown", "/api/auth/nothing", "/api/caldav/nothing"]) {
     const response = await app.request(path, { headers: { cookie } })
@@ -85,7 +85,7 @@ Deno.test("answers an unknown /api path with a JSON 404 when signed in, not the 
   }
 })
 
-Deno.test("answers a missing built file under /assets/ with 404, not the shell", async () => {
+test("answers a missing built file under /assets/ with 404, not the shell", async () => {
   const response = await app.request("/assets/gone-123.js")
   expect(response.status).toBe(404)
   expect(response.headers.get("content-type") ?? "").not.toContain("text/html")
@@ -93,7 +93,7 @@ Deno.test("answers a missing built file under /assets/ with 404, not the shell",
   expect(await response.text()).not.toContain(`<div id="app">`)
 })
 
-Deno.test("sends security headers on pages, assets, health and errors", async () => {
+test("sends security headers on pages, assets, health and errors", async () => {
   for (const path of ["/", "/assets/app-abc123.js", "/health", "/assets/gone-123.js"]) {
     const response = await app.request(path)
     expect(response.headers.get("x-frame-options")).toBe("DENY")
@@ -104,7 +104,7 @@ Deno.test("sends security headers on pages, assets, health and errors", async ()
   }
 })
 
-Deno.test("the policy allows the shell's inline script and style by hash, not unsafe-inline", async () => {
+test("the policy allows the shell's inline script and style by hash, not unsafe-inline", async () => {
   const response = await app.request("/")
   const csp = response.headers.get("content-security-policy") ?? ""
   await response.body?.cancel()
@@ -121,4 +121,22 @@ Deno.test("the policy allows the shell's inline script and style by hash, not un
   }
   expect(csp).not.toContain("unsafe-inline")
   expect(csp).not.toContain("unsafe-eval")
+})
+
+test("a file sent over a real connection keeps its length", async () => {
+  let address = ""
+  const server = await serve((request, info) => app.fetch(request, info), {
+    hostname: "127.0.0.1",
+    port: 0,
+    onListen: ({ port }) => address = `http://127.0.0.1:${port}`,
+  })
+  try {
+    for (const path of ["/", "/assets/app-abc123.js"]) {
+      const response = await fetch(`${address}${path}`)
+      const bytes = (await response.arrayBuffer()).byteLength
+      expect(response.headers.get("content-length")).toBe(String(bytes))
+    }
+  } finally {
+    await server.shutdown()
+  }
 })

@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { CALDAV_PATHS } from "@api/caldav.ts"
 import { isUuid } from "@spy4x/platform/universal/uuid"
 import { KeepMineStep } from "@spy4x/time/ical-tasks-edit"
@@ -50,7 +49,7 @@ function editElsewhere(server: FakeServer, to: string) {
 
 const titles = () => tasks.value.map((t) => t.title).sort()
 
-Deno.test(`an edit made offline is sent on reconnect with the etag it was made on`, async () => {
+test(`an edit made offline is sent on reconnect with the etag it was made on`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -69,7 +68,7 @@ Deno.test(`an edit made offline is sent on reconnect with the etag it was made o
   })
 })
 
-Deno.test(`two offline edits of one task are sent as one write`, async () => {
+test(`two offline edits of one task are sent as one write`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -84,7 +83,7 @@ Deno.test(`two offline edits of one task are sent as one write`, async () => {
   })
 })
 
-Deno.test(`completing a task offline is sent on reconnect`, async () => {
+test(`completing a task offline is sent on reconnect`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -97,7 +96,7 @@ Deno.test(`completing a task offline is sent on reconnect`, async () => {
   })
 })
 
-Deno.test(`a delete made offline hides the task at once and is sent on reconnect`, async () => {
+test(`a delete made offline hides the task at once and is sent on reconnect`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -114,13 +113,13 @@ Deno.test(`a delete made offline hides the task at once and is sent on reconnect
   })
 })
 
-Deno.test(`a UID that cannot be a file name gets a UUID version 7 as its file id, any other keeps its own`, () => {
+test(`a UID that cannot be a file name gets a UUID version 7 as its file id, any other keeps its own`, () => {
   expect(isUuid(fileIdFor(`mail@example.com/1`), 7)).toBe(true)
   const old = `3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b`
   expect(fileIdFor(old)).toBe(old)
 })
 
-Deno.test(`a task created offline is sent on reconnect and becomes the server's task`, async () => {
+test(`a task created offline is sent on reconnect and becomes the server's task`, async () => {
   await withApp(async (server) => {
     await start(server)
     setBrowserOnline(false)
@@ -137,7 +136,7 @@ Deno.test(`a task created offline is sent on reconnect and becomes the server's 
   })
 })
 
-Deno.test(`a create whose answer was lost is not made twice when it is sent again`, async () => {
+test(`a create whose answer was lost is not made twice when it is sent again`, async () => {
   await withApp(async (server) => {
     await start(server)
     setBrowserOnline(false)
@@ -156,7 +155,7 @@ Deno.test(`a create whose answer was lost is not made twice when it is sent agai
   })
 })
 
-Deno.test(`a task created and deleted offline is never sent`, async () => {
+test(`a task created and deleted offline is never sent`, async () => {
   await withApp(async (server) => {
     await start(server)
     setBrowserOnline(false)
@@ -171,7 +170,7 @@ Deno.test(`a task created and deleted offline is never sent`, async () => {
   })
 })
 
-Deno.test(`an edit made after the network is back joins the waiting write and both go out as one`, async () => {
+test(`an edit made after the network is back joins the waiting write and both go out as one`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -189,7 +188,7 @@ Deno.test(`an edit made after the network is back joins the waiting write and bo
   })
 })
 
-Deno.test(`a task changed elsewhere while offline waits for a choice, and keeping mine writes over it`, async () => {
+test(`a task changed elsewhere while offline waits for a choice, and keeping mine writes over it`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -211,7 +210,7 @@ Deno.test(`a task changed elsewhere while offline waits for a choice, and keepin
   })
 })
 
-Deno.test(`keeping mine after an offline notes edit leaves the title the other device wrote and writes the notes`, async () => {
+test(`keeping mine after an offline notes edit leaves the title the other device wrote and writes the notes`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -232,7 +231,7 @@ Deno.test(`keeping mine after an offline notes edit leaves the title the other d
   })
 })
 
-Deno.test(`keeping mine when both changed the title writes the person's title and keeps the other device's due date`, async () => {
+test(`keeping mine when both changed the title writes the person's title and keeps the other device's due date`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -250,7 +249,7 @@ Deno.test(`keeping mine when both changed the title writes the person's title an
   })
 })
 
-Deno.test(`keeping mine after a tick made offline completes the task and keeps the other device's title`, async () => {
+test(`keeping mine after a tick made offline completes the task and keeps the other device's title`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -267,7 +266,7 @@ Deno.test(`keeping mine after a tick made offline completes the task and keeps t
   })
 })
 
-Deno.test(`keeping mine after two offline edits of one task still leaves the title the other device wrote`, async () => {
+test(`keeping mine after two offline edits of one task still leaves the title the other device wrote`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -285,7 +284,7 @@ Deno.test(`keeping mine after two offline edits of one task still leaves the tit
   })
 })
 
-Deno.test(`a write queued before its base text was kept still resolves with Keep mine, sent whole`, async () => {
+test(`a write queued before its base text was kept still resolves with Keep mine, sent whole`, async () => {
   await withApp(async (server) => {
     const store = createTestOutboxStore()
     useOutboxStore(store)
@@ -310,7 +309,7 @@ Deno.test(`a write queued before its base text was kept still resolves with Keep
   })
 })
 
-Deno.test(`keeping mine on a card another tab already settled writes nothing`, async () => {
+test(`keeping mine on a card another tab already settled writes nothing`, async () => {
   await withApp(async (server) => {
     const store = createTestOutboxStore()
     useOutboxStore(store)
@@ -333,7 +332,7 @@ Deno.test(`keeping mine on a card another tab already settled writes nothing`, a
   })
 })
 
-Deno.test(`keeping mine twice, the second time after another change elsewhere, keeps that second change`, async () => {
+test(`keeping mine twice, the second time after another change elsewhere, keeps that second change`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -363,7 +362,7 @@ Deno.test(`keeping mine twice, the second time after another change elsewhere, k
   })
 })
 
-Deno.test(`keeping mine after dates, tags, order and repeat were set offline writes them and keeps the other device's title`, async () => {
+test(`keeping mine after dates, tags, order and repeat were set offline writes them and keeps the other device's title`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     const dated = fixtureTask(
@@ -393,7 +392,7 @@ Deno.test(`keeping mine after dates, tags, order and repeat were set offline wri
   })
 })
 
-Deno.test(`keeping mine after a task was reopened offline reopens it and keeps the other device's title`, async () => {
+test(`keeping mine after a task was reopened offline reopens it and keeps the other device's title`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     const done = await setTaskDone(before, true, NOW)
@@ -415,7 +414,7 @@ Deno.test(`keeping mine after a task was reopened offline reopens it and keeps t
   })
 })
 
-Deno.test(`keeping mine after a repeating task was completed offline moves it to its next day and keeps the other device's title`, async () => {
+test(`keeping mine after a repeating task was completed offline moves it to its next day and keeps the other device's title`, async () => {
   await withApp(async (server) => {
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     server.seed(HREF, LIST_HREF, RECURRING)
@@ -442,7 +441,7 @@ Deno.test(`keeping mine after a repeating task was completed offline moves it to
   })
 })
 
-Deno.test(`a tick that cannot be made on the other device's version sends nothing, and the card says why and offers only theirs`, async () => {
+test(`a tick that cannot be made on the other device's version sends nothing, and the card says why and offers only theirs`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -485,7 +484,7 @@ async function refusedTick(server: FakeServer): Promise<string> {
   return told
 }
 
-Deno.test(`unticking the task after a refused Keep mine brings the button back, and Keep mine then writes the title onto the other device's version`, async () => {
+test(`unticking the task after a refused Keep mine brings the button back, and Keep mine then writes the title onto the other device's version`, async () => {
   await withApp(async (server) => {
     const told = await refusedTick(server)
 
@@ -504,7 +503,7 @@ Deno.test(`unticking the task after a refused Keep mine brings the button back, 
   })
 })
 
-Deno.test(`deleting the task after a refused Keep mine shows the delete's card with the button back, and Keep mine deletes it`, async () => {
+test(`deleting the task after a refused Keep mine shows the delete's card with the button back, and Keep mine deletes it`, async () => {
   await withApp(async (server) => {
     await refusedTick(server)
 
@@ -521,7 +520,7 @@ Deno.test(`deleting the task after a refused Keep mine shows the delete's card w
   })
 })
 
-Deno.test(`a server copy that cannot be read sends nothing on Keep mine, and the card says so and offers only theirs`, async () => {
+test(`a server copy that cannot be read sends nothing on Keep mine, and the card says so and offers only theirs`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -549,7 +548,7 @@ Deno.test(`a server copy that cannot be read sends nothing on Keep mine, and the
   })
 })
 
-Deno.test(`a save that met a change, could not reread it and was queued keeps the other device's title after Keep mine`, async () => {
+test(`a save that met a change, could not reread it and was queued keeps the other device's title after Keep mine`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     server.beforePut = () => {
@@ -572,7 +571,7 @@ Deno.test(`a save that met a change, could not reread it and was queued keeps th
   })
 })
 
-Deno.test(`an edit saved while an earlier write of the task waits for a choice is reported as waiting for it, and Keep mine sends both`, async () => {
+test(`an edit saved while an earlier write of the task waits for a choice is reported as waiting for it, and Keep mine sends both`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -598,7 +597,7 @@ Deno.test(`an edit saved while an earlier write of the task waits for a choice i
   })
 })
 
-Deno.test(`an offline edit is not written over a change the app learned of before it was sent`, async () => {
+test(`an offline edit is not written over a change the app learned of before it was sent`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -614,7 +613,7 @@ Deno.test(`an offline edit is not written over a change the app learned of befor
   })
 })
 
-Deno.test(`a delete made while an edit still waits replaces it and is sent once`, async () => {
+test(`a delete made while an edit still waits replaces it and is sent once`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -634,7 +633,7 @@ Deno.test(`a delete made while an edit still waits replaces it and is sent once`
   })
 })
 
-Deno.test(`a delete of a task whose edit waits for a choice joins the queue instead of going to the server`, async () => {
+test(`a delete of a task whose edit waits for a choice joins the queue instead of going to the server`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -651,7 +650,7 @@ Deno.test(`a delete of a task whose edit waits for a choice joins the queue inst
   })
 })
 
-Deno.test(`using theirs drops the offline edit and shows the server's task`, async () => {
+test(`using theirs drops the offline edit and shows the server's task`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -668,7 +667,7 @@ Deno.test(`using theirs drops the offline edit and shows the server's task`, asy
   })
 })
 
-Deno.test(`a task deleted elsewhere is reported gone and can only be discarded`, async () => {
+test(`a task deleted elsewhere is reported gone and can only be discarded`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -691,7 +690,7 @@ Deno.test(`a task deleted elsewhere is reported gone and can only be discarded`,
   })
 })
 
-Deno.test(`a delete of a task changed elsewhere waits for a choice instead of removing their edit`, async () => {
+test(`a delete of a task changed elsewhere waits for a choice instead of removing their edit`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -707,7 +706,7 @@ Deno.test(`a delete of a task changed elsewhere waits for a choice instead of re
   })
 })
 
-Deno.test(`the card of a delete that met a change says Keep mine deletes the task, and Keep mine deletes it`, async () => {
+test(`the card of a delete that met a change says Keep mine deletes the task, and Keep mine deletes it`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -725,7 +724,7 @@ Deno.test(`the card of a delete that met a change says Keep mine deletes the tas
   })
 })
 
-Deno.test(`the card of an edit that met a change keeps the outbox's own explanation`, async () => {
+test(`the card of an edit that met a change keeps the outbox's own explanation`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -738,7 +737,7 @@ Deno.test(`the card of an edit that met a change keeps the outbox's own explanat
   })
 })
 
-Deno.test(`a refused CalDAV account keeps the write queued and nothing is lost`, async () => {
+test(`a refused CalDAV account keeps the write queued and nothing is lost`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -755,7 +754,7 @@ Deno.test(`a refused CalDAV account keeps the write queued and nothing is lost`,
   })
 })
 
-Deno.test(`a CalDAV server error keeps the write queued, a refusal for good becomes a conflict`, async () => {
+test(`a CalDAV server error keeps the write queued, a refusal for good becomes a conflict`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -772,7 +771,7 @@ Deno.test(`a CalDAV server error keeps the write queued, a refusal for good beco
   })
 })
 
-Deno.test(`writes made before a restart are still queued, shown, and sent afterwards`, async () => {
+test(`writes made before a restart are still queued, shown, and sent afterwards`, async () => {
   await withApp(async (server) => {
     const store = createTestOutboxStore()
     useOutboxStore(store)
@@ -796,7 +795,7 @@ Deno.test(`writes made before a restart are still queued, shown, and sent afterw
   })
 })
 
-Deno.test(`a refresh while a write waits keeps showing the written copy`, async () => {
+test(`a refresh while a write waits keeps showing the written copy`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -812,7 +811,7 @@ Deno.test(`a refresh while a write waits keeps showing the written copy`, async 
   })
 })
 
-Deno.test(`an edit made while the offline create is being sent is sent after it, on the created task`, async () => {
+test(`an edit made while the offline create is being sent is sent after it, on the created task`, async () => {
   await withApp(async (server) => {
     await start(server)
     setBrowserOnline(false)
@@ -840,7 +839,7 @@ Deno.test(`an edit made while the offline create is being sent is sent after it,
   })
 })
 
-Deno.test(`a delete made while the offline create is being sent removes the created task`, async () => {
+test(`a delete made while the offline create is being sent removes the created task`, async () => {
   await withApp(async (server) => {
     await start(server)
     setBrowserOnline(false)
@@ -864,7 +863,7 @@ Deno.test(`a delete made while the offline create is being sent removes the crea
   })
 })
 
-Deno.test(`a tick made while the offline edit is being sent keeps the offline edit`, async () => {
+test(`a tick made while the offline edit is being sent keeps the offline edit`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -889,29 +888,26 @@ Deno.test(`a tick made while the offline edit is being sent keeps the offline ed
   })
 })
 
-Deno.test({
-  name: `an offline edit survives a second edit made right after reconnect`,
-  fn: async () => {
-    await withApp(async (server) => {
-      const before = await start(server)
-      setBrowserOnline(false)
-      await saveTask(before, { title: `Oat milk` }, NOW)
-      editElsewhere(server, `Phone title`)
-      setBrowserOnline(true)
+test(`an offline edit survives a second edit made right after reconnect`, async () => {
+  await withApp(async (server) => {
+    const before = await start(server)
+    setBrowserOnline(false)
+    await saveTask(before, { title: `Oat milk` }, NOW)
+    editElsewhere(server, `Phone title`)
+    setBrowserOnline(true)
 
-      const result = await setTaskDone(tasks.value[0], true, NOW)
+    const result = await setTaskDone(tasks.value[0], true, NOW)
 
-      expect(titles()).toContain(`Oat milk`)
-      // The refused write is not reported as waiting to be sent: it waits for a choice.
-      if (result.kind !== WriteKind.Saved) throw new Error(`expected saved, got ${result.kind}`)
-      expect(result.conflict).toBe(`version`)
-      expect(result.queued).toBeFalsy()
-      expect(conflicts.value.map((c) => c.reason)).toEqual([`version`])
-    })
-  },
+    expect(titles()).toContain(`Oat milk`)
+    // The refused write is not reported as waiting to be sent: it waits for a choice.
+    if (result.kind !== WriteKind.Saved) throw new Error(`expected saved, got ${result.kind}`)
+    expect(result.conflict).toBe(`version`)
+    expect(result.queued).toBeFalsy()
+    expect(conflicts.value.map((c) => c.reason)).toEqual([`version`])
+  })
 })
 
-Deno.test(`a delete refused behind an offline edit is reported as a conflict, not as waiting`, async () => {
+test(`a delete refused behind an offline edit is reported as a conflict, not as waiting`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -942,19 +938,19 @@ function hrefsSent(requests: { url: string; body: unknown }[]): string[] {
   return found
 }
 
-Deno.test(`every write, conflict read and delete names its task and list by path only`, async () => {
+test(`every write, conflict read and delete names its task and list by path only`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     const requests: { url: string; body: unknown }[] = []
     const answering = globalThis.fetch
-    globalThis.fetch = (input, init) => {
+    globalThis.fetch = ((input, init) => {
       const text = typeof init?.body === `string` ? init.body : ``
       requests.push({
         url: new URL(String(input), `http://localhost`).href,
         body: text ? JSON.parse(text) : undefined,
       })
       return answering(input, init)
-    }
+    }) as typeof fetch
     try {
       setBrowserOnline(false)
       await addTask({ title: `Pay rent` }, { listHref: LIST_HREF }, NOW, `rent`)
@@ -995,7 +991,7 @@ async function addRentOnLostAnswer(server: FakeServer): Promise<string> {
 
 const methods = (server: FakeServer) => server.sent.map((s) => s.method)
 
-Deno.test(`a task added on a lost answer and then deleted is deleted on the server with no choice to make`, async () => {
+test(`a task added on a lost answer and then deleted is deleted on the server with no choice to make`, async () => {
   await withApp(async (server) => {
     await start(server)
     const rent = await addRentOnLostAnswer(server)
@@ -1015,7 +1011,7 @@ Deno.test(`a task added on a lost answer and then deleted is deleted on the serv
   })
 })
 
-Deno.test(`a task added on a lost answer, edited and then deleted is still deleted with no choice to make`, async () => {
+test(`a task added on a lost answer, edited and then deleted is still deleted with no choice to make`, async () => {
   await withApp(async (server) => {
     await start(server)
     setBrowserOnline(false)
@@ -1037,7 +1033,7 @@ Deno.test(`a task added on a lost answer, edited and then deleted is still delet
   })
 })
 
-Deno.test(`a task added on a lost answer, changed on another device and then deleted waits for a choice, and nothing is deleted`, async () => {
+test(`a task added on a lost answer, changed on another device and then deleted waits for a choice, and nothing is deleted`, async () => {
   await withApp(async (server) => {
     const milk = await start(server)
     const rent = await addRentOnLostAnswer(server)
@@ -1069,7 +1065,7 @@ Deno.test(`a task added on a lost answer, changed on another device and then del
   })
 })
 
-Deno.test(`a change that lands between the read and the delete of such a task is not deleted: the delete waits for a choice`, async () => {
+test(`a change that lands between the read and the delete of such a task is not deleted: the delete waits for a choice`, async () => {
   await withApp(async (server) => {
     await start(server)
     const rent = await addRentOnLostAnswer(server)
@@ -1091,7 +1087,7 @@ Deno.test(`a change that lands between the read and the delete of such a task is
   })
 })
 
-Deno.test(`a task whose create never arrived and was then deleted leaves the queue with nothing sent that changes the server`, async () => {
+test(`a task whose create never arrived and was then deleted leaves the queue with nothing sent that changes the server`, async () => {
   await withApp(async (server) => {
     await start(server)
     setBrowserOnline(false)
@@ -1114,7 +1110,7 @@ Deno.test(`a task whose create never arrived and was then deleted leaves the que
   })
 })
 
-Deno.test(`an edit refused on a list shared read-only becomes a conflict, and the write behind it is sent`, async () => {
+test(`an edit refused on a list shared read-only becomes a conflict, and the write behind it is sent`, async () => {
   await withApp(async (server) => {
     const shared = `/cal/shared/`
     const theirs = `${shared}theirs.ics`
@@ -1146,7 +1142,7 @@ Deno.test(`an edit refused on a list shared read-only becomes a conflict, and th
   })
 })
 
-Deno.test(`a task added to a list shared read-only becomes a conflict, asked about at the list's address`, async () => {
+test(`a task added to a list shared read-only becomes a conflict, asked about at the list's address`, async () => {
   await withApp(async (server) => {
     await start(server)
     server.readOnly.add(LIST_HREF)
@@ -1163,7 +1159,7 @@ Deno.test(`a task added to a list shared read-only becomes a conflict, asked abo
   })
 })
 
-Deno.test(`a write the CalDAV server refuses with a named reason becomes a conflict without a question about privileges`, async () => {
+test(`a write the CalDAV server refuses with a named reason becomes a conflict without a question about privileges`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)
@@ -1195,7 +1191,7 @@ const SIGNED_OUT: [string, () => Response][] = [
 ]
 
 for (const [name, answer] of SIGNED_OUT) {
-  Deno.test(`a write answered 403 by a sign-in in front of the app stays queued with no card when the question about privileges gets ${name}`, async () => {
+  test(`a write answered 403 by a sign-in in front of the app stays queued with no card when the question about privileges gets ${name}`, async () => {
     await withApp(async (server) => {
       const before = await start(server)
       setBrowserOnline(false)
@@ -1223,7 +1219,7 @@ for (const [name, answer] of SIGNED_OUT) {
   })
 }
 
-Deno.test(`a bare 403 from the CalDAV server stays queued when the account may write there or the server gives no list`, async () => {
+test(`a bare 403 from the CalDAV server stays queued when the account may write there or the server gives no list`, async () => {
   for (const privileges of [[`read`, `write`], null]) {
     await withApp(async (server) => {
       const before = await start(server)
@@ -1242,7 +1238,7 @@ Deno.test(`a bare 403 from the CalDAV server stays queued when the account may w
   }
 })
 
-Deno.test(`a queued write answered 401 stays queued, and is sent once the session is back`, async () => {
+test(`a queued write answered 401 stays queued, and is sent once the session is back`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     setBrowserOnline(false)

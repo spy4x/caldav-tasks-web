@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { CALDAV_PATHS } from "@api/caldav.ts"
 import { LIST_HREF, task as fixture } from "@tasks/fixtures/tasksorg.ts"
 import { LIST_ADMIN_OFFLINE } from "@ui/list-settings.tsx"
@@ -21,7 +20,7 @@ async function start(server: FakeServer) {
   return taskLists.value[0]
 }
 
-Deno.test(`creating a list sends its name and colour and shows it once the server has it`, async () => {
+test(`creating a list sends its name and colour and shows it once the server has it`, async () => {
   await withApp(async (server) => {
     await start(server)
     const result = await createList({ name: `Shopping`, color: `#81b29a` })
@@ -34,7 +33,7 @@ Deno.test(`creating a list sends its name and colour and shows it once the serve
   })
 })
 
-Deno.test(`saving a list sends only the changed name or colour, and nothing when nothing changed`, async () => {
+test(`saving a list sends only the changed name or colour, and nothing when nothing changed`, async () => {
   await withApp(async (server) => {
     const list = await start(server)
     expect(await updateList(list, { name: `Errands`, color: `#e07a5f` })).toEqual({
@@ -45,10 +44,10 @@ Deno.test(`saving a list sends only the changed name or colour, and nothing when
 
     const bodies: unknown[] = []
     const own = globalThis.fetch
-    globalThis.fetch = (input, init) => {
+    globalThis.fetch = ((input, init) => {
       if (init?.method === `PATCH`) bodies.push(JSON.parse(String(init.body)))
       return own(input, init)
-    }
+    }) as typeof fetch
     try {
       expect((await updateList(list, { name: `Chores`, color: `#e07a5f` })).ok).toBe(true)
       expect((await updateList(taskLists.value[0], { name: `Chores`, color: `#3d405b` })).ok)
@@ -64,7 +63,7 @@ Deno.test(`saving a list sends only the changed name or colour, and nothing when
   })
 })
 
-Deno.test(`deleting a list removes it and its tasks from the cache`, async () => {
+test(`deleting a list removes it and its tasks from the cache`, async () => {
   await withApp(async (server) => {
     const list = await start(server)
     expect(tasks.value.length).toBe(1)
@@ -77,7 +76,7 @@ Deno.test(`deleting a list removes it and its tasks from the cache`, async () =>
   })
 })
 
-Deno.test(`offline, a list change is refused with the offline message and nothing is sent`, async () => {
+test(`offline, a list change is refused with the offline message and nothing is sent`, async () => {
   await withApp(async (server) => {
     const list = await start(server)
     setBrowserOnline(false)
@@ -95,7 +94,7 @@ Deno.test(`offline, a list change is refused with the offline message and nothin
   })
 })
 
-Deno.test(`a change that gets no answer says offline, and a refusal shows the server's message`, async () => {
+test(`a change that gets no answer says offline, and a refusal shows the server's message`, async () => {
   await withApp(async (server) => {
     const list = await start(server)
     server.down = true

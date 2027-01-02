@@ -7,7 +7,7 @@ What was tested, and what was not. A row says "tested" only when a test in this 
 
 | Server    | Version | Status                  | Evidence                                                                                                                                                                           |
 | --------- | ------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Radicale  | 3.5.4   | Tested                  | The browser test suite (`e2e/`, `deno task e2e`) runs against this version, locally (`infra/compose.dev.yml`) and in CI (`.woodpecker/ci.yml`).                                    |
+| Radicale  | 3.5.4   | Tested                  | The browser test suite (`e2e/`, `bun run e2e`) runs against this version, locally (`infra/compose.dev.yml`) and in CI (`.woodpecker/ci.yml`).                                      |
 | Stalwart  | 0.16    | In daily use, not in CI | The author's own install runs against it. No automated test talks to a Stalwart server. The fixtures use the task shapes Stalwart 0.16 stores (`libs/tasks/fixtures/tasksorg.ts`). |
 | Nextcloud | -       | Untested                | Nobody has tried it, and nothing in this repository shows that it works.                                                                                                           |
 | Baikal    | -       | Untested                |                                                                                                                                                                                    |

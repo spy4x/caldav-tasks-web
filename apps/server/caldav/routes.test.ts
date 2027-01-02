@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { type CalDavError, CalDavErrorCode, createCalDavClient } from "@spy4x/caldav"
 import { CALDAV_MAX_REQUEST_BYTES, CALDAV_PATHS } from "@api/caldav.ts"
 import { createCaldavRoutes, REQUEST_TOO_LARGE } from "./routes.ts"
@@ -31,7 +30,7 @@ function privilegesPath(href: string): string {
   return `${CALDAV_PATHS.privileges}?href=${encodeURIComponent(href)}`
 }
 
-Deno.test("refuses every CalDAV route without a session and calls the CalDAV server for none", async () => {
+test("refuses every CalDAV route without a session and calls the CalDAV server for none", async () => {
   const { app, dav } = await setup()
   const requests: [string, string][] = [
     ["GET", CALDAV_PATHS.calendars],
@@ -53,7 +52,7 @@ Deno.test("refuses every CalDAV route without a session and calls the CalDAV ser
   expect(dav.calls).toEqual([])
 })
 
-Deno.test("refuses a cross-site write even with a session", async () => {
+test("refuses a cross-site write even with a session", async () => {
   const { dav, send } = await setup()
   for (const method of ["POST", "PUT", "DELETE"]) {
     const response = await send(method === "POST" ? CALDAV_PATHS.objects : CALDAV_PATHS.object, {
@@ -67,7 +66,7 @@ Deno.test("refuses a cross-site write even with a session", async () => {
   expect(dav.calls).toEqual([])
 })
 
-Deno.test("lists only the calendars that can hold tasks, with colour and change marker", async () => {
+test("lists only the calendars that can hold tasks, with colour and change marker", async () => {
   const { send } = await setup()
   const response = await send(CALDAV_PATHS.calendars)
   expect(response.status).toBe(200)
@@ -82,7 +81,7 @@ Deno.test("lists only the calendars that can hold tasks, with colour and change 
   })
 })
 
-Deno.test("lists a calendar's open tasks by default and completed ones on request", async () => {
+test("lists a calendar's open tasks by default and completed ones on request", async () => {
   const { send } = await setup()
   const open = await send(objectsPath(TASKS))
   expect(open.status).toBe(200)
@@ -101,14 +100,14 @@ Deno.test("lists a calendar's open tasks by default and completed ones on reques
   await wrong.body?.cancel()
 })
 
-Deno.test("gets one task as its href, etag and untouched text", async () => {
+test("gets one task as its href, etag and untouched text", async () => {
   const { send } = await setup()
   const response = await send(objectPath(DONE))
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({ href: DONE, etag: `W/"e-done"`, ics: DONE_ICS })
 })
 
-Deno.test("creates a task in a listed calendar and answers 201 with its href and etag", async () => {
+test("creates a task in a listed calendar and answers 201 with its href and etag", async () => {
   const { dav, send } = await setup()
   const response = await send(CALDAV_PATHS.objects, {
     method: "POST",
@@ -119,7 +118,7 @@ Deno.test("creates a task in a listed calendar and answers 201 with its href and
   expect(dav.objectCalls()).toEqual([["createObject", `${DAV}${TASKS}`, OPEN_ICS]])
 })
 
-Deno.test("creates a task under the file name the browser asked for, and answers 409 when it is taken", async () => {
+test("creates a task under the file name the browser asked for, and answers 409 when it is taken", async () => {
   const { dav, send } = await setup()
   const body = { calendar: TASKS, ics: OPEN_ICS, name: "abc-1.ics" }
   const first = await send(CALDAV_PATHS.objects, { method: "POST", body })
@@ -134,7 +133,7 @@ Deno.test("creates a task under the file name the browser asked for, and answers
   ])
 })
 
-Deno.test("answers 400 for a file name the CalDAV client refuses", async () => {
+test("answers 400 for a file name the CalDAV client refuses", async () => {
   const { dav, send } = await setup()
   const response = await send(CALDAV_PATHS.objects, {
     method: "POST",
@@ -144,7 +143,7 @@ Deno.test("answers 400 for a file name the CalDAV client refuses", async () => {
   expect(dav.objects.size).toBe(2)
 })
 
-Deno.test("passes the browser's etag through exactly on update and delete", async () => {
+test("passes the browser's etag through exactly on update and delete", async () => {
   const { dav, send } = await setup()
   const update = await send(CALDAV_PATHS.object, {
     method: "PUT",
@@ -164,7 +163,7 @@ Deno.test("passes the browser's etag through exactly on update and delete", asyn
   ])
 })
 
-Deno.test("a stale etag answers 412 conflict and leaves the task unchanged", async () => {
+test("a stale etag answers 412 conflict and leaves the task unchanged", async () => {
   const { dav, send } = await setup()
   for (const method of ["PUT", "DELETE"]) {
     const response = await send(CALDAV_PATHS.object, {
@@ -182,7 +181,7 @@ Deno.test("a stale etag answers 412 conflict and leaves the task unchanged", asy
   expect(dav.objects.get(`${DAV}${OPEN}`)).toEqual({ etag: `"e-open"`, data: OPEN_ICS })
 })
 
-Deno.test("refuses an href outside the listed calendars before any request names it", async () => {
+test("refuses an href outside the listed calendars before any request names it", async () => {
   const { dav, send } = await setup()
   const outside = [
     // Not canonical: refused without listing anything.
@@ -245,7 +244,7 @@ Deno.test("refuses an href outside the listed calendars before any request names
   expect(dav.objectCalls()).toEqual([])
 })
 
-Deno.test("finds a calendar created elsewhere by listing the calendars again", async () => {
+test("finds a calendar created elsewhere by listing the calendars again", async () => {
   const { dav, send } = await setup()
   const first = await send(CALDAV_PATHS.calendars)
   await first.body?.cancel()
@@ -255,7 +254,7 @@ Deno.test("finds a calendar created elsewhere by listing the calendars again", a
   expect(await response.json()).toEqual({ objects: [] })
 })
 
-Deno.test("relays a calendar whose name holds an encoded slash, as Stalwart lists one", async () => {
+test("relays a calendar whose name holds an encoded slash, as Stalwart lists one", async () => {
   const { dav, send } = await setup()
   const calendar = "/test-user/work%20%2F%20home/"
   dav.calendars.push({
@@ -274,7 +273,7 @@ Deno.test("relays a calendar whose name holds an encoded slash, as Stalwart list
   await one.body?.cancel()
 })
 
-Deno.test("retries discovery on the next request after it failed", async () => {
+test("retries discovery on the next request after it failed", async () => {
   const { dav, send } = await setup()
   dav.discoverFails = { code: CalDavErrorCode.Network, message: "down" }
   const down = await send(CALDAV_PATHS.calendars)
@@ -286,7 +285,7 @@ Deno.test("retries discovery on the next request after it failed", async () => {
   await up.body?.cancel()
 })
 
-Deno.test("maps each CalDavErrorCode to its documented status and contract code", async () => {
+test("maps each CalDavErrorCode to its documented status and contract code", async () => {
   // The table in libs/api/caldav.ts, written out again so a change to either one fails here.
   const documented: Record<CalDavErrorCode, [number, string]> = {
     [CalDavErrorCode.Conflict]: [412, "conflict"],
@@ -315,7 +314,7 @@ Deno.test("maps each CalDavErrorCode to its documented status and contract code"
   }
 })
 
-Deno.test("refuses a body over 1 MiB, a non-JSON body and an invalid one before calling CalDAV", async () => {
+test("refuses a body over 1 MiB, a non-JSON body and an invalid one before calling CalDAV", async () => {
   const { dav, send } = await setup()
   const big = await send(CALDAV_PATHS.objects, {
     method: "POST",
@@ -344,7 +343,7 @@ Deno.test("refuses a body over 1 MiB, a non-JSON body and an invalid one before 
   expect(dav.objectCalls()).toEqual([])
 })
 
-Deno.test("refuses a write without a JSON content type with 415 before calling CalDAV", async () => {
+test("refuses a write without a JSON content type with 415 before calling CalDAV", async () => {
   const { dav, send } = await setup()
   const writes: [string, string, unknown][] = [
     ["POST", CALDAV_PATHS.objects, { calendar: TASKS, ics: OPEN_ICS }],
@@ -361,7 +360,7 @@ Deno.test("refuses a write without a JSON content type with 415 before calling C
   expect(dav.calls).toEqual([])
 })
 
-Deno.test("lists and relays a calendar that does not say which components it accepts", async () => {
+test("lists and relays a calendar that does not say which components it accepts", async () => {
   const { dav, send } = await setup()
   const calendar = "/test-user/any/"
   dav.calendars.push({ url: `${DAV}${calendar}`, displayName: "Any", components: [] })
@@ -379,7 +378,7 @@ Deno.test("lists and relays a calendar that does not say which components it acc
   })
 })
 
-Deno.test("relays a task the server sent without an etag as etag null", async () => {
+test("relays a task the server sent without an etag as etag null", async () => {
   const { dav, send } = await setup()
   dav.objects.set(`${DAV}${OPEN}`, { etag: null, data: OPEN_ICS })
   const one = await send(objectPath(OPEN))
@@ -389,7 +388,7 @@ Deno.test("relays a task the server sent without an etag as etag null", async ()
   expect(await list.json()).toEqual({ objects: [{ href: OPEN, etag: null, ics: OPEN_ICS }] })
 })
 
-Deno.test("no response body and no log line contains CALDAV_PASSWORD", async () => {
+test("no response body and no log line contains CALDAV_PASSWORD", async () => {
   const password = TEST_CONFIG.CALDAV_PASSWORD
   const lines: string[] = []
   const originals = { ...console }
@@ -450,7 +449,7 @@ const WRITES: [string, string, unknown][] = [
   ["DELETE", CALDAV_PATHS.object, { href: OPEN, etag: `"e-open"` }],
 ]
 
-Deno.test("passes a 403 the CalDAV server gave a write on as a 403, with the condition it named", async () => {
+test("passes a 403 the CalDAV server gave a write on as a 403, with the condition it named", async () => {
   const refusals: [Partial<CalDavError>, unknown][] = [
     [{ code: CalDavErrorCode.Forbidden }, {
       code: "caldav_forbidden",
@@ -483,7 +482,7 @@ Deno.test("passes a 403 the CalDAV server gave a write on as a 403, with the con
   }
 })
 
-Deno.test("a 403 the CalDAV server gave a read, and a failure of a write that is not a 403, keep their 502", async () => {
+test("a 403 the CalDAV server gave a read, and a failure of a write that is not a 403, keep their 502", async () => {
   const { dav, send } = await setup()
   dav.failWith = {
     code: CalDavErrorCode.Forbidden,
@@ -549,17 +548,17 @@ async function withUpstream(answer: (request: Request) => Response | Promise<Res
     allowHttp: true,
     auth: { username: TEST_CONFIG.CALDAV_USERNAME, password: TEST_CONFIG.CALDAV_PASSWORD },
     timeoutMs: 50,
-    fetch: (input, init) => {
+    fetch: ((input, init) => {
       const request = new Request(input, init)
       requests.push(request)
       return Promise.resolve(answer(request))
-    },
+    }) as typeof fetch,
   })
   context.dav.getPrivileges = (url) => real.getPrivileges!(url)
   return { ...context, requests }
 }
 
-Deno.test("answers what the account may do at a listed calendar and at a task in it, asked with one PROPFIND of depth 0", async () => {
+test("answers what the account may do at a listed calendar and at a task in it, asked with one PROPFIND of depth 0", async () => {
   for (const href of [TASKS, OPEN]) {
     const { send, requests } = await withUpstream(() =>
       xml(
@@ -577,13 +576,13 @@ Deno.test("answers what the account may do at a listed calendar and at a task in
   }
 })
 
-Deno.test("answers null, not an empty list, when the CalDAV server gives no privilege list", async () => {
+test("answers null, not an empty list, when the CalDAV server gives no privilege list", async () => {
   const { send } = await withUpstream(() => xml(noPrivilegeSet(TASKS)))
   const response = await send(privilegesPath(TASKS))
   expect([response.status, await response.json()]).toEqual([200, { privileges: null }])
 })
 
-Deno.test("answers an empty list when the CalDAV server lists no privilege at all", async () => {
+test("answers an empty list when the CalDAV server lists no privilege at all", async () => {
   const { send } = await withUpstream(() => xml(privilegeSet(TASKS, [])))
   const response = await send(privilegesPath(TASKS))
   expect([response.status, await response.json()]).toEqual([200, { privileges: [] }])
@@ -632,7 +631,7 @@ const NOT_A_LIST: [string, (request: Request) => Response | Promise<Response>, n
 ]
 
 for (const [name, answer, status, code] of NOT_A_LIST) {
-  Deno.test(`the question about privileges fails, and answers no list, when the CalDAV server gives ${name}`, async () => {
+  test(`the question about privileges fails, and answers no list, when the CalDAV server gives ${name}`, async () => {
     const { send, requests } = await withUpstream(answer)
     const response = await send(privilegesPath(TASKS))
     const body = await response.json()
@@ -642,14 +641,14 @@ for (const [name, answer, status, code] of NOT_A_LIST) {
   })
 }
 
-Deno.test("the question about privileges fails when the client cannot ask it", async () => {
+test("the question about privileges fails when the client cannot ask it", async () => {
   const { dav, send } = await setup()
   ;(dav as { getPrivileges?: unknown }).getPrivileges = undefined
   const response = await send(privilegesPath(TASKS))
   expect([response.status, (await response.json()).code]).toEqual([502, "caldav_failed"])
 })
 
-Deno.test("builds its own client for an http: address that is not public, and refuses to build one for a public http: address", () => {
+test("builds its own client for an http: address that is not public, and refuses to build one for a public http: address", () => {
   for (const CALDAV_URL of ["http://localhost:5232", "http://radicale:5232"]) {
     createCaldavRoutes({ ...TEST_CONFIG, CALDAV_URL })
   }

@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { CALDAV_PATHS, calendarListSchema } from "@api/caldav.ts"
 import {
   notice,
@@ -14,7 +13,7 @@ import { ApiErrorCode } from "@api/errors.ts"
 import { SessionStatus, sessionStatus } from "./session.ts"
 import { error, setBrowserOnline, withApp } from "./testing.ts"
 
-Deno.test(`a request that gets no answer shows the offline notice until one succeeds`, async () => {
+test(`a request that gets no answer shows the offline notice until one succeeds`, async () => {
   await withApp(async (server) => {
     server.down = true
     const lost = await relay(CALDAV_PATHS.calendars, {}, calendarListSchema)
@@ -28,7 +27,7 @@ Deno.test(`a request that gets no answer shows the offline notice until one succ
   })
 })
 
-Deno.test(`a refused CalDAV account shows its status and never the server's message`, async () => {
+test(`a refused CalDAV account shows its status and never the server's message`, async () => {
   await withApp(async (server) => {
     server.next = error(502, `caldav_refused`, `Basic hunter2 rejected`)
     await relay(CALDAV_PATHS.calendars, {}, calendarListSchema)
@@ -40,7 +39,7 @@ Deno.test(`a refused CalDAV account shows its status and never the server's mess
   })
 })
 
-Deno.test(`an unreachable CalDAV server shows its status, and the next good answer clears it`, async () => {
+test(`an unreachable CalDAV server shows its status, and the next good answer clears it`, async () => {
   await withApp(async (server) => {
     server.next = error(503, `caldav_unreachable`)
     await relay(CALDAV_PATHS.calendars, {}, calendarListSchema)
@@ -50,7 +49,7 @@ Deno.test(`an unreachable CalDAV server shows its status, and the next good answ
   })
 })
 
-Deno.test(`offline wins over a server problem in the notice`, async () => {
+test(`offline wins over a server problem in the notice`, async () => {
   await withApp(async (server) => {
     server.next = error(503, `caldav_unreachable`)
     await relay(CALDAV_PATHS.calendars, {}, calendarListSchema)
@@ -59,7 +58,7 @@ Deno.test(`offline wins over a server problem in the notice`, async () => {
   })
 })
 
-Deno.test(`a success body that does not match the schema is a failure, not data`, async () => {
+test(`a success body that does not match the schema is a failure, not data`, async () => {
   await withApp(async (server) => {
     server.next = Response.json({ calendars: `nope` })
     const result = await relay(CALDAV_PATHS.calendars, {}, calendarListSchema)
@@ -73,7 +72,7 @@ Deno.test(`a success body that does not match the schema is a failure, not data`
   })
 })
 
-Deno.test(`a reply that fails its schema clears an earlier CalDAV server problem`, async () => {
+test(`a reply that fails its schema clears an earlier CalDAV server problem`, async () => {
   await withApp(async (server) => {
     server.next = error(503, `caldav_unreachable`)
     await relay(CALDAV_PATHS.calendars, {}, calendarListSchema)
@@ -84,7 +83,7 @@ Deno.test(`a reply that fails its schema clears an earlier CalDAV server problem
   })
 })
 
-Deno.test(`a server that sends the library's invalid-reply code itself is a failure with no code`, async () => {
+test(`a server that sends the library's invalid-reply code itself is a failure with no code`, async () => {
   await withApp(async (server) => {
     server.next = error(502, `invalid_reply`, `Basic hunter2 rejected`)
     const result = await relay(CALDAV_PATHS.calendars, {}, calendarListSchema)
@@ -98,7 +97,7 @@ Deno.test(`a server that sends the library's invalid-reply code itself is a fail
   })
 })
 
-Deno.test(`forgetting every problem lets the next lost request show the offline notice again`, async () => {
+test(`forgetting every problem lets the next lost request show the offline notice again`, async () => {
   await withApp(async (server) => {
     server.down = true
     await relay(CALDAV_PATHS.calendars, {}, calendarListSchema)
@@ -109,14 +108,14 @@ Deno.test(`forgetting every problem lets the next lost request show the offline 
   })
 })
 
-Deno.test(`a request without a schema succeeds with no data, whatever the reply holds`, async () => {
+test(`a request without a schema succeeds with no data, whatever the reply holds`, async () => {
   await withApp(async (server) => {
     server.next = Response.json({ calendars: `nope` })
     expect(await relay(CALDAV_PATHS.calendars)).toEqual({ ok: true, status: 200, data: undefined })
   })
 })
 
-Deno.test(`an error code outside the contract is a failure with no code and no server text`, async () => {
+test(`an error code outside the contract is a failure with no code and no server text`, async () => {
   await withApp(async (server) => {
     server.next = error(502, `made_up`, `Basic hunter2 rejected`)
     const result = await relay(CALDAV_PATHS.calendars, {}, calendarListSchema)
@@ -131,7 +130,7 @@ Deno.test(`an error code outside the contract is a failure with no code and no s
   })
 })
 
-Deno.test(`a contract error code reaches the caller as a typed code with the server's message`, async () => {
+test(`a contract error code reaches the caller as a typed code with the server's message`, async () => {
   await withApp(async (server) => {
     server.next = error(409, `uid_conflict`, `Another task has this UID`)
     const result = await relay(CALDAV_PATHS.calendars, {}, calendarListSchema)
@@ -145,14 +144,14 @@ Deno.test(`a contract error code reaches the caller as a typed code with the ser
   })
 })
 
-Deno.test(`a request is sent with the same-origin cookie policy`, async () => {
+test(`a request is sent with the same-origin cookie policy`, async () => {
   await withApp(async (server) => {
     let credentials: RequestCredentials | undefined
     const own = globalThis.fetch
-    globalThis.fetch = (input, init) => {
+    globalThis.fetch = ((input, init) => {
       credentials = init?.credentials
       return own(input, init)
-    }
+    }) as typeof fetch
     try {
       server.calendarList = []
       await relay(CALDAV_PATHS.calendars, {}, calendarListSchema)
@@ -163,7 +162,7 @@ Deno.test(`a request is sent with the same-origin cookie policy`, async () => {
   })
 })
 
-Deno.test(`an answer of "no valid session" marks a signed-in app's session as expired`, async () => {
+test(`an answer of "no valid session" marks a signed-in app's session as expired`, async () => {
   await withApp(async (server) => {
     sessionStatus.value = SessionStatus.SignedIn
     try {

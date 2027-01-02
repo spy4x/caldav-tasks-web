@@ -1,10 +1,9 @@
-/// <reference lib="deno.ns" />
 /// <reference lib="es2022" />
 /**
  * Records the demo video's take against an app that is already running and seeded (`run.sh`
  * starts both):
  *
- *   deno run -A media/demo/recipe/record.ts <app-url> <take-dir>
+ *   bun media/demo/recipe/record.ts <app-url> <take-dir>
  *
  * It signs in on a context that is not recorded, then records one take in a second context with
  * the saved session, so no sign-in appears in the video. Chrome's screencast sends a 1280×800
@@ -15,12 +14,13 @@
  * frame's duration), `<take-dir>/poster.png` (the opening screen, no pointer), and
  * `media/demo/captions.vtt` from the shot list below, timed by when each step started.
  */
+import { mkdir, rm, writeFile } from "node:fs/promises"
 import { type CDPSession, chromium, type Locator, type Page } from "playwright"
 import { OWNER_PASSWORD } from "../../../e2e/env.ts"
 import { CAPTION_TIMING, CARD_SECONDS, type Cue, FPS } from "./encode.ts"
 import { clickLike, moveLike, parkLike, type Point, scrollLike, typeLike } from "./human-mouse.ts"
 
-const [APP, TAKE] = Deno.args
+const [APP, TAKE] = process.argv.slice(2)
 if (!APP || !TAKE) throw new Error(`usage: record.ts <app-url> <take-dir>`)
 const HERE = new URL(`.`, import.meta.url).pathname
 const CAPTIONS = new URL(`../captions.vtt`, import.meta.url).pathname
@@ -67,7 +67,7 @@ class Recorder {
       this.frames.push({ file, at })
       // Ack first: Chrome sends the next frame only after the ack, so a slow write drops none.
       this.cdp.send(`Page.screencastFrameAck`, { sessionId }).catch(() => {})
-      const write = Deno.writeFile(file, Uint8Array.from(atob(data), (c) => c.charCodeAt(0)))
+      const write = writeFile(file, Uint8Array.from(atob(data), (c) => c.charCodeAt(0)))
       this.writes.push(write)
       await write
     })
@@ -190,8 +190,8 @@ function vtt(first: number, end: number): string {
 }
 
 const frameDir = `${TAKE}/frames`
-await Deno.remove(TAKE, { recursive: true }).catch(() => {})
-await Deno.mkdir(frameDir, { recursive: true })
+await rm(TAKE, { recursive: true, force: true })
+await mkdir(frameDir, { recursive: true })
 
 const browser = await chromium.launch()
 try {
@@ -317,8 +317,8 @@ try {
     await rec.stop()
     const first = rec.frames[0]?.at
     if (first === undefined) throw new Error(`the screencast sent no frame`)
-    await Deno.writeTextFile(`${TAKE}/list.txt`, rec.list(end))
-    await Deno.writeTextFile(CAPTIONS, vtt(first, end))
+    await writeFile(`${TAKE}/list.txt`, rec.list(end))
+    await writeFile(CAPTIONS, vtt(first, end))
     console.log(`take: ${rec.frames.length} frames, ${(end - first).toFixed(1)} s`)
   } finally {
     await context.close()

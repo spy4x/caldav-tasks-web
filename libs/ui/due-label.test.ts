@@ -1,11 +1,10 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { dateOnly, dateTime } from "./task-fixtures.ts"
 import { dueLabel, DueTone } from "./due-label.ts"
 
 const NOW = new Date(`2026-10-08T09:00:00Z`)
 
-Deno.test("a due date is overdue from the day after, a due time the moment it passes", () => {
+test("a due date is overdue from the day after, a due time the moment it passes", () => {
   expect(dueLabel(dateOnly(`2026-10-07`)!, NOW, `UTC`)).toEqual({
     text: `Yesterday`,
     tone: DueTone.Overdue,
@@ -28,7 +27,7 @@ Deno.test("a due date is overdue from the day after, a due time the moment it pa
   })
 })
 
-Deno.test("days are counted in the viewer's zone", () => {
+test("days are counted in the viewer's zone", () => {
   // 23:30 UTC on the 8th is already the 9th in Ho Chi Minh City.
   const late = new Date(`2026-10-08T23:30:00Z`)
   expect(dueLabel(dateOnly(`2026-10-09`)!, late, `Asia/Ho_Chi_Minh`).text).toBe(`Today`)

@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { renderToString } from "preact-render-to-string"
 import { mount, must } from "./mount.test.tsx"
 import { SettingsScreen, type SettingsScreenProps } from "./settings-screen.tsx"
@@ -21,7 +20,7 @@ const props = (over: Partial<SettingsScreenProps> = {}): SettingsScreenProps => 
   ...over,
 })
 
-Deno.test("settings list the theme, the CalDAV server and account, the time zone and the version", () => {
+test("settings list the theme, the CalDAV server and account, the time zone and the version", () => {
   const html = renderToString(<SettingsScreen {...props()} />)
   expect(html).toContain(`Theme: auto (light)`)
   expect(html).toContain(`https://dav.example.com/dav/`)
@@ -30,20 +29,20 @@ Deno.test("settings list the theme, the CalDAV server and account, the time zone
   expect(html).toContain(`1.2.3`)
 })
 
-Deno.test("an unknown server or account says it loads later instead of showing a blank", () => {
+test("an unknown server or account says it loads later instead of showing a blank", () => {
   const html = renderToString(
     <SettingsScreen {...props({ caldavUrl: null, caldavUsername: null })} />,
   )
   expect(html.match(/Not known yet/g)).toHaveLength(2)
 })
 
-Deno.test("it says how to sign out everywhere and never shows a password", () => {
+test("it says how to sign out everywhere and never shows a password", () => {
   const html = renderToString(<SettingsScreen {...props()} />)
   expect(html).toContain(`SESSION_SECRET`)
   expect(html).not.toMatch(/password/i)
 })
 
-Deno.test("Sign out is a button that calls back once and waits while it runs", async () => {
+test("Sign out is a button that calls back once and waits while it runs", async () => {
   const calls: string[] = []
   await mount(
     <SettingsScreen {...props({ onSignOut: () => calls.push(`out`) })} />,
@@ -62,7 +61,7 @@ Deno.test("Sign out is a button that calls back once and waits while it runs", a
   )
 })
 
-Deno.test("the question about unsent changes says how many, and its buttons call back", async () => {
+test("the question about unsent changes says how many, and its buttons call back", async () => {
   const calls: string[] = []
   const question = (unsent: number) => ({
     unsent,
@@ -95,12 +94,12 @@ Deno.test("the question about unsent changes says how many, and its buttons call
   })
 })
 
-Deno.test("a failed sign-out shows its message in an alert", () => {
+test("a failed sign-out shows its message in an alert", () => {
   const html = renderToString(<SettingsScreen {...props({ error: `Sign-out failed (500).` })} />)
   expect(html).toMatch(/role="alert"[^>]*>Sign-out failed \(500\)\./)
 })
 
-Deno.test("the Show shortcuts button opens the shortcuts list", async () => {
+test("the Show shortcuts button opens the shortcuts list", async () => {
   let shown = 0
   await mount(
     <SettingsScreen {...props({ onShowShortcuts: () => shown++ })} />,
@@ -111,7 +110,7 @@ Deno.test("the Show shortcuts button opens the shortcuts list", async () => {
   )
 })
 
-Deno.test("the Keyboard shortcuts switch is named, shows on or off, and a press asks for the other", async () => {
+test("the Keyboard shortcuts switch is named, shows on or off, and a press asks for the other", async () => {
   const turned: boolean[] = []
   const toggle = (on: boolean) => turned.push(on)
   await mount(
@@ -137,13 +136,13 @@ Deno.test("the Keyboard shortcuts switch is named, shows on or off, and a press 
   )
 })
 
-Deno.test("with shortcuts off Settings does not offer the list of shortcuts", () => {
+test("with shortcuts off Settings does not offer the list of shortcuts", () => {
   const off = renderToString(<SettingsScreen {...props({ shortcutsEnabled: false })} />)
   expect(off).not.toContain(`show-shortcuts`)
   expect(renderToString(<SettingsScreen {...props()} />)).toContain(`show-shortcuts`)
 })
 
-Deno.test("Settings offers an Install button only while the browser can install the app", async () => {
+test("Settings offers an Install button only while the browser can install the app", async () => {
   let installs = 0
   await mount(
     <SettingsScreen {...props({ installMode: `prompt`, onInstall: () => installs++ })} />,
@@ -159,13 +158,13 @@ Deno.test("Settings offers an Install button only while the browser can install 
   expect(renderToString(<SettingsScreen {...props()} />)).not.toContain(`Install app`)
 })
 
-Deno.test("on an iPhone Settings explains Add to Home Screen and has no Install button", () => {
+test("on an iPhone Settings explains Add to Home Screen and has no Install button", () => {
   const html = renderToString(<SettingsScreen {...props({ installMode: `ios` })} />)
   expect(html).toContain(`Add to Home Screen`)
   expect(html).not.toContain(`install-app`)
 })
 
-Deno.test("Settings shows the Notifications block only when push is given, and its button turns it on", async () => {
+test("Settings shows the Notifications block only when push is given, and its button turns it on", async () => {
   expect(renderToString(<SettingsScreen {...props()} />)).not.toContain(`data-push-status`)
   let enabled = 0
   await mount(

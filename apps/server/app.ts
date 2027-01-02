@@ -1,5 +1,6 @@
-import { Hono } from "hono"
+import { Hono } from "@jsr/hono__hono"
 import { serveStatic } from "@spy4x/server/static"
+import { runtimeFileSystem } from "@spy4x/platform/server/runtime-fs"
 import { fromFileUrl } from "@std/path"
 import { ApiErrorCode } from "@api/errors.ts"
 import { type AuthOptions, createAuth } from "./auth/routes.ts"
@@ -37,13 +38,8 @@ export async function createApp(config: Config, options: AppOptions = {}): Promi
   const staticRoot = options.staticRoot ?? DEFAULT_STATIC_ROOT
   const app = new Hono()
 
-  let shellHtml = ``
-  try {
-    shellHtml = await Deno.readTextFile(`${staticRoot}/index.html`)
-  } catch (error) {
-    // No build yet (development runs Vite instead): the policy then allows no inline code.
-    if (!(error instanceof Deno.errors.NotFound)) throw error
-  }
+  // No build yet (development runs Vite instead): the policy then allows no inline code.
+  const shellHtml = await runtimeFileSystem.readText(`${staticRoot}/index.html`) ?? ``
   app.use(await securityHeaders({ shellHtml }))
 
   app.get("/health", (c) => c.json({ status: "ok" }))
@@ -71,14 +67,18 @@ export async function createApp(config: Config, options: AppOptions = {}): Promi
     const response = await serveStatic(path.startsWith(TASK_PAGES) ? "/index.html" : path, {
       root: staticRoot,
       // A missing built file is a 404, never the shell: a stale hashed URL must not be cached
-      // as HTML. Any other missing path is a route the SPA owns.
-      spaFallback: !isAsset,
+      // as HTML. An encoded slash or backslash names no page either. Any other missing path is a
+      // route the SPA owns.
+      spaFallback: !isAsset && !/%2f|%5c/i.test(path),
       method: c.req.method,
       // Vite names built files by content hash, so they never change; everything else, the
       // shell page included, is checked on every load.
       cacheControl: isAsset ? "public, max-age=31536000, immutable" : "no-cache",
     })
-    return response ?? c.notFound()
+    if (!response) return c.notFound()
+    // Bun sends a streamed body in chunks and drops its Content-Length, so hand it the whole
+    // file: every file of the SPA build is small. A HEAD answer has no body and keeps its length.
+    return response.body ? new Response(await response.arrayBuffer(), response) : response
   })
 
   return app

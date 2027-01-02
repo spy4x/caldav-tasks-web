@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { CALDAV_PATHS } from "@api/caldav.ts"
 import { LIST_HREF, task } from "@tasks/fixtures/tasksorg.ts"
 import { calendars, calendarsLoaded } from "./calendars.ts"
@@ -32,7 +31,7 @@ function seedList(server: FakeServer, marker = `ctag-1`) {
 
 const titles = () => tasks.value.map((t) => t.title).sort()
 
-Deno.test(`a reload with the network off shows the last lists and tasks, and the offline notice`, async () => {
+test(`a reload with the network off shows the last lists and tasks, and the offline notice`, async () => {
   await withApp(async (server) => {
     seedList(server)
     await refresh()
@@ -49,7 +48,7 @@ Deno.test(`a reload with the network off shows the last lists and tasks, and the
   })
 })
 
-Deno.test(`an unchanged ctag skips the task fetch, a changed one fetches again`, async () => {
+test(`an unchanged ctag skips the task fetch, a changed one fetches again`, async () => {
   await withApp(async (server) => {
     seedList(server)
     await refresh()
@@ -65,7 +64,7 @@ Deno.test(`an unchanged ctag skips the task fetch, a changed one fetches again`,
   })
 })
 
-Deno.test(`a calendar with no change marker is fetched on every refresh`, async () => {
+test(`a calendar with no change marker is fetched on every refresh`, async () => {
   await withApp(async (server) => {
     seedList(server)
     server.calendarList[0].changeMarker = undefined
@@ -75,7 +74,7 @@ Deno.test(`a calendar with no change marker is fetched on every refresh`, async 
   })
 })
 
-Deno.test(`completed tasks come only after a list asks for them, and stay on later refreshes`, async () => {
+test(`completed tasks come only after a list asks for them, and stay on later refreshes`, async () => {
   await withApp(async (server) => {
     seedList(server)
     await refresh()
@@ -91,7 +90,7 @@ Deno.test(`completed tasks come only after a list asks for them, and stay on lat
   })
 })
 
-Deno.test(`a refresh the server does not answer leaves the cache as it was`, async () => {
+test(`a refresh the server does not answer leaves the cache as it was`, async () => {
   await withApp(async (server) => {
     seedList(server)
     await refresh()
@@ -104,7 +103,7 @@ Deno.test(`a refresh the server does not answer leaves the cache as it was`, asy
   })
 })
 
-Deno.test(`a task deleted on the server disappears on the next refresh and the others stay`, async () => {
+test(`a task deleted on the server disappears on the next refresh and the others stay`, async () => {
   await withApp(async (server) => {
     seedList(server)
     server.seed(`${LIST_HREF}new.ics`, LIST_HREF, task(`3`, `Walk dog`))
@@ -118,7 +117,7 @@ Deno.test(`a task deleted on the server disappears on the next refresh and the o
   })
 })
 
-Deno.test(`a list deleted on the server disappears with its tasks`, async () => {
+test(`a list deleted on the server disappears with its tasks`, async () => {
   await withApp(async (server) => {
     seedList(server)
     await refresh()
@@ -129,7 +128,7 @@ Deno.test(`a list deleted on the server disappears with its tasks`, async () => 
   })
 })
 
-Deno.test(`a failure from the CalDAV server keeps the last copy and shows the status`, async () => {
+test(`a failure from the CalDAV server keeps the last copy and shows the status`, async () => {
   await withApp(async (server) => {
     seedList(server)
     await refresh()
@@ -140,7 +139,7 @@ Deno.test(`a failure from the CalDAV server keeps the last copy and shows the st
   })
 })
 
-Deno.test(`overlapping refreshes share one run`, async () => {
+test(`overlapping refreshes share one run`, async () => {
   await withApp(async (server) => {
     seedList(server)
     await Promise.all([refresh(), refresh(), refresh()])
@@ -148,7 +147,7 @@ Deno.test(`overlapping refreshes share one run`, async () => {
   })
 })
 
-Deno.test(`sync refreshes on start, when the page is shown again and when the network returns`, async () => {
+test(`sync refreshes on start, when the page is shown again and when the network returns`, async () => {
   await withApp(async (server) => {
     seedList(server)
     const listeners = new Map<string, (event: Event) => void>()
@@ -195,7 +194,7 @@ Deno.test(`sync refreshes on start, when the page is shown again and when the ne
   })
 })
 
-Deno.test(`sync asks the server again when its 30 second poll timer fires, while the page is visible`, async () => {
+test(`sync asks the server again when its 30 second poll timer fires, while the page is visible`, async () => {
   await withApp(async (server) => {
     seedList(server)
     const timers: { callback: () => void; ms: number }[] = []
@@ -242,7 +241,7 @@ Deno.test(`sync asks the server again when its 30 second poll timer fires, while
   })
 })
 
-Deno.test(`sync sends the queued writes before it refreshes, when the network returns`, async () => {
+test(`sync sends the queued writes before it refreshes, when the network returns`, async () => {
   await withApp(async (server) => {
     seedList(server)
     await refresh()
@@ -294,7 +293,7 @@ Deno.test(`sync sends the queued writes before it refreshes, when the network re
   })
 })
 
-Deno.test(`while the CalDAV server keeps refusing a queued write, a change made on another device still shows up and the unsent edit stays`, async () => {
+test(`while the CalDAV server keeps refusing a queued write, a change made on another device still shows up and the unsent edit stays`, async () => {
   await withApp(async (server) => {
     seedList(server)
     await refresh()
@@ -354,7 +353,7 @@ function brokenStorage(): TaskStorage {
   }
 }
 
-Deno.test(`a storage that throws ends the refresh quietly and tells the screens the cache is gone`, async () => {
+test(`a storage that throws ends the refresh quietly and tells the screens the cache is gone`, async () => {
   await withApp(async (server) => {
     seedList(server)
     useStorage(brokenStorage())
@@ -369,7 +368,7 @@ Deno.test(`a storage that throws ends the refresh quietly and tells the screens 
   })
 })
 
-Deno.test(`loading completed tasks with a storage that throws resolves and flags the cache`, async () => {
+test(`loading completed tasks with a storage that throws resolves and flags the cache`, async () => {
   await withApp(async (server) => {
     seedList(server)
     await refresh()

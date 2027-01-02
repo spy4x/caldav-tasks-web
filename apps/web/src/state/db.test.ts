@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import type { SyncObject } from "@spy4x/caldav/sync"
 import {
   type CachedCalendar,
@@ -42,7 +41,7 @@ async function withStorage(test: (s: ReturnType<typeof createIndexedDbStorage>) 
   }
 }
 
-Deno.test(`the cache returns the raw text and etag it was given`, async () => {
+test(`the cache returns the raw text and etag it was given`, async () => {
   await withStorage(async (s) => {
     await s.replaceCalendars([cal(`/a/`)])
     await s.putTask({ href: `/a/1.ics`, calendarHref: `/a/`, etag: null, ics: `RAW\r\nTEXT` })
@@ -52,7 +51,7 @@ Deno.test(`the cache returns the raw text and etag it was given`, async () => {
   })
 })
 
-Deno.test(`applying changes to a calendar keeps the tasks of the other calendars`, async () => {
+test(`applying changes to a calendar keeps the tasks of the other calendars`, async () => {
   await withStorage(async (s) => {
     const a = cal(`/a/`)
     const b = cal(`/b/`)
@@ -69,7 +68,7 @@ Deno.test(`applying changes to a calendar keeps the tasks of the other calendars
   })
 })
 
-Deno.test(`a calendar that is no longer listed loses its tasks`, async () => {
+test(`a calendar that is no longer listed loses its tasks`, async () => {
   await withStorage(async (s) => {
     const a = cal(`/a/`)
     const b = cal(`/b/`)
@@ -82,7 +81,7 @@ Deno.test(`a calendar that is no longer listed loses its tasks`, async () => {
   })
 })
 
-Deno.test(`the versions of a calendar are the hrefs and etags of its cached tasks only`, async () => {
+test(`the versions of a calendar are the hrefs and etags of its cached tasks only`, async () => {
   await withStorage(async (s) => {
     const a = cal(`/a/`)
     const b = cal(`/b/`)
@@ -96,7 +95,7 @@ Deno.test(`the versions of a calendar are the hrefs and etags of its cached task
   })
 })
 
-Deno.test(`a deleted task is gone from the cache`, async () => {
+test(`a deleted task is gone from the cache`, async () => {
   await withStorage(async (s) => {
     await s.putTask(row(`/a/1.ics`, `/a/`))
     await s.deleteTask(`/a/1.ics`)
@@ -122,7 +121,7 @@ async function createLegacyDatabase(name: string, factory: IDBFactory = indexedD
 const databaseNames = async (): Promise<string[]> =>
   (await indexedDB.databases()).map((database) => database.name!)
 
-Deno.test(`the database of the old Dexie cache is deleted and the new cache is left alone`, async () => {
+test(`the database of the old Dexie cache is deleted and the new cache is left alone`, async () => {
   await createLegacyDatabase(LEGACY_DATABASE)
   await createLegacyDatabase(`caldav-tasks-outbox`)
   await withStorage(async (s) => {
@@ -144,7 +143,7 @@ Deno.test(`the database of the old Dexie cache is deleted and the new cache is l
   })
 })
 
-Deno.test(`the app's cache opens empty beside the old database, which it then deletes`, async () => {
+test(`the app's cache opens empty beside the old database, which it then deletes`, async () => {
   await createLegacyDatabase(LEGACY_DATABASE)
   useStorage(undefined)
   const s = getStorage()
@@ -169,7 +168,7 @@ Deno.test(`the app's cache opens empty beside the old database, which it then de
   }
 })
 
-Deno.test(`a factory that throws or has no deleteDatabase does not stop the app`, () => {
+test(`a factory that throws or has no deleteDatabase does not stop the app`, () => {
   const throwing = {
     deleteDatabase: () => {
       throw new DOMException(`blocked`, `SecurityError`)

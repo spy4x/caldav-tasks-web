@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { renderToString } from "preact-render-to-string"
 import { focused, mount, must, texts } from "./mount.test.tsx"
 import { dateOnly, dateTime, makeTask } from "./task-fixtures.ts"
@@ -32,7 +31,7 @@ const props = (over: Partial<TodayScreenProps> = {}): TodayScreenProps => ({
 })
 const titles = (root: ParentNode) => texts(root, `[data-e2e="task-open"]`)
 
-Deno.test("overdue tasks come above today's, and the overdue heading counts them", () => {
+test("overdue tasks come above today's, and the overdue heading counts them", () => {
   const html = renderToString(<TodayScreen {...props()} />)
   expect(html.indexOf(`Send the invoice`)).toBeLessThan(html.indexOf(`Water the plants`))
   expect(html).toMatch(/<h1[^>]*>.*Today/)
@@ -40,14 +39,14 @@ Deno.test("overdue tasks come above today's, and the overdue heading counts them
   expect(html).toContain(`Due today`)
 })
 
-Deno.test("each row names its list, so tasks from several lists stay apart", () => {
+test("each row names its list, so tasks from several lists stay apart", () => {
   const html = renderToString(<TodayScreen {...props()} />)
   expect(html).toContain(`Home`)
   expect(html).toContain(`#e07a5f`)
   expect(html).toContain(`#3d85c6`)
 })
 
-Deno.test("the overdue heading is a button that folds the group away and back", async () => {
+test("the overdue heading is a button that folds the group away and back", async () => {
   await mount(<TodayScreen {...props()} />, async ({ root, act }) => {
     const toggle = must<HTMLButtonElement>(root, `[data-e2e="overdue-toggle"]`)
     expect(toggle.getAttribute(`aria-expanded`)).toBe(`true`)
@@ -60,20 +59,20 @@ Deno.test("the overdue heading is a button that folds the group away and back", 
   })
 })
 
-Deno.test("with nothing overdue there is no overdue heading", () => {
+test("with nothing overdue there is no overdue heading", () => {
   const html = renderToString(<TodayScreen {...props({ overdue: [] })} />)
   expect(html).not.toContain(`Overdue`)
   expect(html).toContain(`Due today`)
 })
 
-Deno.test("with no tasks the screen says Nothing due today and still offers quick add", () => {
+test("with no tasks the screen says Nothing due today and still offers quick add", () => {
   const html = renderToString(<TodayScreen {...props({ overdue: [], today: [] })} />)
   expect(html).toContain(`Nothing due today`)
   expect(html).toContain(`data-e2e="quick-add"`)
   expect(html).not.toContain(`data-e2e="task-row"`)
 })
 
-Deno.test("while loading the screen shows a skeleton announced as loading, not an empty state", () => {
+test("while loading the screen shows a skeleton announced as loading, not an empty state", () => {
   const html = renderToString(<TodayScreen {...props({ loading: true })} />)
   expect(html).toContain(`role="status" data-e2e="loading"`)
   expect(html).toContain(`Loading today's tasks`)
@@ -81,7 +80,7 @@ Deno.test("while loading the screen shows a skeleton announced as loading, not a
   expect(html).not.toContain(`data-e2e="task-row"`)
 })
 
-Deno.test("the Today hint stops saying due today once the line names a date", async () => {
+test("the Today hint stops saying due today once the line names a date", async () => {
   await mount(<TodayScreen {...props()} />, async ({ root, window, act }) => {
     const input = must<HTMLInputElement>(root, `[data-e2e="quick-add-input"]`)
     expect(root.textContent).toContain(`due today`)
@@ -92,7 +91,7 @@ Deno.test("the Today hint stops saying due today once the line names a date", as
   })
 })
 
-Deno.test("typing in quick add hands the title to the caller and says it is due today", async () => {
+test("typing in quick add hands the title to the caller and says it is due today", async () => {
   const added: string[] = []
   const html = renderToString(<TodayScreen {...props()} />)
   expect(html).toContain(`due today`)
@@ -106,7 +105,7 @@ Deno.test("typing in quick add hands the title to the caller and says it is due 
   )
 })
 
-Deno.test("completing a row reports the task and the state the check asks for", async () => {
+test("completing a row reports the task and the state the check asks for", async () => {
   const done: string[] = []
   await mount(
     <TodayScreen {...props({ onComplete: (task, d) => done.push(`${task.uid}:${d}`) })} />,
@@ -117,13 +116,13 @@ Deno.test("completing a row reports the task and the state the check asks for", 
   )
 })
 
-Deno.test("the page has one h1, and the groups are headed h2", () => {
+test("the page has one h1, and the groups are headed h2", () => {
   const html = renderToString(<TodayScreen {...props()} />)
   expect(html.match(/<h1/g)).toHaveLength(1)
   expect(html.match(/<h2/g)).toHaveLength(2)
 })
 
-Deno.test("quick add on Today carries the app's wording, not the library's", async () => {
+test("quick add on Today carries the app's wording, not the library's", async () => {
   await mount(<TodayScreen {...props()} />, async ({ root, window, act }) => {
     const input = must<HTMLInputElement>(root, `[data-e2e="quick-add-input"]`)
     expect(input.getAttribute(`aria-label`)).toBe(`New task`)
@@ -138,7 +137,7 @@ Deno.test("quick add on Today carries the app's wording, not the library's", asy
   })
 })
 
-Deno.test("quick add on Today reads the line in the viewer's zone", async () => {
+test("quick add on Today reads the line in the viewer's zone", async () => {
   const dues: string[] = []
   for (const zone of [`Pacific/Kiritimati`, `Pacific/Pago_Pago`]) {
     await mount(
@@ -155,7 +154,7 @@ Deno.test("quick add on Today reads the line in the viewer's zone", async () => 
   expect(dues[0]).not.toBe(dues[1])
 })
 
-Deno.test("quick add on Today is held while a send is in flight", async () => {
+test("quick add on Today is held while a send is in flight", async () => {
   await mount(<TodayScreen {...props({ quickAddBusy: true })} />, async ({ root }) => {
     expect(must<HTMLInputElement>(root, `[data-e2e="quick-add-input"]`).readOnly).toBe(true)
     expect(must<HTMLButtonElement>(root, `[data-e2e="quick-add-submit"]`).disabled).toBe(true)

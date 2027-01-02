@@ -1,4 +1,3 @@
-/// <reference lib="deno.ns" />
 // A helper for the interaction tests, not a test file. It carries the `.test.tsx` suffix so the
 // screen-contract guard skips it: it must name the page's `document` to give the screens one.
 import { Window } from "happy-dom"

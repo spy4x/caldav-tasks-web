@@ -1,9 +1,10 @@
-import { shutdownSignal } from "@spy4x/platform/server/shutdown-signal"
+import { exitProcess, processArgs } from "@spy4x/platform/server/process"
+import { serve } from "@spy4x/platform/server/serve"
+import { shutdownSignal, type ShutdownSignalError } from "@spy4x/platform/server/shutdown-signal"
 import { createApp } from "./app.ts"
 import { ConfigError, describeConfigError, readConfig, readPushConfig } from "./config.ts"
 import { createPush, type PushRuntime, PushStateError } from "./push/start.ts"
 
-// Run with `deno serve`: the default export below is the server.
 let app: Awaited<ReturnType<typeof createApp>>
 let reminders: PushRuntime | null = null
 try {
@@ -23,16 +24,23 @@ try {
 } catch (error) {
   if (!(error instanceof ConfigError)) throw error
   console.error(describeConfigError(error))
-  Deno.exit(1)
+  exitProcess(1)
 }
 
-if (reminders) {
-  const { runner } = reminders
-  runner.start()
-  // A container stop: let the tick in flight save what it sent, then leave.
-  shutdownSignal().addEventListener("abort", () => {
-    void runner.stop().finally(() => Deno.exit(0))
-  })
-}
+reminders?.runner.start()
+// The container's first process gets no default action for a signal, so each one is handled here.
+const stop = shutdownSignal()
+stop.addEventListener("abort", () => {
+  if (reminders) {
+    // Let the tick in flight save what it sent, then leave.
+    void reminders.runner.stop().finally(() => exitProcess(0))
+  } else {
+    exitProcess((stop.reason as ShutdownSignalError).signal === "SIGINT" ? 130 : 143)
+  }
+})
 
-export default { fetch: app.fetch }
+// The one argument is the port, for tests; the image serves on 8080.
+await serve((request, info) => app.fetch(request, info), {
+  hostname: "0.0.0.0",
+  port: Number(processArgs()[0] ?? 8080),
+})

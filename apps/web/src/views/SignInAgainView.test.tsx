@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { act } from "preact/test-utils"
 import { memoryLocation } from "wouter-preact/memory-location"
 import { Route, Router } from "wouter-preact"
@@ -44,7 +43,7 @@ async function press(root: ParentNode, name: string) {
 
 /**
  * A signed-in app whose server holds one task. `localStorage` is in memory meanwhile: signing in
- * records a hint there, and Deno's own storage would keep it on disk.
+ * records a hint there, and the test reads it there.
  */
 async function signedIn(test: (server: FakeServer, stored: Map<string, string>) => Promise<void>) {
   const own = Object.getOwnPropertyDescriptor(globalThis, `localStorage`)
@@ -72,7 +71,7 @@ async function signedIn(test: (server: FakeServer, stored: Map<string, string>) 
   }
 }
 
-Deno.test(`a save refused for an ended session keeps the typed text, asks for the password over the editor, and saves after signing in`, async () => {
+test(`a save refused for an ended session keeps the typed text, asks for the password over the editor, and saves after signing in`, async () => {
   await signedIn(async (server, stored) => {
     await onPage(app(), async ({ root }) => {
       expect(root.querySelector(DIALOG)).toBeNull()
@@ -108,7 +107,7 @@ Deno.test(`a save refused for an ended session keeps the typed text, asks for th
   })
 })
 
-Deno.test(`a wrong password keeps the dialog open with the server's message`, async () => {
+test(`a wrong password keeps the dialog open with the server's message`, async () => {
   await signedIn(async (server) => {
     await onPage(app(), async ({ root }) => {
       await act(() => {
@@ -131,7 +130,7 @@ const quiet = {
   removeEventListener: () => {},
 }
 
-Deno.test(`signing in again removes the session message under the form and syncs at once`, async () => {
+test(`signing in again removes the session message under the form and syncs at once`, async () => {
   await signedIn(async (server) => {
     const stop = startSync({ ...quiet, document: { ...quiet, visibilityState: `visible` } }, quiet)
     try {

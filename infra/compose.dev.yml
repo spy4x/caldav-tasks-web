@@ -1,6 +1,6 @@
 # Radicale for development and the end-to-end tests: http://localhost:5232
-#   deno task radicale:up      start it
-#   deno task radicale:down    stop it and delete its data
+#   bun run radicale:up      start it
+#   bun run radicale:down    stop it and delete its data
 # Development only: `--auth-type none` accepts any username and password (the image's default
 # denies everyone), and each user still sees only their own collections. The data stays inside the
 # container.

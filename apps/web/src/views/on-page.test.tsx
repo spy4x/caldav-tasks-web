@@ -1,4 +1,3 @@
-/// <reference lib="deno.ns" />
 // A helper for the view tests, not a test file.
 import type { ComponentChildren } from "preact"
 import { mount, type Mounted } from "@ui/mount.test.tsx"
@@ -7,7 +6,7 @@ const ownFormData = globalThis.FormData
 
 /**
  * Mounts `ui` in a happy-dom page, with the globals the screens read from it: `EnhancedForm` makes
- * a `FormData` from the form, which Deno's own class refuses for a happy-dom form, and the
+ * a `FormData` from the form, which the runtime's own class refuses for a happy-dom form, and the
  * address helpers read `location`.
  */
 export function onPage(

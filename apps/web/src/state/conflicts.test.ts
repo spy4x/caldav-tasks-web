@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { addDays, isoDateInTz } from "@spy4x/time/tz"
 import { LIST_HREF, task as fixture } from "@tasks/fixtures/tasksorg.ts"
 import { browserZone } from "../views/clock.ts"
@@ -14,7 +13,7 @@ import { type FakeServer, setBrowserOnline, withApp } from "./testing.ts"
 const HREF = `${LIST_HREF}one.ics`
 const NOW = new Date(`2026-10-14T10:00:00.000Z`)
 
-Deno.test(`keeping mine after an offline tick of a task that counts from completion completes the other device's daily version from the completion day`, async () => {
+test(`keeping mine after an offline tick of a task that counts from completion completes the other device's daily version from the completion day`, async () => {
   await withApp(async (server: FakeServer) => {
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     server.seed(

@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { useState } from "preact/hooks"
 import { focused, mount, must } from "./mount.test.tsx"
 import { completeFocusedRow, editFocusedRow, FocusKeeper, moveRowFocus } from "./task-focus.tsx"
@@ -36,7 +35,7 @@ function Harness({ initial, keep = false }: { initial: Task[]; keep?: boolean })
 const check = (root: ParentNode, uid: string) =>
   must<HTMLInputElement>(root, `input[data-task-check="${uid}"]`)
 
-Deno.test("checking a row that leaves moves focus to the next row's check", async () => {
+test("checking a row that leaves moves focus to the next row's check", async () => {
   await mount(<Harness initial={THREE} />, async ({ root, window, act }) => {
     check(root, `a`).focus()
     await act(() => check(root, `a`).click())
@@ -45,7 +44,7 @@ Deno.test("checking a row that leaves moves focus to the next row's check", asyn
   })
 })
 
-Deno.test("checking the last row moves focus to the check before it", async () => {
+test("checking the last row moves focus to the check before it", async () => {
   await mount(<Harness initial={THREE} />, async ({ root, window, act }) => {
     check(root, `c`).focus()
     await act(() => check(root, `c`).click())
@@ -53,7 +52,7 @@ Deno.test("checking the last row moves focus to the check before it", async () =
   })
 })
 
-Deno.test("checking the only row moves focus to the task region, not to the top of the page", async () => {
+test("checking the only row moves focus to the task region, not to the top of the page", async () => {
   await mount(<Harness initial={[THREE[0]]} />, async ({ root, window, act }) => {
     check(root, `a`).focus()
     await act(() => check(root, `a`).click())
@@ -61,7 +60,7 @@ Deno.test("checking the only row moves focus to the task region, not to the top 
   })
 })
 
-Deno.test("a row that stays gets focus back on its own check when the page dropped it", async () => {
+test("a row that stays gets focus back on its own check when the page dropped it", async () => {
   await mount(<Harness initial={THREE} keep />, async ({ root, window, act }) => {
     check(root, `a`).focus()
     await act(() => {
@@ -72,7 +71,7 @@ Deno.test("a row that stays gets focus back on its own check when the page dropp
   })
 })
 
-Deno.test("focus the person moved elsewhere is left where they put it", async () => {
+test("focus the person moved elsewhere is left where they put it", async () => {
   await mount(<Harness initial={THREE} />, async ({ root, window, act }) => {
     check(root, `a`).focus()
     await act(() => {
@@ -87,7 +86,7 @@ function openOf(root: ParentNode, uid: string) {
   return must<HTMLElement>(root, `li[data-task-uid="${uid}"] [data-e2e="task-open"]`)
 }
 
-Deno.test("next and previous move a visible focus through the rows and stop at the ends", async () => {
+test("next and previous move a visible focus through the rows and stop at the ends", async () => {
   await mount(<Harness initial={THREE} />, async ({ window }) => {
     const doc = window.document as unknown as Document
     expect(moveRowFocus(doc, 1)).toBe(true)
@@ -106,14 +105,14 @@ Deno.test("next and previous move a visible focus through the rows and stop at t
   })
 })
 
-Deno.test("previous with no row focused starts at the last row", async () => {
+test("previous with no row focused starts at the last row", async () => {
   await mount(<Harness initial={THREE} />, async ({ window }) => {
     moveRowFocus(window.document as unknown as Document, -1)
     expect(rowOf(window)).toBe(`c`)
   })
 })
 
-Deno.test("completing the focused row completes that task and not its neighbours", async () => {
+test("completing the focused row completes that task and not its neighbours", async () => {
   const done: string[] = []
   await mount(
     <TaskTree
@@ -134,14 +133,14 @@ Deno.test("completing the focused row completes that task and not its neighbours
   )
 })
 
-Deno.test("completing with no focused row does nothing", async () => {
+test("completing with no focused row does nothing", async () => {
   await mount(<Harness initial={THREE} />, async ({ root, window }) => {
     expect(completeFocusedRow(window.document as unknown as Document)).toBe(false)
     expect(root.querySelectorAll(`li`)).toHaveLength(3)
   })
 })
 
-Deno.test("editing the focused row opens that row's task", async () => {
+test("editing the focused row opens that row's task", async () => {
   const opened: string[] = []
   await mount(
     <TaskTree
@@ -162,7 +161,7 @@ Deno.test("editing the focused row opens that row's task", async () => {
   )
 })
 
-Deno.test("a list in manual order moves through its rows, completes and opens the focused one", async () => {
+test("a list in manual order moves through its rows, completes and opens the focused one", async () => {
   const log: string[] = []
   await mount(
     <TaskTree

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { uuidV7 } from "@jsr/spy4x__platform/universal/uuid"
+import { uuidV7 } from "@spy4x/platform/universal/uuid"
 import { RADICALE_URL } from "./env.ts"
 import {
   addSeededTask,

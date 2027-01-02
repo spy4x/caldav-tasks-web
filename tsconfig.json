@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["bun-types", "bun-types/vitest"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "module": "esnext",
+    "target": "esnext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "@api/*": ["./libs/api/*"],
+      "@tasks/*": ["./libs/tasks/*"],
+      "@ui/*": ["./libs/ui/*"]
+    }
+  },
+  "include": ["apps", "libs", "tests", "e2e", "infra", "media", "playwright.config.ts"]
+}

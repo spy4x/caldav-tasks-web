@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { renderToString } from "preact-render-to-string"
 import { mount, must, texts } from "./mount.test.tsx"
 import { makeTask } from "./task-fixtures.ts"
@@ -26,7 +25,7 @@ const props = (over: Partial<SearchScreenProps> = {}): SearchScreenProps => ({
   ...over,
 })
 
-Deno.test("results are grouped by list in the lists' order and match titles, notes and tags", async () => {
+test("results are grouped by list in the lists' order and match titles, notes and tags", async () => {
   await mount(<SearchScreen {...props()} />, async ({ root }) => {
     expect(texts(root, `h2`)).toEqual([`Work`, `Home`])
     const groups = [...root.querySelectorAll(`section`)].map((s) =>
@@ -37,7 +36,7 @@ Deno.test("results are grouped by list in the lists' order and match titles, not
   })
 })
 
-Deno.test("the result count counts only the tasks shown, not ones in a list that is not shown", async () => {
+test("the result count counts only the tasks shown, not ones in a list that is not shown", async () => {
   const stray = makeTask(`9`, `Paint the fence`, { listHref: `/l/gone/` })
   await mount(
     <SearchScreen {...props({ tasks: [...props().tasks, stray] })} />,
@@ -48,14 +47,14 @@ Deno.test("the result count counts only the tasks shown, not ones in a list that
   )
 })
 
-Deno.test("a tag alone finds a task", async () => {
+test("a tag alone finds a task", async () => {
   await mount(<SearchScreen {...props({ query: `diy` })} />, async ({ root }) => {
     expect(texts(root, `[data-e2e="task-open"]`)).toEqual([`Buy paint`])
     expect(texts(root, `[data-e2e="search-count"]`)).toEqual([`1 result`])
   })
 })
 
-Deno.test("typing in the field reports the query", async () => {
+test("typing in the field reports the query", async () => {
   const typed: string[] = []
   await mount(
     <SearchScreen {...props({ query: ``, onQueryChange: (q) => typed.push(q) })} />,
@@ -71,7 +70,7 @@ Deno.test("typing in the field reports the query", async () => {
   )
 })
 
-Deno.test("a blank query invites a search and a query nothing matches says so", () => {
+test("a blank query invites a search and a query nothing matches says so", () => {
   const blank = renderToString(<SearchScreen {...props({ query: `  ` })} />)
   expect(blank).toContain(`Search your tasks`)
   expect(blank).not.toContain(`data-e2e="task-row"`)
@@ -80,14 +79,14 @@ Deno.test("a blank query invites a search and a query nothing matches says so", 
   expect(none).toContain(`“zzz”`)
 })
 
-Deno.test("while loading it shows a skeleton and announces no count", () => {
+test("while loading it shows a skeleton and announces no count", () => {
   const html = renderToString(<SearchScreen {...props({ loading: true })} />)
   expect(html).toContain(`data-e2e="loading"`)
   expect(html).not.toContain(`aria-busy`)
   expect(html).not.toContain(`results`)
 })
 
-Deno.test("completing a result reports the task and the state the check asks for", async () => {
+test("completing a result reports the task and the state the check asks for", async () => {
   const done: string[] = []
   await mount(
     <SearchScreen {...props({ onComplete: (task, d) => done.push(`${task.uid}:${d}`) })} />,
@@ -98,7 +97,7 @@ Deno.test("completing a result reports the task and the state the check asks for
   )
 })
 
-Deno.test("the arrow and Escape go back to the page before Search", async () => {
+test("the arrow and Escape go back to the page before Search", async () => {
   const went: string[] = []
   await mount(
     <SearchScreen {...props({ back: `/lists/daily`, navigate: (to) => went.push(to) })} />,

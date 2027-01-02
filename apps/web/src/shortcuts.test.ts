@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import {
   createShortcutMatcher,
   listShortcuts,
@@ -43,7 +42,7 @@ function run(keys: string[], gap = 100) {
 
 const input = { tagName: `INPUT`, type: `text`, isContentEditable: false }
 
-Deno.test("each single-key shortcut fires its action", () => {
+test("each single-key shortcut fires its action", () => {
   expect(run([`n`, `/`, `j`, `k`, `x`, `e`, `enter`, `?`])).toEqual([
     ShortcutId.NewTask,
     ShortcutId.Search,
@@ -56,7 +55,7 @@ Deno.test("each single-key shortcut fires its action", () => {
   ])
 })
 
-Deno.test("g then t, u or l goes to Today, Upcoming or Lists", () => {
+test("g then t, u or l goes to Today, Upcoming or Lists", () => {
   expect(run([`g`, `t`, `g`, `u`, `g`, `l`])).toEqual([
     undefined,
     ShortcutId.GoToday,
@@ -67,24 +66,24 @@ Deno.test("g then t, u or l goes to Today, Upcoming or Lists", () => {
   ])
 })
 
-Deno.test("the second key of a sequence is dropped when it comes after the timeout", () => {
+test("the second key of a sequence is dropped when it comes after the timeout", () => {
   expect(run([`g`, `t`], SEQUENCE_TIMEOUT_MS + 1)).toEqual([undefined, undefined])
   expect(run([`g`, `t`], SEQUENCE_TIMEOUT_MS)).toEqual([undefined, ShortcutId.GoToday])
 })
 
-Deno.test("another key between g and t cancels the sequence", () => {
+test("another key between g and t cancels the sequence", () => {
   expect(run([`g`, `j`, `t`])).toEqual([undefined, ShortcutId.NextTask, undefined])
 })
 
-Deno.test("g pressed twice still waits for the second key of a sequence", () => {
+test("g pressed twice still waits for the second key of a sequence", () => {
   expect(run([`g`, `g`, `u`])).toEqual([undefined, undefined, ShortcutId.GoUpcoming])
 })
 
-Deno.test("t alone does nothing", () => {
+test("t alone does nothing", () => {
   expect(run([`t`, `u`, `l`])).toEqual([undefined, undefined, undefined])
 })
 
-Deno.test("no shortcut fires while typing in a field, and typing cancels a waiting g", () => {
+test("no shortcut fires while typing in a field, and typing cancels a waiting g", () => {
   const match = createShortcutMatcher()
   expect(match(press(`n`, { target: input }))).toBeUndefined()
   expect(match(press(`?`, { target: input }))).toBeUndefined()
@@ -93,7 +92,7 @@ Deno.test("no shortcut fires while typing in a field, and typing cancels a waiti
   expect(match(press(`t`, { timeStamp: 2 }))).toBeUndefined()
 })
 
-Deno.test("no shortcut fires in a text area, a select or editable content", () => {
+test("no shortcut fires in a text area, a select or editable content", () => {
   const match = createShortcutMatcher()
   for (
     const target of [
@@ -106,13 +105,13 @@ Deno.test("no shortcut fires in a text area, a select or editable content", () =
   }
 })
 
-Deno.test("no shortcut fires inside a dialog", () => {
+test("no shortcut fires inside a dialog", () => {
   const match = createShortcutMatcher()
   const inDialog = { tagName: `BUTTON`, isContentEditable: false, closest: () => ({}) }
   expect(match(press(`x`, { target: inDialog }))).toBeUndefined()
 })
 
-Deno.test("a key with Control, Alt or Meta held is left to the browser", () => {
+test("a key with Control, Alt or Meta held is left to the browser", () => {
   const match = createShortcutMatcher()
   expect(match(press(`n`, { ctrlKey: true }))).toBeUndefined()
   expect(match(press(`n`, { altKey: true }))).toBeUndefined()
@@ -120,12 +119,12 @@ Deno.test("a key with Control, Alt or Meta held is left to the browser", () => {
   expect(match(press(`n`, { isComposing: true }))).toBeUndefined()
 })
 
-Deno.test("a capital letter is not the shortcut for its lower case", () => {
+test("a capital letter is not the shortcut for its lower case", () => {
   const match = createShortcutMatcher()
   expect(match(press(`N`, { shiftKey: true }))).toBeUndefined()
 })
 
-Deno.test("the matcher and the dialog read the same table", () => {
+test("the matcher and the dialog read the same table", () => {
   const listed = listShortcuts()
   expect(listed.map((row) => row.description)).toEqual(SHORTCUTS.map((def) => def.description))
   // Every action has a row, so none can fire without being listed.
@@ -135,14 +134,14 @@ Deno.test("the matcher and the dialog read the same table", () => {
   }
 })
 
-Deno.test("the dialog draws a sequence as keys joined by a space and a single key as itself", () => {
+test("the dialog draws a sequence as keys joined by a space and a single key as itself", () => {
   const keys = new Map(listShortcuts().map((row) => [row.description, row.keys]))
   expect(keys.get(`Go to Upcoming`)).toBe(`g u`)
   expect(keys.get(`Show keyboard shortcuts`)).toBe(`?`)
   expect(keys.get(`New task`)).toBe(`n`)
 })
 
-Deno.test("each dialog row shows exactly the keys that trigger its shortcut", () => {
+test("each dialog row shows exactly the keys that trigger its shortcut", () => {
   const rows = listShortcuts()
   expect(rows).toHaveLength(SHORTCUTS.length)
   SHORTCUTS.forEach((def, at) => {
@@ -169,17 +168,17 @@ function runOff(keys: string[]) {
   })
 }
 
-Deno.test("with the switch off no key that types a character fires, alone or in a sequence", () => {
+test("with the switch off no key that types a character fires, alone or in a sequence", () => {
   const keys = SHORTCUTS.flatMap((def) => def.keys.flat()).filter((key) => key.length === 1)
   expect(keys).toEqual([`n`, `j`, `k`, `x`, `e`, `/`, `g`, `t`, `g`, `u`, `g`, `l`, `?`])
   expect(runOff(keys)).toEqual(keys.map(() => undefined))
 })
 
-Deno.test("with the switch off Enter still edits the focused task", () => {
+test("with the switch off Enter still edits the focused task", () => {
   expect(runOff([`Enter`])).toEqual([ShortcutId.EditTask])
 })
 
-Deno.test("the matcher follows the switch as it is turned, without being made again", () => {
+test("the matcher follows the switch as it is turned, without being made again", () => {
   let on = true
   const match = createShortcutMatcher(() => on)
   clock = 1000
@@ -202,13 +201,13 @@ function memory(
   }
 }
 
-Deno.test("shortcuts are on for a device that never turned the switch", () => {
+test("shortcuts are on for a device that never turned the switch", () => {
   shortcutsEnabled.value = false
   loadShortcutsPreference(memory())
   expect(shortcutsEnabled.value).toBe(true)
 })
 
-Deno.test("turning the switch off is remembered on the device, and so is turning it back on", () => {
+test("turning the switch off is remembered on the device, and so is turning it back on", () => {
   const device = memory()
   setShortcutsEnabled(false, device)
   expect(shortcutsEnabled.value).toBe(false)
@@ -224,14 +223,14 @@ Deno.test("turning the switch off is remembered on the device, and so is turning
   expect([...device.kept.keys()]).toEqual([SHORTCUTS_STORAGE_KEY])
 })
 
-Deno.test("turning the switch off closes the list of shortcuts", () => {
+test("turning the switch off closes the list of shortcuts", () => {
   shortcutsOpen.value = true
   setShortcutsEnabled(false, memory())
   expect(shortcutsOpen.value).toBe(false)
   setShortcutsEnabled(true, memory())
 })
 
-Deno.test("a device whose storage is blocked keeps shortcuts on and the switch still turns", () => {
+test("a device whose storage is blocked keeps shortcuts on and the switch still turns", () => {
   const blocked: ShortcutsStorage = {
     getItem: () => {
       throw new Error(`blocked`)
@@ -248,7 +247,7 @@ Deno.test("a device whose storage is blocked keeps shortcuts on and the switch s
   shortcutsEnabled.value = true
 })
 
-Deno.test("Control K opens Search, from a text field too; / does only outside one", () => {
+test("Control K opens Search, from a text field too; / does only outside one", () => {
   const match = createShortcutMatcher()
   const chord = { ctrlKey: true, target: input as unknown as Element }
   clock = 1000
@@ -261,7 +260,7 @@ Deno.test("Control K opens Search, from a text field too; / does only outside on
   expect(match(press(`/`))).toBe(ShortcutId.Search)
 })
 
-Deno.test("the shortcuts dialog names both of Search's keys", () => {
+test("the shortcuts dialog names both of Search's keys", () => {
   const row = listShortcuts().find((shortcut) => shortcut.description?.startsWith(`Search`))
   expect(row?.keys).toBe(`/`)
   expect(row?.description).toBe(`Search (Ctrl+K works too)`)

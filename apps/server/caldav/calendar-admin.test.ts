@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { CalDavErrorCode } from "@spy4x/caldav"
 import { CALDAV_PATHS, LIST_HOLDS_EVENTS } from "@api/caldav.ts"
 import { DAV, EVENTS, HOME, OPEN, ORIGIN, setup, TASKS } from "./fake-caldav.test.ts"
@@ -7,7 +6,7 @@ import { DAV, EVENTS, HOME, OPEN, ORIGIN, setup, TASKS } from "./fake-caldav.tes
 /** The calls that change a calendar. */
 const ADMIN = ["makeCalendar", "updateCalendar", "deleteCalendar"]
 
-Deno.test("refuses every list route without a session and calls the CalDAV server for none", async () => {
+test("refuses every list route without a session and calls the CalDAV server for none", async () => {
   const { app, dav } = await setup()
   const requests: [string, string, unknown][] = [
     ["POST", CALDAV_PATHS.calendars, { displayName: "Shopping" }],
@@ -30,7 +29,7 @@ Deno.test("refuses every list route without a session and calls the CalDAV serve
   expect(dav.calls).toEqual([])
 })
 
-Deno.test("refuses a cross-site list write even with a session", async () => {
+test("refuses a cross-site list write even with a session", async () => {
   const { dav, send } = await setup()
   for (const method of ["POST", "PATCH", "DELETE"]) {
     const response = await send(
@@ -47,7 +46,7 @@ Deno.test("refuses a cross-site list write even with a session", async () => {
   expect(dav.calls).toEqual([])
 })
 
-Deno.test("creates a task-only list in the account's home with the colour as Tasks.org writes it", async () => {
+test("creates a task-only list in the account's home with the colour as Tasks.org writes it", async () => {
   const { dav, send } = await setup()
   const response = await send(CALDAV_PATHS.calendars, {
     method: "POST",
@@ -70,7 +69,7 @@ Deno.test("creates a task-only list in the account's home with the colour as Tas
   })
 })
 
-Deno.test("creates a list without a colour when none is sent", async () => {
+test("creates a list without a colour when none is sent", async () => {
   const { dav, send } = await setup()
   const response = await send(CALDAV_PATHS.calendars, {
     method: "POST",
@@ -82,7 +81,7 @@ Deno.test("creates a list without a colour when none is sent", async () => {
   expect(calendar).toEqual({ displayName: "Plain", components: ["VTODO"] })
 })
 
-Deno.test("renames and recolours a listed list, sending only what changed", async () => {
+test("renames and recolours a listed list, sending only what changed", async () => {
   const { dav, send } = await setup()
   const both = await send(CALDAV_PATHS.calendar, {
     method: "PATCH",
@@ -100,7 +99,7 @@ Deno.test("renames and recolours a listed list, sending only what changed", asyn
   ])
 })
 
-Deno.test("deletes a listed list, then refuses its tasks without asking the CalDAV server", async () => {
+test("deletes a listed list, then refuses its tasks without asking the CalDAV server", async () => {
   const { dav, send } = await setup()
   const response = await send(CALDAV_PATHS.calendar, { method: "DELETE", body: { href: TASKS } })
   expect(response.status).toBe(204)
@@ -113,7 +112,7 @@ Deno.test("deletes a listed list, then refuses its tasks without asking the CalD
   expect(dav.calls.some(([method]) => method === "getObject")).toBe(false)
 })
 
-Deno.test("refuses to delete a list that may hold events, but still renames it", async () => {
+test("refuses to delete a list that may hold events, but still renames it", async () => {
   const { dav, send } = await setup()
   const mixed = "/test-user/personal/"
   const unrestricted = "/test-user/everything/"
@@ -135,7 +134,7 @@ Deno.test("refuses to delete a list that may hold events, but still renames it",
   expect(renamed.status).toBe(204)
 })
 
-Deno.test("refuses an href outside the user's lists before any request names it", async () => {
+test("refuses an href outside the user's lists before any request names it", async () => {
   const { dav, send } = await setup()
   const outside = [
     // Not canonical: refused without listing anything.
@@ -166,7 +165,7 @@ Deno.test("refuses an href outside the user's lists before any request names it"
   expect(dav.calls.filter(([method]) => ADMIN.includes(method))).toEqual([])
 })
 
-Deno.test("refuses a blank name, a colour that is not #rrggbb and an empty change before calling CalDAV", async () => {
+test("refuses a blank name, a colour that is not #rrggbb and an empty change before calling CalDAV", async () => {
   const { dav, send } = await setup()
   const requests: [string, string, unknown][] = [
     ["POST", CALDAV_PATHS.calendars, { displayName: "   " }],
@@ -187,7 +186,7 @@ Deno.test("refuses a blank name, a colour that is not #rrggbb and an empty chang
   expect(dav.calls).toEqual([])
 })
 
-Deno.test("answers a CalDAV failure of a list write with its documented status and no upstream text", async () => {
+test("answers a CalDAV failure of a list write with its documented status and no upstream text", async () => {
   const { dav, send } = await setup()
   dav.failWith = { code: CalDavErrorCode.Forbidden, message: "upstream detail", status: 403 }
   const requests: [string, string, unknown][] = [

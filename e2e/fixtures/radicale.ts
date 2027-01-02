@@ -1,5 +1,4 @@
-// The npm name of `@spy4x/platform`: Playwright loads this file through Node (see deno.jsonc).
-import { uuidV7 } from "@jsr/spy4x__platform/universal/uuid"
+import { uuidV7 } from "@spy4x/platform/universal/uuid"
 import { CALDAV_PASSWORD, CALDAV_USERNAME, RADICALE_URL } from "../env.ts"
 
 /** A task list the fixture created on Radicale, with the one task in it. */

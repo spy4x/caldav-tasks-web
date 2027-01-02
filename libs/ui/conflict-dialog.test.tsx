@@ -1,16 +1,15 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { renderToString } from "preact-render-to-string"
 import { ConflictDialog } from "./conflict-dialog.tsx"
 
-Deno.test("a closed conflict dialog renders nothing", () => {
+test("a closed conflict dialog renders nothing", () => {
   const html = renderToString(
     <ConflictDialog open={false} onKeepMine={() => {}} onUseTheirs={() => {}} />,
   )
   expect(html).toBe("")
 })
 
-Deno.test("the open dialog is an alert dialog titled Changed on another device with both choices", () => {
+test("the open dialog is an alert dialog titled Changed on another device with both choices", () => {
   const html = renderToString(<ConflictDialog open onKeepMine={() => {}} onUseTheirs={() => {}} />)
   expect(html).toContain(`role="alertdialog"`)
   expect(html).toContain("Changed on another device")
@@ -18,7 +17,7 @@ Deno.test("the open dialog is an alert dialog titled Changed on another device w
   expect(html).toContain("Use theirs")
 })
 
-Deno.test("while busy both choices are disabled", () => {
+test("while busy both choices are disabled", () => {
   const html = renderToString(
     <ConflictDialog open busy onKeepMine={() => {}} onUseTheirs={() => {}} />,
   )
@@ -30,7 +29,7 @@ Deno.test("while busy both choices are disabled", () => {
   }
 })
 
-Deno.test("the focus starts on Use theirs, the choice that loses nothing the server holds", () => {
+test("the focus starts on Use theirs, the choice that loses nothing the server holds", () => {
   const html = renderToString(<ConflictDialog open onKeepMine={() => {}} onUseTheirs={() => {}} />)
   expect(html).toMatch(/<button[^>]*autofocus[^>]*data-e2e="task-conflict-use-theirs"/)
   expect(html).not.toMatch(/<button[^>]*autofocus[^>]*data-e2e="task-conflict-keep-mine"/)

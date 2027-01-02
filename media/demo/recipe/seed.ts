@@ -1,4 +1,3 @@
-/// <reference lib="deno.ns" />
 /// <reference lib="es2022" />
 /**
  * The made-up task lists the caldav-tasks-web demo clip shows, written straight
@@ -193,7 +192,7 @@ export async function seed(
 }
 
 if (import.meta.main) {
-  const [base, user] = Deno.args
+  const [base, user] = process.argv.slice(2)
   if (!base || !user) throw new Error("usage: seed.ts <radicale-url> <user>")
   await seed(base, user)
 }

@@ -1,3 +1,4 @@
+import { readFile, stat } from "node:fs/promises"
 import { AxeBuilder } from "@axe-core/playwright"
 import { expect, type Page, test } from "@playwright/test"
 import { DATA_DIR } from "./env.ts"
@@ -47,9 +48,9 @@ function deviceId(page: Page, endpoint: string): Promise<string> {
  * this run's server the folder `DATA_DIR`; without it the test fails instead of passing unread.
  */
 async function isStored(endpoint: string): Promise<boolean> {
-  const folder = await Deno.stat(DATA_DIR).catch(() => null)
-  expect(folder?.isDirectory, `${DATA_DIR}: start the server with e2e/server.ts`).toBe(true)
-  const text = await Deno.readTextFile(`${DATA_DIR}/push.json`).catch(() => ``)
+  const folder = await stat(DATA_DIR).catch(() => null)
+  expect(folder?.isDirectory(), `${DATA_DIR}: start the server with e2e/server.ts`).toBe(true)
+  const text = await readFile(`${DATA_DIR}/push.json`, `utf8`).catch(() => ``)
   return text.includes(endpoint)
 }
 

@@ -1,5 +1,4 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { AUTH_PATHS } from "@api/auth.ts"
 import {
   caldavAccount,
@@ -13,7 +12,7 @@ import {
 } from "./session.ts"
 
 /**
- * An in-memory `localStorage`: Deno's own one persists on disk between runs. `null` gives storage
+ * An in-memory `localStorage`: the test runtime has none. `null` gives storage
  * that throws on every call, as a blocked one does.
  */
 function fakeStorage(
@@ -49,11 +48,11 @@ async function withFetch(
     configurable: true,
   })
   const sent: Request[] = []
-  globalThis.fetch = (input, init) => {
+  globalThis.fetch = ((input, init) => {
     const request = new Request(new URL(String(input), "http://app.localhost"), init)
     sent.push(request)
     return Promise.resolve(answer(request))
-  }
+  }) as typeof fetch
   sessionStatus.value = SessionStatus.Unknown
   try {
     await test(sent)
@@ -66,7 +65,7 @@ async function withFetch(
 
 const json = (status: number, body: unknown) => Response.json(body, { status })
 
-Deno.test("signing in posts the password as JSON and marks the session signed in", async () => {
+test("signing in posts the password as JSON and marks the session signed in", async () => {
   await withFetch(() => new Response(null, { status: 204 }), async (sent) => {
     expect(await signIn("secret")).toBeNull()
     expect(sessionStatus.value).toBe(SessionStatus.SignedIn)
@@ -77,7 +76,7 @@ Deno.test("signing in posts the password as JSON and marks the session signed in
   })
 })
 
-Deno.test("a refused sign-in returns the server's message and stays signed out", async () => {
+test("a refused sign-in returns the server's message and stays signed out", async () => {
   const answers = [
     json(401, { code: "unauthorized", message: "Wrong password" }),
     json(429, {
@@ -95,13 +94,13 @@ Deno.test("a refused sign-in returns the server's message and stays signed out",
   })
 })
 
-Deno.test("a sign-in that cannot reach the server says so", async () => {
+test("a sign-in that cannot reach the server says so", async () => {
   await withFetch(() => Promise.reject(new TypeError("offline")), async () => {
     expect(await signIn("x")).toBe("Cannot reach the server. Check the connection and try again.")
   })
 })
 
-Deno.test("loading the session follows the server's answer and records it on the device", async () => {
+test("loading the session follows the server's answer and records it on the device", async () => {
   const storage = new Map<string, string>()
   const answers = [json(200, { expiresAt: "2026-11-07T12:00:00.000Z" }), json(401, {})]
   await withFetch(() => answers.shift()!, async () => {
@@ -114,7 +113,7 @@ Deno.test("loading the session follows the server's answer and records it on the
   }, storage)
 })
 
-Deno.test("a 401 signs out a device that was signed in", async () => {
+test("a 401 signs out a device that was signed in", async () => {
   const storage = signedInDevice()
   await withFetch(() => json(401, {}), async () => {
     await loadSession()
@@ -123,7 +122,7 @@ Deno.test("a 401 signs out a device that was signed in", async () => {
   }, storage)
 })
 
-Deno.test("offline, a device that was signed in keeps the app open", async () => {
+test("offline, a device that was signed in keeps the app open", async () => {
   const storage = signedInDevice()
   await withFetch(offline, async () => {
     await loadSession()
@@ -132,21 +131,21 @@ Deno.test("offline, a device that was signed in keeps the app open", async () =>
   }, storage)
 })
 
-Deno.test("an error status other than 401 keeps a signed-in device open", async () => {
+test("an error status other than 401 keeps a signed-in device open", async () => {
   await withFetch(() => new Response("Bad Gateway", { status: 502 }), async () => {
     await loadSession()
     expect(sessionStatus.value).toBe(SessionStatus.SignedIn)
   }, signedInDevice())
 })
 
-Deno.test("offline, a device that was never signed in shows the sign-in screen", async () => {
+test("offline, a device that was never signed in shows the sign-in screen", async () => {
   await withFetch(offline, async () => {
     await loadSession()
     expect(sessionStatus.value).toBe(SessionStatus.SignedOut)
   })
 })
 
-Deno.test("offline, a device whose hint holds another value shows the sign-in screen", async () => {
+test("offline, a device whose hint holds another value shows the sign-in screen", async () => {
   for (const stored of ["0", "true", `"1"`]) {
     await withFetch(offline, async () => {
       await loadSession()
@@ -155,7 +154,7 @@ Deno.test("offline, a device whose hint holds another value shows the sign-in sc
   }
 })
 
-Deno.test("with storage blocked, the session still loads and offline means signed out", async () => {
+test("with storage blocked, the session still loads and offline means signed out", async () => {
   const answers = [() => Promise.resolve(json(200, {})), offline]
   await withFetch(() => answers.shift()!(), async () => {
     await loadSession()
@@ -165,7 +164,7 @@ Deno.test("with storage blocked, the session still loads and offline means signe
   }, null)
 })
 
-Deno.test("signing in and out records and clears the device hint", async () => {
+test("signing in and out records and clears the device hint", async () => {
   const storage = new Map<string, string>()
   const answers = [new Response(null, { status: 204 }), new Response(null, { status: 204 })]
   await withFetch(() => answers.shift()!, async () => {
@@ -176,7 +175,7 @@ Deno.test("signing in and out records and clears the device hint", async () => {
   }, storage)
 })
 
-Deno.test("signing out marks the session signed out only once the server ended it", async () => {
+test("signing out marks the session signed out only once the server ended it", async () => {
   const answers = [json(500, {}), new Response(null, { status: 204 })]
   await withFetch(() => answers.shift()!, async (sent) => {
     sessionStatus.value = SessionStatus.SignedIn
@@ -191,7 +190,7 @@ Deno.test("signing out marks the session signed out only once the server ended i
   })
 })
 
-Deno.test("a 401 on sign-out means signed out only when it carries the server's own code", async () => {
+test("a 401 on sign-out means signed out only when it carries the server's own code", async () => {
   const storage = signedInDevice()
   const answers = [
     // A sign-in proxy in front of the app whose own session ran out answers for the app.
@@ -212,7 +211,7 @@ Deno.test("a 401 on sign-out means signed out only when it carries the server's 
   }, storage)
 })
 
-Deno.test("loading the session keeps the CalDAV server and account for Settings", async () => {
+test("loading the session keeps the CalDAV server and account for Settings", async () => {
   const body = {
     expiresAt: "2026-11-07T12:00:00.000Z",
     caldavUrl: "https://dav.example.com/dav/",
@@ -225,7 +224,7 @@ Deno.test("loading the session keeps the CalDAV server and account for Settings"
   }, new Map())
 })
 
-Deno.test("signing out forgets the CalDAV account", async () => {
+test("signing out forgets the CalDAV account", async () => {
   await withFetch(() => new Response(null, { status: 204 }), async () => {
     caldavAccount.value = { url: "https://dav.example.com/dav/", username: "owner" }
     await signOut()
@@ -233,7 +232,7 @@ Deno.test("signing out forgets the CalDAV account", async () => {
   }, new Map())
 })
 
-Deno.test("only a signed-in session expires, and signing in again ends the expiry", async () => {
+test("only a signed-in session expires, and signing in again ends the expiry", async () => {
   await withFetch(() => new Response(null, { status: 204 }), async () => {
     expireSession()
     expect(sessionStatus.value).toBe(SessionStatus.Unknown)

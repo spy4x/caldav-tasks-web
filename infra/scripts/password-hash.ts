@@ -1,5 +1,5 @@
 /**
- * Prints the `OWNER_PASSWORD_HASH` for a password: `deno task password:hash`.
+ * Prints the `OWNER_PASSWORD_HASH` for a password: `bun run password:hash`.
  *
  * The pepper comes from `AUTH_PEPPER` in the environment or `.env`, and must be the one the server
  * runs with. The password is read from standard input, never from an argument, so it stays out of
@@ -7,12 +7,13 @@
  * whole input is the password, without one trailing line break:
  *
  * ```sh
- * deno task password:hash                     # type it, then Enter
- * printf %s "$PASSWORD" | deno task password:hash
+ * bun run password:hash                     # type it, then Enter
+ * printf %s "$PASSWORD" | bun run password:hash
  * ```
  *
  * @module
  */
+import { exitProcess, processEnv, processStdin, writeStderr } from "@spy4x/platform/server/process"
 import { createPasswordHasher } from "@spy4x/server/sign-in"
 
 /** The password in piped input: everything but one trailing `\n` or `\r\n`. */
@@ -36,15 +37,14 @@ export function eraseLastCharacter(bytes: number[]): void {
 
 /** Reads one line from the terminal without echoing it. Returns `null` on Ctrl-C or Ctrl-D. */
 async function readHidden(): Promise<string | null> {
-  const encoder = new TextEncoder()
   // Echo goes off before the prompt shows: a key typed as soon as the prompt appears is not shown.
-  Deno.stdin.setRaw(true)
+  processStdin.setRaw(true)
   const bytes: number[] = []
   const buffer = new Uint8Array(64)
   try {
-    await Deno.stderr.write(encoder.encode("Password (not shown): "))
+    writeStderr("Password (not shown): ")
     while (true) {
-      const read = await Deno.stdin.read(buffer)
+      const read = await processStdin.read(buffer)
       if (read === null) return null
       for (const byte of buffer.subarray(0, read)) {
         if (byte === 0x03 || byte === 0x04) return null
@@ -55,22 +55,22 @@ async function readHidden(): Promise<string | null> {
     }
   } finally {
     buffer.fill(0)
-    Deno.stdin.setRaw(false)
-    await Deno.stderr.write(encoder.encode("\n"))
+    processStdin.setRaw(false)
+    writeStderr("\n")
   }
 }
 
 async function main(): Promise<number> {
-  const pepper = Deno.env.get("AUTH_PEPPER") ?? ""
+  const pepper = processEnv.get("AUTH_PEPPER") ?? ""
   if (pepper.length < 32) {
     console.error(
       "Set AUTH_PEPPER (at least 32 characters) in the environment (or .env in a clone) first.",
     )
     return 1
   }
-  const password = Deno.stdin.isTerminal()
+  const password = processStdin.isTerminal()
     ? await readHidden()
-    : passwordFromInput(await new Response(Deno.stdin.readable).text())
+    : passwordFromInput(await processStdin.text())
   if (!password) {
     console.error("No password given.")
     return 1
@@ -85,4 +85,4 @@ async function main(): Promise<number> {
   return 0
 }
 
-if (import.meta.main) Deno.exit(await main())
+if (import.meta.main) exitProcess(await main())

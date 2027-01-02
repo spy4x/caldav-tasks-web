@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { act } from "preact/test-utils"
 import { LIST_HREF } from "@tasks/fixtures/tasksorg.ts"
 import { mount } from "@ui/mount.test.tsx"
@@ -23,25 +22,25 @@ const fields = (line: string, dueToday = false) =>
 
 const LISTS = [{ href: `/a/` }, { href: `/b/` }]
 
-Deno.test(`a quick add with no list named goes to the first list`, () => {
+test(`a quick add with no list named goes to the first list`, () => {
   expect(quickAddTarget(LISTS, true)).toEqual({ listHref: `/a/` })
 })
 
-Deno.test(`a quick add in a named list goes there`, () => {
+test(`a quick add in a named list goes there`, () => {
   expect(quickAddTarget(LISTS, true, `/b/`)).toEqual({ listHref: `/b/` })
 })
 
-Deno.test(`a quick add before the lists have loaded says they are loading`, () => {
+test(`a quick add before the lists have loaded says they are loading`, () => {
   expect(quickAddTarget([], false)).toEqual({
     error: `Your lists are still loading. Try again in a moment.`,
   })
 })
 
-Deno.test(`a quick add with no lists at all says there is none`, () => {
+test(`a quick add with no lists at all says there is none`, () => {
   expect(quickAddTarget([], true)).toEqual({ error: `There is no list to add the task to yet.` })
 })
 
-Deno.test(`a quick add from Today creates the task due today in the browser's zone`, async () => {
+test(`a quick add from Today creates the task due today in the browser's zone`, async () => {
   await withApp(async (server) => {
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     await refresh()
@@ -65,7 +64,7 @@ Deno.test(`a quick add from Today creates the task due today in the browser's zo
   })
 })
 
-Deno.test(`a line with tag, time and priority becomes those fields, the time floating like the editor's`, () => {
+test(`a line with tag, time and priority becomes those fields, the time floating like the editor's`, () => {
   expect(fields(`Call Anna #work tomorrow 3pm !high`)).toEqual({
     title: `Call Anna`,
     tags: [`work`],
@@ -75,7 +74,7 @@ Deno.test(`a line with tag, time and priority becomes those fields, the time flo
   expect(fields(`Call Anna tomorrow 3pm`).due).toEqual(floatingDue(`2026-10-11`, `15:00`))
 })
 
-Deno.test(`the three priority words map to 1, 5 and 9`, () => {
+test(`the three priority words map to 1, 5 and 9`, () => {
   expect([`high`, `medium`, `low`].map((word) => fields(`Task !${word}`).priority)).toEqual([
     1,
     5,
@@ -83,18 +82,18 @@ Deno.test(`the three priority words map to 1, 5 and 9`, () => {
   ])
 })
 
-Deno.test(`a date with no time is a whole-day due`, () => {
+test(`a date with no time is a whole-day due`, () => {
   expect(fields(`Pay rent in 3 days`).due).toEqual({ kind: IcalDateKind.Date, date: `2026-10-13` })
 })
 
-Deno.test(`a time inside a spring-forward gap is saved as typed, not shifted an hour`, () => {
+test(`a time inside a spring-forward gap is saved as typed, not shifted an hour`, () => {
   const now = new Date(`2027-03-27T12:00:00Z`)
   const parsed = parseQuickAdd(`Call tomorrow 2:30am`, { now, timeZone: `Europe/Berlin` })
   const due = newTaskFromQuickAdd(parsed, { now, zone: `Europe/Berlin` }).due
   expect(due).toEqual({ kind: IcalDateKind.Floating, date: `2027-03-28`, time: `02:30:00` })
 })
 
-Deno.test(`Today dates a task with no typed date today, and a typed date wins`, () => {
+test(`Today dates a task with no typed date today, and a typed date wins`, () => {
   expect(fields(`Pay rent`, true).due).toEqual({ kind: IcalDateKind.Date, date: `2026-10-10` })
   expect(fields(`Pay rent tomorrow`, true).due).toEqual({
     kind: IcalDateKind.Date,
@@ -102,15 +101,15 @@ Deno.test(`Today dates a task with no typed date today, and a typed date wins`, 
   })
 })
 
-Deno.test(`a plain title carries no tags, due or priority`, () => {
+test(`a plain title carries no tags, due or priority`, () => {
   expect(fields(`Buy oat milk`)).toEqual({ title: `Buy oat milk` })
 })
 
-Deno.test(`an @context is kept as a tag so no typed word is lost`, () => {
+test(`an @context is kept as a tag so no typed word is lost`, () => {
   expect(fields(`Plan @work/meetings #q4`).tags).toEqual([`q4`, `work/meetings`])
 })
 
-Deno.test(`a quick add with " / Main task" nests under it, making it once when missing`, async () => {
+test(`a quick add with " / Main task" nests under it, making it once when missing`, async () => {
   await withApp(async (server) => {
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     await refresh()
@@ -147,7 +146,7 @@ function refuseSecondCreate(server: FakeServer) {
       : handle(request)
 }
 
-Deno.test(`a quick add whose subtask fails says its new main task was added, and a retry reuses it`, async () => {
+test(`a quick add whose subtask fails says its new main task was added, and a retry reuses it`, async () => {
   await withApp(async (server) => {
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     await refresh()

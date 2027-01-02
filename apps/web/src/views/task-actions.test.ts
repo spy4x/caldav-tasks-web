@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { LIST_HREF, task as fixture } from "@tasks/fixtures/tasksorg.ts"
 import { CALDAV_PATHS } from "@api/caldav.ts"
 import { TaskStatus } from "@spy4x/time/ical-tasks-model"
@@ -34,7 +33,7 @@ function lastToast() {
   return toast
 }
 
-Deno.test(`completing a task shows a toast whose Undo puts the task back on the server`, async () => {
+test(`completing a task shows a toast whose Undo puts the task back on the server`, async () => {
   await withApp(async (server) => {
     const task = await start(server)
     await completeWithUndo(task, true)
@@ -51,7 +50,7 @@ Deno.test(`completing a task shows a toast whose Undo puts the task back on the 
   })
 })
 
-Deno.test(`undoing a completion after someone changed the task elsewhere says so and keeps their change`, async () => {
+test(`undoing a completion after someone changed the task elsewhere says so and keeps their change`, async () => {
   await withApp(async (server) => {
     const task = await start(server)
     await completeWithUndo(task, true)
@@ -66,7 +65,7 @@ Deno.test(`undoing a completion after someone changed the task elsewhere says so
   })
 })
 
-Deno.test(`completing a task while offline queues it, and Undo takes it back before anything is sent`, async () => {
+test(`completing a task while offline queues it, and Undo takes it back before anything is sent`, async () => {
   await withApp(async (server) => {
     const task = await start(server)
     setBrowserOnline(false)
@@ -86,7 +85,7 @@ Deno.test(`completing a task while offline queues it, and Undo takes it back bef
   })
 })
 
-Deno.test(`deleting a task while offline hides it, and Undo brings it back without the server hearing of it`, async () => {
+test(`deleting a task while offline hides it, and Undo brings it back without the server hearing of it`, async () => {
   await withApp(async (server) => {
     const task = await start(server)
     setBrowserOnline(false)
@@ -105,7 +104,7 @@ Deno.test(`deleting a task while offline hides it, and Undo brings it back witho
   })
 })
 
-Deno.test(`deleting a task shows a toast whose Undo creates it again with its unknown properties`, async () => {
+test(`deleting a task shows a toast whose Undo creates it again with its unknown properties`, async () => {
   await withApp(async (server) => {
     const task = await start(server)
     expect(await deleteWithUndo(task)).toBe(true)
@@ -142,7 +141,7 @@ async function startFamily(server: FakeServer) {
   return tasks.value.find((task) => task.uid === `p`)!
 }
 
-Deno.test(`deleting a task with subtasks says how many went, and Undo puts every one back`, async () => {
+test(`deleting a task with subtasks says how many went, and Undo puts every one back`, async () => {
   await withApp(async (server) => {
     const parent = await startFamily(server)
     const before = new Map([...server.objects].map(([at, object]) => [at, object.ics]))
@@ -161,7 +160,7 @@ Deno.test(`deleting a task with subtasks says how many went, and Undo puts every
   })
 })
 
-Deno.test(`a completed subtask the device never loaded is fetched and deleted with its parent`, async () => {
+test(`a completed subtask the device never loaded is fetched and deleted with its parent`, async () => {
   await withApp(async (server) => {
     const parent = await startFamily(server)
     expect(tasks.value.some((task) => task.title === `Done`)).toBe(false)
@@ -172,7 +171,7 @@ Deno.test(`a completed subtask the device never loaded is fetched and deleted wi
   })
 })
 
-Deno.test(`deleting a task with one subtask offline hides both, and Undo brings both back without the server hearing of it`, async () => {
+test(`deleting a task with one subtask offline hides both, and Undo brings both back without the server hearing of it`, async () => {
   await withApp(async (server) => {
     const parent = await startFamily(server)
     setBrowserOnline(false)
@@ -192,7 +191,7 @@ Deno.test(`deleting a task with one subtask offline hides both, and Undo brings 
   })
 })
 
-Deno.test(`a subtask the server refuses to delete stays, with the reason, and the page is left`, async () => {
+test(`a subtask the server refuses to delete stays, with the reason, and the page is left`, async () => {
   await withApp(async (server) => {
     const parent = await startFamily(server)
     // Alpha changes on the server after this device last read it: just before its delete arrives.
@@ -218,7 +217,7 @@ Deno.test(`a subtask the server refuses to delete stays, with the reason, and th
   })
 })
 
-Deno.test(`a delete the server refuses shows the reason and no Undo`, async () => {
+test(`a delete the server refuses shows the reason and no Undo`, async () => {
   await withApp(async (server) => {
     const task = await start(server)
     server.seed(HREF, LIST_HREF, task.ics.replace(`SUMMARY:Buy milk`, `SUMMARY:Elsewhere`))
@@ -228,7 +227,7 @@ Deno.test(`a delete the server refuses shows the reason and no Undo`, async () =
   })
 })
 
-Deno.test(`dragging a task writes its new position to the server and leaves the other tasks' text alone`, async () => {
+test(`dragging a task writes its new position to the server and leaves the other tasks' text alone`, async () => {
   await withApp(async (server) => {
     toasts.clear()
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
@@ -255,7 +254,7 @@ Deno.test(`dragging a task writes its new position to the server and leaves the 
   })
 })
 
-Deno.test(`a drag whose write fails shows why`, async () => {
+test(`a drag whose write fails shows why`, async () => {
   await withApp(async (server) => {
     toasts.clear()
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
@@ -295,7 +294,7 @@ function serverOrder(server: FakeServer) {
     .map(({ title }) => title)
 }
 
-Deno.test(`a drag counts the list's loaded tasks that are not shown, so a hidden one keeps its place`, async () => {
+test(`a drag counts the list's loaded tasks that are not shown, so a hidden one keeps its place`, async () => {
   await withApp(async (server) => {
     toasts.clear()
     seedFive(server, [])
@@ -310,7 +309,7 @@ Deno.test(`a drag counts the list's loaded tasks that are not shown, so a hidden
   })
 })
 
-Deno.test(`the first drag in a list loads its completed tasks, so a completed one keeps its place`, async () => {
+test(`the first drag in a list loads its completed tasks, so a completed one keeps its place`, async () => {
   await withApp(async (server) => {
     toasts.clear()
     seedFive(server, [`completed`])
@@ -324,7 +323,7 @@ Deno.test(`the first drag in a list loads its completed tasks, so a completed on
   })
 })
 
-Deno.test(`dropping a task on another nests it there, Undo moves it back, and a loop is refused`, async () => {
+test(`dropping a task on another nests it there, Undo moves it back, and a loop is refused`, async () => {
   await withApp(async (server) => {
     toasts.clear()
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
@@ -351,7 +350,7 @@ Deno.test(`dropping a task on another nests it there, Undo moves it back, and a 
   })
 })
 
-Deno.test(`taking a subtask out to the top level writes both its parent and its place`, async () => {
+test(`taking a subtask out to the top level writes both its parent and its place`, async () => {
   await withApp(async (server) => {
     toasts.clear()
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
@@ -396,7 +395,7 @@ function phone(server: FakeServer, uid: string, title: string, lines: string[]) 
 const serverText = (server: FakeServer) =>
   new Map([...server.objects].map(([href, object]) => [href, object.ics]))
 
-Deno.test(`a move does not overwrite the parent another device gave the task meanwhile`, async () => {
+test(`a move does not overwrite the parent another device gave the task meanwhile`, async () => {
   await withApp(async (server) => {
     const find = await seedList(server, [[`1`, `Milk`], [`2`, `Groceries`], [`3`, `Errand`]])
     const milk = find(`Milk`)
@@ -413,7 +412,7 @@ Deno.test(`a move does not overwrite the parent another device gave the task mea
   })
 })
 
-Deno.test(`Undo of a move leaves a later move from another device alone`, async () => {
+test(`Undo of a move leaves a later move from another device alone`, async () => {
   await withApp(async (server) => {
     const find = await seedList(server, [[`1`, `Milk`], [`2`, `Groceries`], [`3`, `Errand`]])
     await moveUnder(LIST_HREF, find(`Milk`), find(`Groceries`), [], 0, `UTC`)
@@ -429,7 +428,7 @@ Deno.test(`Undo of a move leaves a later move from another device alone`, async 
   })
 })
 
-Deno.test(`Undo of a move never makes two tasks each other's subtask`, async () => {
+test(`Undo of a move never makes two tasks each other's subtask`, async () => {
   await withApp(async (server) => {
     const find = await seedList(server, [[`p`, `Parent`], [`a`, `Alpha`, [`RELATED-TO:p`]]])
     await moveUnder(LIST_HREF, find(`Alpha`), undefined, [find(`Parent`)], 1, `UTC`)
@@ -444,7 +443,7 @@ Deno.test(`Undo of a move never makes two tasks each other's subtask`, async () 
   })
 })
 
-Deno.test(`Undo of a move acts on the list it was made in, not on a task with the same UID`, async () => {
+test(`Undo of a move acts on the list it was made in, not on a task with the same UID`, async () => {
   await withApp(async (server) => {
     toasts.clear()
     const other = `/cal/other/`
@@ -474,7 +473,7 @@ const nested: [string, string, string[]][] = [
   [`c`, `Charlie`, [`X-APPLE-SORT-ORDER:12`, `RELATED-TO:a`]],
 ]
 
-Deno.test(`Undo of a move puts the task back in its old place in the order`, async () => {
+test(`Undo of a move puts the task back in its old place in the order`, async () => {
   await withApp(async (server) => {
     const find = await seedList(server, nested)
     const orders = () =>
@@ -491,7 +490,7 @@ Deno.test(`Undo of a move puts the task back in its old place in the order`, asy
   })
 })
 
-Deno.test(`a move whose new place cannot be saved says so instead of plain success`, async () => {
+test(`a move whose new place cannot be saved says so instead of plain success`, async () => {
   await withApp(async (server) => {
     const find = await seedList(server, nested)
     let puts = 0
@@ -510,7 +509,7 @@ Deno.test(`a move whose new place cannot be saved says so instead of plain succe
   })
 })
 
-Deno.test(`a task cannot go under its own subtask hidden behind a completed one`, async () => {
+test(`a task cannot go under its own subtask hidden behind a completed one`, async () => {
   await withApp(async (server) => {
     toasts.clear()
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
@@ -532,7 +531,7 @@ Deno.test(`a task cannot go under its own subtask hidden behind a completed one`
   })
 })
 
-Deno.test(`a move made offline is queued and reaches the server once back online`, async () => {
+test(`a move made offline is queued and reaches the server once back online`, async () => {
   await withApp(async (server) => {
     const find = await seedList(server, [[`1`, `Milk`], [`2`, `Groceries`]])
     setBrowserOnline(false)
@@ -547,7 +546,7 @@ Deno.test(`a move made offline is queued and reaches the server once back online
   })
 })
 
-Deno.test(`a rename that meets another device's title keeps what was typed and can save it`, async () => {
+test(`a rename that meets another device's title keeps what was typed and can save it`, async () => {
   await withApp(async (server) => {
     const task = await start(server)
     server.seed(HREF, LIST_HREF, task.ics.replace(`SUMMARY:Buy milk`, `SUMMARY:Their title`))
@@ -568,7 +567,7 @@ Deno.test(`a rename that meets another device's title keeps what was typed and c
   })
 })
 
-Deno.test(`Undo of a delete restores every task it can and names the one it could not`, async () => {
+test(`Undo of a delete restores every task it can and names the one it could not`, async () => {
   await withApp(async (server) => {
     const parent = await startFamily(server)
     await deleteWithUndo(parent)

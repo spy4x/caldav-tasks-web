@@ -1,4 +1,3 @@
-/// <reference lib="deno.ns" />
 /// <reference lib="es2022" />
 /**
  * Turns a raw take into a project's demo video: `demo.webm` (VP9 + Opus), `demo.mp4` (H.264 + AAC,
@@ -27,7 +26,7 @@
  * ```
  */
 import { runCommand } from "@spy4x/platform/server/run-command"
-import { denoFileSystem as fs } from "@spy4x/platform/server/deno-fs"
+import { runtimeFileSystem as fs } from "@spy4x/platform/server/runtime-fs"
 
 /** One caption: when it shows, in seconds of the finished video, and its line. */
 export interface Cue {

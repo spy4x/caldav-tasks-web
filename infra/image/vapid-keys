@@ -1,8 +1,9 @@
 #!/bin/sh
 # Prints new VAPID keys for reminder notifications: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and
-# VAPID_SUBJECT. Writes nothing: it runs without any file permission. The image has it on PATH:
+# VAPID_SUBJECT. Writes nothing. The image has it on PATH:
 #
 #   docker run --rm antonshubin/caldav-tasks-web vapid-keys mailto:you@example.com
 set -eu
 here=$(dirname "$0")
-exec deno run --no-prompt "$here/../scripts/vapid-keys-create.ts" --print "$@"
+# `.ts` in a clone, the bundled `.js` in the image.
+exec bun --no-env-file "$here/../scripts/vapid-keys-create".[jt]s --print "$@"

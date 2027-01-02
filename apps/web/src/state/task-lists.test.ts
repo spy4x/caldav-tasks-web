@@ -1,13 +1,12 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { COMPLETED, LIST_HREF, task as fixture } from "@tasks/fixtures/tasksorg.ts"
 import { allTags, taskLists } from "./task-lists.ts"
 import { refresh } from "./sync.ts"
 import { tasks } from "./tasks.ts"
 import { withApp } from "./testing.ts"
 
-Deno.test(`a list counts the tasks that are not completed, and a list with none counts zero`, async () => {
+test(`a list counts the tasks that are not completed, and a list with none counts zero`, async () => {
   await withApp(async (server) => {
     server.calendarList = [
       { href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` },
@@ -26,7 +25,7 @@ Deno.test(`a list counts the tasks that are not completed, and a list with none 
   })
 })
 
-Deno.test(`tags in use are listed once, sorted`, async () => {
+test(`tags in use are listed once, sorted`, async () => {
   await withApp(async (server) => {
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     server.seed(`${LIST_HREF}a.ics`, LIST_HREF, fixture(`a`, `A`, [`CATEGORIES:Zed`]))

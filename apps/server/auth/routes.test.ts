@@ -1,7 +1,6 @@
-/// <reference lib="deno.ns" />
-import { expect } from "@std/expect"
+import { expect, test } from "vitest"
 import { fromFileUrl } from "@std/path"
-import type { Hono } from "hono"
+import type { Hono } from "@jsr/hono__hono"
 import { type } from "arktype"
 import { createSignedPayloadCodec } from "@spy4x/platform/signed-payload"
 import { isUuid } from "@spy4x/platform/universal/uuid"
@@ -85,7 +84,7 @@ async function signedIn(app: Hono, options: SendOptions = {}): Promise<string> {
   return sessionCookie(response)
 }
 
-Deno.test("the owner password starts a session in a Secure, HttpOnly, SameSite=Strict __Host- cookie", async () => {
+test("the owner password starts a session in a Secure, HttpOnly, SameSite=Strict __Host- cookie", async () => {
   const { app } = await setup()
   const response = await signIn(app, TEST_OWNER_PASSWORD)
   expect(response.status).toBe(204)
@@ -118,7 +117,7 @@ function sessionCodec(now: () => number) {
   })
 }
 
-Deno.test("a new session's id is a UUID version 7", async () => {
+test("a new session's id is a UUID version 7", async () => {
   const { app } = await setup()
   const cookie = await signedIn(app)
   const read = await sessionCodec(() => START).verify(cookie, {
@@ -128,7 +127,7 @@ Deno.test("a new session's id is a UUID version 7", async () => {
   expect(isUuid(read.value.sid, 7)).toBe(true)
 })
 
-Deno.test("a session signed before the change, with a UUID version 4 as its id, is still read and can sign out", async () => {
+test("a session signed before the change, with a UUID version 4 as its id, is still read and can sign out", async () => {
   const { app } = await setup()
   const sid = "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b"
   expect(isUuid(sid, 4)).toBe(true)
@@ -147,7 +146,7 @@ Deno.test("a session signed before the change, with a UUID version 4 as its id, 
   expect(replay.status).toBe(401)
 })
 
-Deno.test("a wrong password answers 401 and sets no cookie", async () => {
+test("a wrong password answers 401 and sets no cookie", async () => {
   const { app } = await setup()
   const response = await signIn(app, "not-the-password")
   expect(response.status).toBe(401)
@@ -155,7 +154,7 @@ Deno.test("a wrong password answers 401 and sets no cookie", async () => {
   expect(await response.json()).toEqual({ code: "unauthorized", message: "Wrong password" })
 })
 
-Deno.test("a tampered session cookie is refused", async () => {
+test("a tampered session cookie is refused", async () => {
   const { app } = await setup()
   const cookie = await signedIn(app)
   const [payload, signature] = cookie.split(".")
@@ -167,7 +166,7 @@ Deno.test("a tampered session cookie is refused", async () => {
   }
 })
 
-Deno.test("a session cookie signed with another secret is refused", async () => {
+test("a session cookie signed with another secret is refused", async () => {
   const { app } = await setup()
   const other = await createApp(
     { ...TEST_CONFIG, SESSION_SECRET: "another-secret-another-secret-another" },
@@ -179,7 +178,7 @@ Deno.test("a session cookie signed with another secret is refused", async () => 
   await response.body?.cancel()
 })
 
-Deno.test("a new owner password ends every session signed under the old one", async () => {
+test("a new owner password ends every session signed under the old one", async () => {
   const { app } = await setup()
   const cookie = await signedIn(app)
   // The same server restarted with the same settings still takes the cookie.
@@ -200,7 +199,7 @@ Deno.test("a new owner password ends every session signed under the old one", as
   await refused.body?.cancel()
 })
 
-Deno.test("a session cookie is refused once it expires", async () => {
+test("a session cookie is refused once it expires", async () => {
   const { app, advance } = await setup()
   const cookie = await signedIn(app)
   advance(SESSION_TTL_MS - 1)
@@ -213,7 +212,7 @@ Deno.test("a session cookie is refused once it expires", async () => {
   await after.body?.cancel()
 })
 
-Deno.test("sign-out clears the cookie and the same cookie is refused afterwards", async () => {
+test("sign-out clears the cookie and the same cookie is refused afterwards", async () => {
   const { app } = await setup()
   const cookie = await signedIn(app)
   const response = await send(app, AUTH_PATHS.signOut, { method: "POST", cookie })
@@ -224,7 +223,7 @@ Deno.test("sign-out clears the cookie and the same cookie is refused afterwards"
   await replay.body?.cancel()
 })
 
-Deno.test("signing in again ends the session the browser already had", async () => {
+test("signing in again ends the session the browser already had", async () => {
   const { app } = await setup()
   const first = await signedIn(app)
   const second = await signedIn(app, { cookie: first })
@@ -237,7 +236,7 @@ Deno.test("signing in again ends the session the browser already had", async () 
   await current.body?.cancel()
 })
 
-Deno.test("after six wrong passwords an address is locked out, the right one included, and told when to retry", async () => {
+test("after six wrong passwords an address is locked out, the right one included, and told when to retry", async () => {
   const { app, advance } = await setup()
   const peer = "198.51.100.7"
   // Five free failures, then the sixth wrong one is still checked and starts a 15-minute lock.
@@ -264,7 +263,7 @@ Deno.test("after six wrong passwords an address is locked out, the right one inc
   await signedIn(app, { peer })
 })
 
-Deno.test("sign-in stops for every address after thirty wrong passwords overall", async () => {
+test("sign-in stops for every address after thirty wrong passwords overall", async () => {
   const { app } = await setup()
   // One wrong guess each from 31 addresses: no address reaches its own limit.
   for (let n = 1; n <= 31; n++) {
@@ -278,7 +277,7 @@ Deno.test("sign-in stops for every address after thirty wrong passwords overall"
   await locked.body?.cancel()
 })
 
-Deno.test("X-Real-IP names the client only when a private-network or same-host proxy sends it", async () => {
+test("X-Real-IP names the client only when a private-network or same-host proxy sends it", async () => {
   const { app } = await setup()
   // Straight from the internet, a changing header does not escape the address's own lock.
   for (let n = 1; n <= 6; n++) {
@@ -321,7 +320,7 @@ Deno.test("X-Real-IP names the client only when a private-network or same-host p
   await sameHost.body?.cancel()
 })
 
-Deno.test("an IPv6 network shares one count, so a guesser cannot hop between its own addresses", async () => {
+test("an IPv6 network shares one count, so a guesser cannot hop between its own addresses", async () => {
   const { app } = await setup()
   // Six wrong passwords, each from another address in 2001:db8:1:2::/64.
   for (let n = 1; n <= 6; n++) {
@@ -335,7 +334,7 @@ Deno.test("an IPv6 network shares one count, so a guesser cannot hop between its
   await signedIn(app, { peer: "2001:db8:1:3::1" })
 })
 
-Deno.test("a cross-site sign-in is refused with 403 and starts no session", async () => {
+test("a cross-site sign-in is refused with 403 and starts no session", async () => {
   const { app } = await setup()
   const cases: Record<string, string>[] = [
     { origin: "https://attacker.example", "sec-fetch-site": "cross-site" },
@@ -353,7 +352,7 @@ Deno.test("a cross-site sign-in is refused with 403 and starts no session", asyn
   }
 })
 
-Deno.test("a cross-site sign-out is refused and the session stays valid", async () => {
+test("a cross-site sign-out is refused and the session stays valid", async () => {
   const { app } = await setup()
   const cookie = await signedIn(app)
   const response = await send(app, AUTH_PATHS.signOut, {
@@ -368,7 +367,7 @@ Deno.test("a cross-site sign-out is refused and the session stays valid", async 
   await session.body?.cancel()
 })
 
-Deno.test("sign-in takes JSON only, with a password, under 4 KiB", async () => {
+test("sign-in takes JSON only, with a password, under 4 KiB", async () => {
   const { app } = await setup()
   const form = await signIn(app, "", {
     body: `password=${TEST_OWNER_PASSWORD}`,
@@ -389,7 +388,7 @@ Deno.test("sign-in takes JSON only, with a password, under 4 KiB", async () => {
   await huge.body?.cancel()
 })
 
-Deno.test("every /api route except sign-in answers 401 without a session", async () => {
+test("every /api route except sign-in answers 401 without a session", async () => {
   const { app } = await setup()
   const apiRoutes = app.routes.filter((route) => route.path.startsWith("/api"))
   // The walk must see the auth routes, or an empty router would pass.
@@ -429,7 +428,7 @@ async function wrongPassword(app: Hono, peer: string): Promise<number> {
   return response.status
 }
 
-Deno.test("a sign-in that starts no lock writes nothing to the console", async () => {
+test("a sign-in that starts no lock writes nothing to the console", async () => {
   const { app } = await setup()
   const written = await consoleLines(async () => {
     for (const password of ["wrong-guess", TEST_OWNER_PASSWORD]) {
@@ -442,7 +441,7 @@ Deno.test("a sign-in that starts no lock writes nothing to the console", async (
   expect(written).toEqual([])
 })
 
-Deno.test("the wrong password that locks an address writes one line with the address and the wait, and each later lock one more", async () => {
+test("the wrong password that locks an address writes one line with the address and the wait, and each later lock one more", async () => {
   const { app, advance } = await setup()
   const peer = "198.51.100.7"
   const free = await consoleLines(async () => {
@@ -471,7 +470,7 @@ Deno.test("the wrong password that locks an address writes one line with the add
   ])
 })
 
-Deno.test("no lock line holds a password that was tried, right or wrong", async () => {
+test("no lock line holds a password that was tried, right or wrong", async () => {
   const { app } = await setup()
   const peer = "198.51.100.7"
   const written = await consoleLines(async () => {
@@ -484,7 +483,7 @@ Deno.test("no lock line holds a password that was tried, right or wrong", async 
   expect(written.join("\n")).not.toContain(TEST_OWNER_PASSWORD)
 })
 
-Deno.test("six wrong passwords sent at once from one address write one lock line", async () => {
+test("six wrong passwords sent at once from one address write one lock line", async () => {
   const { app } = await setup()
   const peer = "198.51.100.7"
   const written = await consoleLines(async () => {
@@ -495,7 +494,7 @@ Deno.test("six wrong passwords sent at once from one address write one lock line
   ])
 })
 
-Deno.test("the lock for every address writes one line that names no address", async () => {
+test("the lock for every address writes one line that names no address", async () => {
   const { app } = await setup()
   const written = await consoleLines(async () => {
     // One wrong guess each from 31 addresses: no address reaches its own limit.
@@ -509,7 +508,7 @@ Deno.test("the lock for every address writes one line that names no address", as
 
 const WEEK_MS = 7 * 24 * 60 * 60_000
 
-Deno.test("once the counts hold the most addresses, a new address is answered as if locked until a week has passed", async () => {
+test("once the counts hold the most addresses, a new address is answered as if locked until a week has passed", async () => {
   const { app, advance } = await setup(3)
   const cookie = await signedIn(app, { peer: "198.51.100.1" })
   await signedIn(app, { peer: "198.51.100.2" })
@@ -544,7 +543,7 @@ Deno.test("once the counts hold the most addresses, a new address is answered as
   await signedIn(app, { peer: "198.51.100.11" })
 })
 
-Deno.test("a running lock and the count behind it survive the drop that makes room for a new address", async () => {
+test("a running lock and the count behind it survive the drop that makes room for a new address", async () => {
   const { app, advance } = await setup(2)
   await signedIn(app, { peer: "198.51.100.1" })
   advance(WEEK_MS)

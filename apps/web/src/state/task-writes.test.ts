@@ -1,6 +1,5 @@
-/// <reference lib="deno.ns" />
+import { expect, test } from "vitest"
 import "fake-indexeddb/auto"
-import { expect } from "@std/expect"
 import { CALDAV_PATHS } from "@api/caldav.ts"
 import { isUuid } from "@spy4x/platform/universal/uuid"
 import { IcalDateKind } from "@spy4x/time/ical"
@@ -25,7 +24,7 @@ async function start(server: FakeServer) {
   return tasks.value[0]
 }
 
-Deno.test(`adding a task creates it in the list and shows it in the cache`, async () => {
+test(`adding a task creates it in the list and shows it in the cache`, async () => {
   await withApp(async (server) => {
     await start(server)
     const result = await addTask(
@@ -43,7 +42,7 @@ Deno.test(`adding a task creates it in the list and shows it in the cache`, asyn
   })
 })
 
-Deno.test(`adding a task while offline queues it under its own file name and shows it`, async () => {
+test(`adding a task while offline queues it under its own file name and shows it`, async () => {
   await withApp(async (server) => {
     await start(server)
     setBrowserOnline(false)
@@ -56,7 +55,7 @@ Deno.test(`adding a task while offline queues it under its own file name and sho
   })
 })
 
-Deno.test(`a task added without a UID gets a UUID version 7 and is stored under it`, async () => {
+test(`a task added without a UID gets a UUID version 7 and is stored under it`, async () => {
   await withApp(async (server) => {
     await start(server)
     const result = await addTask({ title: `Pay rent` }, { listHref: LIST_HREF }, NOW)
@@ -67,7 +66,7 @@ Deno.test(`a task added without a UID gets a UUID version 7 and is stored under 
   })
 })
 
-Deno.test(`a task added offline without a UID gets a UUID version 7 and is queued under it`, async () => {
+test(`a task added offline without a UID gets a UUID version 7 and is queued under it`, async () => {
   await withApp(async (server) => {
     await start(server)
     setBrowserOnline(false)
@@ -80,7 +79,7 @@ Deno.test(`a task added offline without a UID gets a UUID version 7 and is queue
   })
 })
 
-Deno.test(`a task made earlier with a UUID version 4 as its UID is still edited and completed`, async () => {
+test(`a task made earlier with a UUID version 4 as its UID is still edited and completed`, async () => {
   await withApp(async (server) => {
     const uid = `3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b`
     const href = `${LIST_HREF}${uid}.ics`
@@ -102,7 +101,7 @@ Deno.test(`a task made earlier with a UUID version 4 as its UID is still edited 
   })
 })
 
-Deno.test(`a subtask is created in its parent's list and points at the parent`, async () => {
+test(`a subtask is created in its parent's list and points at the parent`, async () => {
   await withApp(async (server) => {
     const parent = await start(server)
     const result = await addTask({ title: `Oat milk` }, { listHref: `/other/`, parent }, NOW, `kid`)
@@ -112,7 +111,7 @@ Deno.test(`a subtask is created in its parent's list and points at the parent`, 
   })
 })
 
-Deno.test(`deleting sends the etag it was read with and drops the task from the cache`, async () => {
+test(`deleting sends the etag it was read with and drops the task from the cache`, async () => {
   await withApp(async (server) => {
     const task = await start(server)
     const result = await deleteTask(task)
@@ -123,7 +122,7 @@ Deno.test(`deleting sends the etag it was read with and drops the task from the 
   })
 })
 
-Deno.test(`a delete of a task changed elsewhere is refused and the task stays`, async () => {
+test(`a delete of a task changed elsewhere is refused and the task stays`, async () => {
   await withApp(async (server) => {
     const task = await start(server)
     const found = server.objects.get(HREF)!
@@ -138,7 +137,7 @@ Deno.test(`a delete of a task changed elsewhere is refused and the task stays`, 
   })
 })
 
-Deno.test(`restoring a deleted task creates the same text again`, async () => {
+test(`restoring a deleted task creates the same text again`, async () => {
   await withApp(async (server) => {
     const task = await start(server)
     await deleteTask(task)
@@ -149,7 +148,7 @@ Deno.test(`restoring a deleted task creates the same text again`, async () => {
   })
 })
 
-Deno.test(`undoing a completion writes the text from before and keeps the vendor line`, async () => {
+test(`undoing a completion writes the text from before and keeps the vendor line`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     const done = await setTaskDone(before, true, NOW)
@@ -163,7 +162,7 @@ Deno.test(`undoing a completion writes the text from before and keeps the vendor
   })
 })
 
-Deno.test(`an undo is refused when the task changed elsewhere since`, async () => {
+test(`an undo is refused when the task changed elsewhere since`, async () => {
   await withApp(async (server) => {
     const before = await start(server)
     const done = await setTaskDone(before, true, NOW)
@@ -201,7 +200,7 @@ async function startTree(server: FakeServer) {
 const titles = (): string[] => tasks.value.map((task) => task.title).sort()
 const deletesSent = (server: FakeServer): number => server.count(`DELETE`, CALDAV_PATHS.object)
 
-Deno.test(`the subtasks of a task are found however deep, each before its own parent`, async () => {
+test(`the subtasks of a task are found however deep, each before its own parent`, async () => {
   await withApp(async (server) => {
     const parent = await startTree(server)
     expect(subtasksOf(parent, tasks.value).map((task) => task.uid)).toEqual([`a1`, `a`, `b`])
@@ -210,7 +209,7 @@ Deno.test(`the subtasks of a task are found however deep, each before its own pa
   })
 })
 
-Deno.test(`two tasks that name each other as parent are each found once`, async () => {
+test(`two tasks that name each other as parent are each found once`, async () => {
   await withApp(async (server) => {
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     server.seed(href(`x`), LIST_HREF, fixture(`x`, `X`, [`RELATED-TO:y`]))
@@ -238,7 +237,7 @@ async function startTwoLists(server: FakeServer, second: [uid: string, rest: str
   return tasks.value.find((task) => task.uid === `p` && task.listHref === LIST_HREF)!
 }
 
-Deno.test(`a task in another list that names this task as its parent is not counted and stays on the server`, async () => {
+test(`a task in another list that names this task as its parent is not counted and stays on the server`, async () => {
   await withApp(async (server) => {
     const parent = await startTwoLists(server, [[`far`, [`RELATED-TO:p`]], [`far1`, [
       `RELATED-TO:a`,
@@ -256,7 +255,7 @@ Deno.test(`a task in another list that names this task as its parent is not coun
   })
 })
 
-Deno.test(`deleting one of two tasks with the same UID in two lists leaves the other and its subtask`, async () => {
+test(`deleting one of two tasks with the same UID in two lists leaves the other and its subtask`, async () => {
   await withApp(async (server) => {
     const parent = await startTwoLists(server, [[`p`, []], [`kid`, [`RELATED-TO:p`]]])
     expect(tasks.value.length).toBe(4)
@@ -274,7 +273,7 @@ Deno.test(`deleting one of two tasks with the same UID in two lists leaves the o
   })
 })
 
-Deno.test(`deleting a task deletes its subtasks and theirs on the server and leaves the rest`, async () => {
+test(`deleting a task deletes its subtasks and theirs on the server and leaves the rest`, async () => {
   await withApp(async (server) => {
     const parent = await startTree(server)
     const { result, deleted } = await deleteTaskTree(parent)
@@ -287,7 +286,7 @@ Deno.test(`deleting a task deletes its subtasks and theirs on the server and lea
   })
 })
 
-Deno.test(`the deletes of a task and its subtasks are sent subtasks first, deepest first`, async () => {
+test(`the deletes of a task and its subtasks are sent subtasks first, deepest first`, async () => {
   await withApp(async (server) => {
     const parent = await startTree(server)
     const order: string[] = []
@@ -304,7 +303,7 @@ Deno.test(`the deletes of a task and its subtasks are sent subtasks first, deepe
   })
 })
 
-Deno.test(`every delete of a task with subtasks is in the queue before the first is sent`, async () => {
+test(`every delete of a task with subtasks is in the queue before the first is sent`, async () => {
   await withApp(async (server) => {
     const parent = await startTree(server)
     let queuedAtFirstSend: string[] | undefined
@@ -322,7 +321,7 @@ Deno.test(`every delete of a task with subtasks is in the queue before the first
   })
 })
 
-Deno.test(`deleting a task with subtasks offline hides them all and sends every delete later`, async () => {
+test(`deleting a task with subtasks offline hides them all and sends every delete later`, async () => {
   await withApp(async (server) => {
     const parent = await startTree(server)
     setBrowserOnline(false)
@@ -341,7 +340,7 @@ Deno.test(`deleting a task with subtasks offline hides them all and sends every 
   })
 })
 
-Deno.test(`a connection that drops between the deletes leaves the parent with the subtasks not yet deleted, and the rest go later`, async () => {
+test(`a connection that drops between the deletes leaves the parent with the subtasks not yet deleted, and the rest go later`, async () => {
   await withApp(async (server) => {
     const parent = await startTree(server)
     const handle = server.handle.bind(server)
@@ -369,7 +368,7 @@ Deno.test(`a connection that drops between the deletes leaves the parent with th
   })
 })
 
-Deno.test(`a completed subtask in the cache is deleted with its parent`, async () => {
+test(`a completed subtask in the cache is deleted with its parent`, async () => {
   await withApp(async (server) => {
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     server.seed(href(`p`), LIST_HREF, fixture(`p`, `Parent`))
@@ -385,7 +384,7 @@ Deno.test(`a completed subtask in the cache is deleted with its parent`, async (
   })
 })
 
-Deno.test(`a subtask created offline and never sent is dropped with its parent`, async () => {
+test(`a subtask created offline and never sent is dropped with its parent`, async () => {
   await withApp(async (server) => {
     const parent = await startTree(server)
     setBrowserOnline(false)
@@ -402,7 +401,7 @@ Deno.test(`a subtask created offline and never sent is dropped with its parent`,
   })
 })
 
-Deno.test(`a subtask changed elsewhere is kept, the others are deleted and the result says so`, async () => {
+test(`a subtask changed elsewhere is kept, the others are deleted and the result says so`, async () => {
   await withApp(async (server) => {
     const parent = await startTree(server)
     const bravo = server.objects.get(href(`b`))!
@@ -418,7 +417,7 @@ Deno.test(`a subtask changed elsewhere is kept, the others are deleted and the r
   })
 })
 
-Deno.test(`a task without subtasks is deleted directly, with nothing queued`, async () => {
+test(`a task without subtasks is deleted directly, with nothing queued`, async () => {
   await withApp(async (server) => {
     await startTree(server)
     const other = tasks.value.find((task) => task.uid === `other`)!

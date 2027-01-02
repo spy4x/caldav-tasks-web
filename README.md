@@ -109,16 +109,16 @@ Reminder notifications are an optional group of five more: `VAPID_PUBLIC_KEY`, `
 
 ## Development
 
-You need [Deno](https://deno.com/) 2 and Docker.
+You need [Bun](https://bun.sh/) 1.5.0 and Docker. The browser tests also need [Node](https://nodejs.org/).
 
 ```bash
 cp .env.example .env     # then fill in the values
-deno task radicale:up    # a local CalDAV server at http://localhost:5232
-deno task dev            # server on :8080, web app on http://localhost:5173
-deno task check          # lint, format, type check, tests
+bun run radicale:up    # a local CalDAV server at http://localhost:5232
+bun run dev            # server on :8080, web app on http://localhost:5173
+bun run check          # lint, format, type check, tests
 ```
 
-`deno task build` builds the web app and `deno task e2e` runs the browser tests against it. More in
+`bun run build` builds the web app and `bun run e2e` runs the browser tests against it. More in
 [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability privately, see
 [SECURITY.md](SECURITY.md).
 

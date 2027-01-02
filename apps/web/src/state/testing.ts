@@ -1,4 +1,3 @@
-/// <reference lib="deno.ns" />
 // The cache reads the global `indexedDB` when it first opens, so the fake is installed first.
 import "fake-indexeddb/auto"
 import { CALDAV_PATHS } from "@api/caldav.ts"
@@ -215,10 +214,10 @@ export function setBrowserOnline(online: boolean): void {
 export async function withApp(test: (server: FakeServer) => Promise<void>): Promise<void> {
   const server = new FakeServer()
   const own = globalThis.fetch
-  globalThis.fetch = (input, init) =>
+  globalThis.fetch = ((input, init) =>
     Promise.resolve(
       server.handle(new Request(new URL(String(input), `http://app.localhost`), init)),
-    )
+    )) as typeof fetch
   useStorage(createIndexedDbStorage(`test-${++databases}`))
   useOutboxStore(createTestOutboxStore())
   reset()
