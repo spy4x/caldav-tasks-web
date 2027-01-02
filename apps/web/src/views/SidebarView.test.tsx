@@ -8,6 +8,7 @@ import { refresh } from "../state/sync.ts"
 import { error, withApp } from "../state/testing.ts"
 import { toasts } from "../state/toasts.ts"
 import { browserZone } from "./clock.ts"
+import { until } from "./on-page.test.tsx"
 import { SidebarView } from "./SidebarView.tsx"
 
 const PARENT = [
@@ -47,7 +48,8 @@ test(`one Enter on a suggested main task adds the new task under it`, async () =
         })
         expect(root.querySelector(`[data-e2e="new-task-parent-menu"]`)).not.toBeNull()
         await key(`Enter`)
-        await new Promise((resolve) => setTimeout(resolve, 200))
+        // The field empties once both tasks are stored.
+        await until(() => field.value === ``)
         const milk = [...server.objects.values()].map((o) => o.ics).find((ics) =>
           /^SUMMARY:Milk\s*$/m.test(ics)
         )
@@ -84,12 +86,12 @@ test(`a sidebar add whose subtask fails says its new main task was added and kee
             new window.KeyboardEvent(`keydown`, { key: `Escape`, bubbles: true }) as never,
           )
         })
-        await act(async () => {
+        await act(() => {
           field.dispatchEvent(
             new window.KeyboardEvent(`keydown`, { key: `Enter`, bubbles: true }) as never,
           )
-          await new Promise((resolve) => setTimeout(resolve, 200))
         })
+        await until(() => toasts.list.value.length > 0)
         expect(toasts.list.value.map((toast) => toast.body)).toEqual([
           `The main task “Groceries” was added, but “Milk” was not: The request failed (500).`,
         ])
@@ -118,12 +120,13 @@ async function addFromSidebar(path: string, line: string) {
           field.value = line
           field.dispatchEvent(new window.Event(`input`, { bubbles: true }) as never)
         })
-        await act(async () => {
+        await act(() => {
           field.dispatchEvent(
             new window.KeyboardEvent(`keydown`, { key: `Enter`, bubbles: true }) as never,
           )
-          await new Promise((resolve) => setTimeout(resolve, 200))
         })
+        // The field empties once the add has ended, and any toast is raised before that.
+        await until(() => field.value === ``)
         result = {
           hint,
           ics: [...server.objects.values()].map((o) => o.ics).join(``),
