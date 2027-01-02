@@ -14,7 +14,7 @@
     "radicale:down": "docker compose -f infra/compose.dev.yml down",
     "demo-video": "bash media/demo/recipe/run.sh",
     "demo-video:encode": "bun media/demo/recipe/encode-take.ts",
-    "test": "bun test --timeout 30000 --parallel=4 ./apps ./libs ./tests ./infra",
+    "test": "bun test --timeout 30000 --parallel=4 --no-isolate ./apps ./libs ./tests ./infra",
     "e2e": "bun run build && bun run e2e:run",
     "e2e:run": "PLAYWRIGHT_HTML_OUTPUT_DIR=./e2e/report playwright test"
   },
