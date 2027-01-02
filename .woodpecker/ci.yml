@@ -42,7 +42,7 @@ steps:
   e2e:
     # The image carries Chromium and its system libraries, so nothing is installed through Deno
     # (`playwright install` downloads the browser and then hangs).
-    image: mcr.microsoft.com/playwright:v1.57.0-noble
+    image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
     environment:
       RADICALE_URL: http://radicale:5232
     commands:

@@ -42,13 +42,13 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
-    "@playwright/test": "1.57.0",
+    "@playwright/test": "1.66.1",
     "@preact/preset-vite": "2.10.6",
     "@tailwindcss/vite": "4.3.5",
     "bun-types": "1.5.0",
     "fake-indexeddb": "6.2.5",
     "happy-dom": "20.14.5",
-    "playwright": "1.57.0",
+    "playwright": "1.66.1",
     "preact-render-to-string": "6.7.0",
     "tailwindcss": "4.3.5",
     "vite": "8.4.6"
