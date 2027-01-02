@@ -44,10 +44,10 @@ test(`saving a list sends only the changed name or colour, and nothing when noth
 
     const bodies: unknown[] = []
     const own = globalThis.fetch
-    globalThis.fetch = (input, init) => {
+    globalThis.fetch = ((input, init) => {
       if (init?.method === `PATCH`) bodies.push(JSON.parse(String(init.body)))
       return own(input, init)
-    }
+    }) as typeof fetch
     try {
       expect((await updateList(list, { name: `Chores`, color: `#e07a5f` })).ok).toBe(true)
       expect((await updateList(taskLists.value[0], { name: `Chores`, color: `#3d405b` })).ok)

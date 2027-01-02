@@ -943,14 +943,14 @@ test(`every write, conflict read and delete names its task and list by path only
     const before = await start(server)
     const requests: { url: string; body: unknown }[] = []
     const answering = globalThis.fetch
-    globalThis.fetch = (input, init) => {
+    globalThis.fetch = ((input, init) => {
       const text = typeof init?.body === `string` ? init.body : ``
       requests.push({
         url: new URL(String(input), `http://localhost`).href,
         body: text ? JSON.parse(text) : undefined,
       })
       return answering(input, init)
-    }
+    }) as typeof fetch
     try {
       setBrowserOnline(false)
       await addTask({ title: `Pay rent` }, { listHref: LIST_HREF }, NOW, `rent`)

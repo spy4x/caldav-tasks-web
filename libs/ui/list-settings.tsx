@@ -195,7 +195,7 @@ export function ListSettingsScreen(props: ListSettingsScreenProps): JSX.Element 
       {asking && list && (
         <ConfirmDialog
           title={deleteQuestion(list.name, taskCount)}
-          message={`The list and everything in it are deleted from the CalDAV server, and from Tasks.org at its next sync. This cannot be undone.`}
+          message="The list and everything in it are deleted from the CalDAV server, and from Tasks.org at its next sync. This cannot be undone."
           confirmLabel="Delete"
           cancelLabel="Keep it"
           tone="danger"

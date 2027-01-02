@@ -13,12 +13,7 @@
  *
  * @module
  */
-import {
-  exitProcess,
-  processEnv,
-  processStdin,
-  writeStderr,
-} from "@spy4x/platform/server/process"
+import { exitProcess, processEnv, processStdin, writeStderr } from "@spy4x/platform/server/process"
 import { createPasswordHasher } from "@spy4x/server/sign-in"
 
 /** The password in piped input: everything but one trailing `\n` or `\r\n`. */

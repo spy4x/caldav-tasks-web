@@ -148,10 +148,10 @@ test(`a request is sent with the same-origin cookie policy`, async () => {
   await withApp(async (server) => {
     let credentials: RequestCredentials | undefined
     const own = globalThis.fetch
-    globalThis.fetch = (input, init) => {
+    globalThis.fetch = ((input, init) => {
       credentials = init?.credentials
       return own(input, init)
-    }
+    }) as typeof fetch
     try {
       server.calendarList = []
       await relay(CALDAV_PATHS.calendars, {}, calendarListSchema)

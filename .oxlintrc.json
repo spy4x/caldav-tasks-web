@@ -1,0 +1,49 @@
+{
+  // Correctness rules, then the rest of the recommended set this repository was linted with before.
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc", "react"],
+  "categories": { "correctness": "error" },
+  "ignorePatterns": ["**/dist", "e2e/report", "e2e/results", "media/demo/.take"],
+  "rules": {
+    // Deno allowed an underscore to mark a value as unused on purpose.
+    "eslint/no-unused-vars": [
+      "error",
+      { "argsIgnorePattern": "^_", "caughtErrorsIgnorePattern": "^_", "varsIgnorePattern": "^_" }
+    ],
+    // Correctness rules this code was never linted with: the React compiler's (signals are written
+    // to on purpose) and typed ones whose only findings here are deliberate.
+    "react/exhaustive-deps": "off",
+    "react/immutability": "off",
+    "react/no-unescaped-entities": "off",
+    "react/purity": "off",
+    "typescript/await-thenable": "off",
+    "typescript/no-base-to-string": "off",
+    "typescript/no-meaningless-void-operator": "off",
+    "typescript/no-useless-default-assignment": "off",
+    "typescript/require-array-sort-compare": "off",
+    "typescript/unbound-method": "off",
+    "eslint/no-array-constructor": "error",
+    "eslint/no-case-declarations": "error",
+    "eslint/no-empty": "error",
+    "eslint/no-fallthrough": "error",
+    "eslint/no-inner-declarations": "error",
+    "eslint/no-prototype-builtins": "error",
+    "eslint/no-redeclare": "error",
+    "eslint/no-regex-spaces": "error",
+    "eslint/no-restricted-globals": ["error", "window"],
+    "eslint/no-var": "error",
+    "eslint/prefer-const": "error",
+    "react/button-has-type": "error",
+    "react/jsx-boolean-value": "error",
+    "react/jsx-curly-brace-presence": "error",
+    "react/jsx-no-comment-textnodes": "error",
+    "react/jsx-no-useless-fragment": "error",
+    "typescript/adjacent-overload-signatures": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/ban-types": "error",
+    "typescript/no-empty-interface": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-namespace": "error",
+    "typescript/triple-slash-reference": "error"
+  }
+}

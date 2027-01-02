@@ -548,11 +548,11 @@ async function withUpstream(answer: (request: Request) => Response | Promise<Res
     allowHttp: true,
     auth: { username: TEST_CONFIG.CALDAV_USERNAME, password: TEST_CONFIG.CALDAV_PASSWORD },
     timeoutMs: 50,
-    fetch: (input, init) => {
+    fetch: ((input, init) => {
       const request = new Request(input, init)
       requests.push(request)
       return Promise.resolve(answer(request))
-    },
+    }) as typeof fetch,
   })
   context.dav.getPrivileges = (url) => real.getPrivileges!(url)
   return { ...context, requests }

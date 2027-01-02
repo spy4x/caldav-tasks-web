@@ -4,11 +4,7 @@ import { build, defineConfig, type Plugin } from "vite"
 import preact from "@preact/preset-vite"
 import tailwindcss from "@tailwindcss/vite"
 import { themeBootstrapScript } from "@spy4x/preact-signals/theme"
-import {
-  preactThemeCss,
-  requireComponentCss,
-  serviceWorker,
-} from "@spy4x/preact-theme/vite"
+import { preactThemeCss, requireComponentCss, serviceWorker } from "@spy4x/preact-theme/vite"
 
 /**
  * The preact-components packages import each other under JSR's npm name, which installs a second

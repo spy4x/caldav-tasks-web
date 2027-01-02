@@ -1,0 +1,27 @@
+{
+  // The plugins come from `bun.lock`, so a check downloads nothing and each is pinned by checksum.
+  "lineWidth": 100,
+  "typescript": { "deno": true, "lineWidth": 100, "semiColons": "asi" },
+  "markdown": { "deno": true, "lineWidth": 100, "textWrap": "maintain" },
+  "json": { "deno": true, "lineWidth": 100 },
+  "malva": { "linebreakInPseudoParens": true },
+  "markup": { "doctypeKeywordCase": "lower" },
+  "includes": ["**/*.{ts,tsx,js,mjs,cjs,json,jsonc,md,css,html,yml,yaml}"],
+  "excludes": [
+    "**/node_modules",
+    "**/dist",
+    "e2e/report",
+    "e2e/results",
+    "media/demo/.take",
+    "data",
+    "bun.lock"
+  ],
+  "plugins": [
+    "./node_modules/@dprint/typescript/plugin.wasm",
+    "./node_modules/@dprint/markdown/plugin.wasm",
+    "./node_modules/@dprint/json/plugin.wasm",
+    "./node_modules/dprint-plugin-malva/plugin.wasm",
+    "./node_modules/dprint-plugin-markup/plugin.wasm",
+    "./node_modules/dprint-plugin-yaml/plugin.wasm"
+  ]
+}

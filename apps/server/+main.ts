@@ -1,6 +1,6 @@
 import { exitProcess, processArgs } from "@spy4x/platform/server/process"
 import { serve } from "@spy4x/platform/server/serve"
-import { type ShutdownSignalError, shutdownSignal } from "@spy4x/platform/server/shutdown-signal"
+import { shutdownSignal, type ShutdownSignalError } from "@spy4x/platform/server/shutdown-signal"
 import { createApp } from "./app.ts"
 import { ConfigError, describeConfigError, readConfig, readPushConfig } from "./config.ts"
 import { createPush, type PushRuntime, PushStateError } from "./push/start.ts"

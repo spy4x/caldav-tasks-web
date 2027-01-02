@@ -17,8 +17,7 @@ export default defineConfig({
   webServer: {
     // Starts the server as `bun run start` does, on this run's port, with throwaway push keys
     // and its own data folder.
-    command:
-      "bun e2e/server.ts",
+    command: "bun e2e/server.ts",
     url: `${APP_URL}/health`,
     env: serverEnv(),
     // A server left running, by hand or by another checkout, would hide a broken start and serve

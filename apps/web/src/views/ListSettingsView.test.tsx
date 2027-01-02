@@ -44,11 +44,11 @@ function holdCompleted(): { release: () => void; restore: () => void } {
   let release!: () => void
   const gate = new Promise<void>((resolve) => release = resolve)
   const own = globalThis.fetch
-  globalThis.fetch = async (input, init) => {
+  globalThis.fetch = (async (input, init) => {
     const url = input instanceof Request ? input.url : String(input)
     if (url.includes(`completed=true`)) await gate
     return own(input, init)
-  }
+  }) as typeof fetch
   return { release, restore: () => globalThis.fetch = own }
 }
 
@@ -97,13 +97,13 @@ test(`when the completed tasks cannot be loaded, the question names no number`, 
   await withApp(async (server) => {
     await start(server)
     const own = globalThis.fetch
-    globalThis.fetch = (input, init) => {
+    globalThis.fetch = ((input, init) => {
       const url = input instanceof Request ? input.url : String(input)
       if (url.includes(`completed=true`)) {
         return Promise.resolve(error(502, `caldav_failed`, `The CalDAV server failed`))
       }
       return own(input, init)
-    }
+    }) as typeof fetch
     try {
       await onPage(settings(), async ({ root, window }) => {
         await settled()

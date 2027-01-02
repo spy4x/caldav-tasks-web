@@ -120,7 +120,7 @@ async function withDevice(test: (device: Device) => Promise<void>): Promise<void
         removeItem: (key: string) => void device.local.delete(key),
       },
     })
-    globalThis.fetch = async (input, init) => {
+    globalThis.fetch = (async (input, init) => {
       const request = new Request(new URL(String(input), `http://app.localhost`), init)
       const path = new URL(request.url).pathname
       const own = path === AUTH_PATHS.signOut || path === PUSH_PATHS.subscription
@@ -143,7 +143,7 @@ async function withDevice(test: (device: Device) => Promise<void>): Promise<void
       const answer = relayFetch(input, init)
       if (path === CALDAV_PATHS.objects && device.hold) await device.hold
       return answer
-    }
+    }) as typeof fetch
     sessionStatus.value = SessionStatus.SignedIn
     server.calendarList = [{ href: LIST_HREF, displayName: `Errands`, changeMarker: `c1` }]
     server.seed(HREF, LIST_HREF, fixture(`1`, `Buy milk`))

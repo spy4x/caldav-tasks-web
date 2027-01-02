@@ -48,11 +48,11 @@ async function withFetch(
     configurable: true,
   })
   const sent: Request[] = []
-  globalThis.fetch = (input, init) => {
+  globalThis.fetch = ((input, init) => {
     const request = new Request(new URL(String(input), "http://app.localhost"), init)
     sent.push(request)
     return Promise.resolve(answer(request))
-  }
+  }) as typeof fetch
   sessionStatus.value = SessionStatus.Unknown
   try {
     await test(sent)

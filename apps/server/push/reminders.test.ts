@@ -31,7 +31,7 @@ async function reminders(tasks: Record<string, string>, startAt: string) {
     log: (line) => lines.push(line),
     clock: { now: () => now },
     // No timer ever fires: the test runs each tick itself.
-    timers: { set: () => 0, clear: () => {} },
+    timers: { set: () => 0 as never, clear: () => {} },
   })
   await runner.tick()
   return {

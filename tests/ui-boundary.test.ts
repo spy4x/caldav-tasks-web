@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 import { fileURLToPath } from "node:url"
 import { runtimeFileSystem } from "@spy4x/platform/server/runtime-fs"
-import { boundaryPlugin, type BoundaryOptions } from "@spy4x/preact-system/boundary"
+import { type BoundaryOptions, boundaryPlugin } from "@spy4x/preact-system/boundary"
 import { guardFiles } from "@spy4x/preact-theme/spacing-runner"
 import { checkModule } from "./check-module.ts"
 

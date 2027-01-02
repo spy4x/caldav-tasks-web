@@ -41,11 +41,11 @@ async function withFetch(
       : { getItem: blocked, setItem: blocked, removeItem: blocked },
   })
   const sent: Request[] = []
-  globalThis.fetch = (input, init) => {
+  globalThis.fetch = ((input, init) => {
     const request = new Request(new URL(String(input), "http://app.localhost"), init)
     sent.push(request)
     return Promise.resolve().then(() => answer(request))
-  }
+  }) as typeof fetch
   try {
     await test(sent)
   } finally {

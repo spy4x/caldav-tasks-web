@@ -73,10 +73,11 @@ function build(
     const utc = resolveWallClock(date, time, zone).instant.toISOString()
     return {
       reminder: {
+        // The cast: the published types declare the enum without values, which makes `tsc` widen it.
         trigger: {
           kind: AlarmTriggerKind.Absolute,
           at: { kind: IcalDateKind.Utc, date: utc.slice(0, 10), time: `${utc.slice(11, 16)}:00` },
-        },
+        } as AlarmInput[`trigger`],
       },
     }
   }
