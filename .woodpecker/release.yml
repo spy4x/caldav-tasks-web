@@ -4,7 +4,7 @@
 # agent runs on a home server, and a pipeline that could mount its Docker socket would be root on
 # that machine. Kaniko builds the image inside an ordinary container, without a Docker daemon.
 #
-# Building and pushing are separate steps, because kaniko runs the Dockerfile's RUN lines (deno
+# Building and pushing are separate steps, because kaniko runs the Dockerfile's RUN lines (bun
 # install, Vite and every dependency) in its own container: a token in that container would be
 # readable by all of them. `build` holds no secret and writes the image to a tar file in the
 # workspace; `publish` runs only crane, never repository code, and is the one step that receives

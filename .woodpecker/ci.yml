@@ -1,8 +1,8 @@
 # Runs on every pull request, every push to main and every tag (release.yml waits for it).
 #
-# Deno 2.9.7 is the version the repository uses (the Dockerfile's DENO_VERSION). Playwright 1.57.0
-# is the version `deno task e2e` runs (deno.jsonc); the e2e image tag must match it, because the
-# browser build inside the image is tied to that version.
+# Bun 1.5.0 is the version the repository uses (the Dockerfile's BUN_IMAGE). Playwright 1.66.1
+# is the version `bun run e2e` runs (package.json); the e2e image tag must match it, because
+# the browser build inside the image is tied to that version.
 
 when:
   - event: pull_request
@@ -17,16 +17,16 @@ labels:
 
 steps:
   check:
-    image: denoland/deno:2.9.7
+    image: oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8
     commands:
-      - deno install --frozen
-      - deno task check
+      - bun install --frozen-lockfile
+      - bun run check
 
   build:
-    image: denoland/deno:2.9.7
+    image: oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8
     commands:
-      - deno install --frozen
-      - deno task build
+      - bun install --frozen-lockfile
+      - bun run build
     depends_on: [check]
 
   image:
@@ -40,45 +40,25 @@ steps:
       - event: pull_request
 
   e2e:
-    # The image carries Chromium and its system libraries, so nothing is installed through Deno
-    # (`playwright install` downloads the browser and then hangs).
+    # The image carries Chromium, its system libraries and Node, so no browser is installed here
+    # (`playwright install` downloads the browser and then hangs) and Bun comes from npm.
     image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
     environment:
       RADICALE_URL: http://radicale:5232
     commands:
-      # npm's newest `deno` package lags the binary, so take the pinned release itself.
-      - |
-        curl -fsSL -o /tmp/deno.zip https://github.com/denoland/deno/releases/download/v2.9.7/deno-x86_64-unknown-linux-gnu.zip
-        echo "c6527f24f4b16031d3ae4fa9f658d5f11534c8d84ce7dc8502420280919c3490  /tmp/deno.zip" | sha256sum -c -
-        apt-get update -qq && apt-get install -y -qq --no-install-recommends unzip
-        unzip -q -o /tmp/deno.zip -d /usr/local/bin
-        chmod +x /usr/local/bin/deno
-      - deno --version
-      - deno install --frozen
-      # Radicale answers over TCP once it is up; wait for it before the first request.
-      - |
-        deno eval '
-        for (let i = 0; ; i++) {
-          try {
-            (await Deno.connect({ hostname: "radicale", port: 5232 })).close()
-            break
-          } catch {
-            if (i >= 60) {
-              console.error("radicale did not accept connections within 60 s")
-              Deno.exit(1)
-            }
-            await new Promise((resolve) => setTimeout(resolve, 1000))
-          }
-        }
-        '
-      # The build step made apps/web/dist; `deno task e2e` would build it a second time.
-      - deno task e2e:run
+      - npm install --global bun@1.5.0
+      - bun --version
+      - bun install --frozen-lockfile
+      # Wait for Radicale to answer before the first request, for up to about a minute.
+      - curl -sS -o /dev/null --connect-timeout 1 --retry 60 --retry-delay 1 --retry-all-errors "$$RADICALE_URL/"
+      # The build step made apps/web/dist; `bun run e2e` would build it a second time.
+      - bun run e2e:run
     depends_on: [build]
 
 services:
   radicale:
     # The same image and flags as infra/compose.dev.yml: any user name and password is accepted.
-    image: ghcr.io/kozea/radicale:3.5.4
+    image: ghcr.io/kozea/radicale:3.5.4@sha256:0880b199606527f5a77f30d4d692932f9b48e710942bafd481c29afa364b5ae4
     # Woodpecker does not pass a service's `command` to the image, so the flags go in the entrypoint.
     entrypoint: [
       "/app/bin/python",
