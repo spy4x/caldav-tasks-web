@@ -117,7 +117,7 @@ Run the container on a port that only the proxy can reach (the compose file abov
   Traefik sets it by default, and drops a visitor's own value unless you told it to trust the
   sender (`forwardedHeaders`). With no header at all, every visitor counts as the proxy's address.
 - `GET /health` answers `{"status":"ok"}` and needs no sign-in. The image also has a Docker
-  `HEALTHCHECK`. It does not call `/health`: it only checks that port 8080 accepts a connection.
+  `HEALTHCHECK` that calls `GET /health` on port 8080.
 
 Wrong sign-in passwords are counted in memory: after 6 wrong passwords an address is locked for 15
 minutes, and each further lock doubles, up to a day. From the 31st wrong password across all
