@@ -75,7 +75,10 @@ export async function createApp(config: Config, options: AppOptions = {}): Promi
       // shell page included, is checked on every load.
       cacheControl: isAsset ? "public, max-age=31536000, immutable" : "no-cache",
     })
-    return response ?? c.notFound()
+    if (!response) return c.notFound()
+    // Bun sends a streamed body in chunks and drops its Content-Length, so hand it the whole
+    // file: every file of the SPA build is small. A HEAD answer has no body and keeps its length.
+    return response.body ? new Response(await response.arrayBuffer(), response) : response
   })
 
   return app

@@ -1,5 +1,6 @@
 import { expect, test } from "vitest"
 import { fromFileUrl } from "@std/path"
+import { serve } from "@spy4x/platform/server/serve"
 import { createApp } from "./app.ts"
 import { TEST_CONFIG, TEST_OWNER_PASSWORD } from "./test-config.ts"
 import { AUTH_PATHS } from "@api/auth.ts"
@@ -120,4 +121,22 @@ test("the policy allows the shell's inline script and style by hash, not unsafe-
   }
   expect(csp).not.toContain("unsafe-inline")
   expect(csp).not.toContain("unsafe-eval")
+})
+
+test("a file sent over a real connection keeps its length", async () => {
+  let address = ""
+  const server = await serve((request, info) => app.fetch(request, info), {
+    hostname: "127.0.0.1",
+    port: 0,
+    onListen: ({ port }) => address = `http://127.0.0.1:${port}`,
+  })
+  try {
+    for (const path of ["/", "/assets/app-abc123.js"]) {
+      const response = await fetch(`${address}${path}`)
+      const bytes = (await response.arrayBuffer()).byteLength
+      expect(response.headers.get("content-length")).toBe(String(bytes))
+    }
+  } finally {
+    await server.shutdown()
+  }
 })
